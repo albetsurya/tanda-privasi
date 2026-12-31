@@ -52,3 +52,5 @@ APK Beta 1.0.4-beta.1 adalah WebView native yang membuka /app layar penuh, mendu
 - Editor memiliki tombol Simpan langsung. Pilih folder yang ada atau buat folder baru, simpan asli tanpa watermark atau salinan berwatermark sebagai record terpisah. Breadcrumb menunjukkan Dokumen Saya > Folder > Nama file. Menyimpan hasil tidak menimpa sumber.
 
 - Navigasi kontekstual: koleksi → folder → editor; tombol + membuka impor, scan, atau buat folder; folder aktif dipilih otomatis ketika menyimpan. Back Android/web mundur per level, menanyakan perubahan yang belum disimpan, dan koleksi dapat dicari secara lokal tanpa jaringan. tests/navigation.mjs mencakup empat viewport.
+
+- Menu titik tiga adalah popover glass yang mengikuti posisi tombol, dengan outside tap, Escape/Back, dan fokus kembali. Search berubah menjadi field pada topbar, langsung difokuskan, dengan aksi hapus teks dan Batal. tests/popover-search.mjs menguji empat viewport.
