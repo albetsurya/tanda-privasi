@@ -1,338 +1,248 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tanda Privasi | Watermark Dokumen Privasi</title>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#163B33">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tanda Privasi">
 <link rel="icon" type="image/svg+xml" href="/icons/stamp-mark.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/stamp-mark-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' blob: data:; font-src blob: data:; manifest-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; worker-src 'self' blob:">
-<meta name="description" content="Tanda Privasi: watermark untuk dokumen privasi seperti KTP, KK, paspor, dan ijazah. Editor lokal, file tetap di perangkatmu.">
+<title>Tanda Privasi | Watermark Dokumen Privasi</title>
+<meta name="description" content="Watermark untuk dokumen privasi: KTP, KK, paspor, ijazah, dan dokumen pribadi lain. Editor lokal, file tetap di perangkatmu.">
 <style>
-:root{--bg:#f5f5f7;--screen:#fbfbfd;--card:#fff;--text:#1d1d1f;--secondary:#6e6e73;--tertiary:#aeaeb2;--accent:#0071e3;--green:#34c759;--separator:rgba(60,60,67,.1);--material:rgba(255,255,255,.78);--shadow:0 24px 60px rgba(0,0,0,.13);--soft:0 10px 34px rgba(0,0,0,.1)}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--screen:#0b0b0d;--card:#1c1c1e;--text:#f5f5f7;--secondary:#98989f;--tertiary:#636366;--accent:#0a84ff;--separator:rgba(84,84,88,.36);--material:rgba(28,28,30,.78);--shadow:0 24px 60px rgba(0,0,0,.55);--soft:0 10px 34px rgba(0,0,0,.45)}}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text)}
-button{font:inherit;border:0;cursor:pointer;color:inherit;background:none;transition:transform .12s ease,opacity .12s ease}
-button:active{transform:scale(.94);opacity:.82}
-.phone{position:relative;max-width:430px;margin:0 auto;min-height:100dvh;background:var(--screen);overflow:hidden}
-@media(min-width:520px){.phone{margin:28px auto;min-height:calc(100dvh - 56px);border-radius:54px;box-shadow:var(--shadow);border:10px solid #111}}
-.statusbar{position:relative;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:16px 30px 4px;font-size:15px;font-weight:600}
-.island{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:112px;height:30px;border-radius:20px;background:#000}
-@media(prefers-color-scheme:dark){.island{background:#1c1c1e}}
-.status-icons{letter-spacing:2px;font-size:12px}
-.topbar{position:relative;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 22px 6px}
-.avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#163b33,#2f7d68);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:var(--soft)}
-.top-actions{display:flex;gap:10px}
-.circle-btn{width:42px;height:42px;border-radius:50%;background:var(--card);box-shadow:var(--soft);display:flex;align-items:center;justify-content:center;font-size:18px}
-.screen{position:absolute;inset:104px 0 0;padding:10px 22px 150px;overflow-y:auto;opacity:0;pointer-events:none;will-change:transform,opacity}
-.screen.active{opacity:1;pointer-events:auto}
-.stack{position:relative;height:330px;margin-top:26px}
-.doc-card{position:absolute;left:50%;top:18px;width:196px;height:252px;margin-left:-98px;border-radius:30px;padding:20px;color:#fff;box-shadow:var(--shadow);overflow:hidden}
-.doc-card small{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
-.doc-card b{display:block;font-size:25px;line-height:1.1;margin-top:8px;letter-spacing:-.02em}
-.doc-card .lines{margin-top:44px;display:grid;gap:10px}
-.doc-card .lines i{display:block;height:9px;border-radius:5px;background:rgba(255,255,255,.55)}
-.doc-card .chip{position:absolute;left:20px;bottom:20px;background:rgba(255,255,255,.24);backdrop-filter:blur(12px);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:600}
-.doc-a{background:linear-gradient(155deg,#f6c453,#e07a3f);transform:rotate(-11deg) translate(-72px,10px)}
-.doc-b{background:linear-gradient(155deg,#23395d,#101827);transform:rotate(10deg) translate(76px,6px)}
-.doc-c{background:linear-gradient(160deg,#57b7e8,#2f7d68);transform:rotate(-2deg)}
-.hero-copy{text-align:center;margin-top:8px}
-.hero-copy h1{margin:0;font-size:30px;line-height:36px;letter-spacing:-.025em;font-weight:700}
-.hero-copy p{margin:8px auto 22px;max-width:310px;color:var(--secondary);font-size:15px;line-height:21px}
-.pill-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 30px;border-radius:999px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;box-shadow:0 14px 34px rgba(0,113,227,.32)}
-.privacy-note{margin:22px auto 0;max-width:320px;text-align:center;color:var(--secondary);font-size:13px;line-height:18px}
-.section-title{font-size:28px;letter-spacing:-.025em;margin:10px 0 4px}
-.section-sub{color:var(--secondary);font-size:15px;margin:0 0 22px}
-.collection{margin-bottom:34px}
-.collection-art{position:relative;height:190px;border-radius:36px;overflow:hidden;box-shadow:var(--soft);background:linear-gradient(140deg,#ffd9a8,#ff8f7a)}
-.collection-art.blue{background:linear-gradient(140deg,#b8c7ff,#6f7df2)}
-.collection-art.green{background:linear-gradient(140deg,#b9ead2,#57b7e8)}
-.mini-docs{position:absolute;inset:18px 18px 58px;display:flex;gap:10px}
-.mini-docs i{flex:1;border-radius:22px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
-.mini-docs i:nth-child(2){background:rgba(20,40,60,.55)}
-.mini-docs i:nth-child(3){background:rgba(255,255,255,.78)}
-.blur-band{position:absolute;left:0;right:0;bottom:0;height:74px;background:rgba(255,255,255,.28);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%)}
-.add-white{position:absolute;right:18px;bottom:16px;width:42px;height:42px;border-radius:50%;background:#fff;color:#1d1d1f;font-size:26px;line-height:1;box-shadow:var(--soft);display:flex;align-items:center;justify-content:center;z-index:2}
-.collection h2{text-align:center;font-size:21px;margin:16px 0 3px;letter-spacing:-.02em}
-.collection .meta{text-align:center;color:var(--secondary);font-size:13px}
-.avatars{display:flex;justify-content:center;margin-top:8px}
-.avatars i{width:24px;height:24px;border-radius:50%;border:2px solid var(--screen);margin-left:-7px;background:linear-gradient(145deg,#f6c453,#e07a3f)}
-.avatars i:nth-child(2){background:linear-gradient(145deg,#57b7e8,#2f7d68)}
-.avatars i:nth-child(3){background:linear-gradient(145deg,#b8c7ff,#6f7df2)}
-.avatars span{font-size:12px;color:var(--secondary);margin-left:5px;align-self:center}
-.editor-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
-.editor-head h1{font-size:28px;margin:0;letter-spacing:-.025em}
-.stage{position:relative;border-radius:36px;overflow:hidden;background:linear-gradient(160deg,#dfe9e4,#b9cec4);box-shadow:var(--shadow);aspect-ratio:1.35;touch-action:none}
-.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#e8ecea}
-.placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#33524a;text-align:center;padding:24px}
-.placeholder b{font-size:21px}.placeholder span{font-size:14px;opacity:.82;max-width:300px;line-height:20px}
-#wm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:700;text-align:center;cursor:grab;user-select:none;touch-action:none;padding:10px 14px;border-radius:16px;will-change:transform;white-space:pre-line;line-height:1.25}
-.editor-actions{display:flex;gap:10px;margin:16px 0}
-.editor-actions button{min-height:50px;border-radius:999px;padding:0 20px;font-weight:600}
-.editor-actions .primary{background:var(--accent);color:#fff;flex:1}
-.editor-actions .secondary{background:var(--card);color:var(--accent);box-shadow:var(--soft)}
-.sheet{position:absolute;left:12px;right:12px;bottom:104px;z-index:25;background:var(--material);backdrop-filter:blur(30px) saturate(190%);-webkit-backdrop-filter:blur(30px) saturate(190%);border-radius:34px;box-shadow:var(--shadow);padding:8px 18px 16px;touch-action:none;will-change:transform;max-height:52dvh;overflow-y:auto}
-.grabber{width:40px;height:5px;border-radius:3px;background:rgba(120,120,128,.42);margin:4px auto 10px}
-.sheet h2{margin:0 0 4px;font-size:21px;letter-spacing:-.02em}
-.group{background:var(--card);border-radius:20px;overflow:hidden;margin:12px 0}
-.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 16px;min-height:52px;border-bottom:1px solid var(--separator)}
+:root{color-scheme:light dark;--bg:#f5f5f7;--surface:#fff;--surface2:#f5f5f7;--ink:#1d1d1f;--muted:#6e6e73;--line:#d2d2d7;--rule:rgba(60,60,67,.12);--blue:#0071e3;--blue-hover:#0077ed;--green:#34c759;--red:#ff3b30;--control:rgba(118,118,128,.12);--seg:rgba(118,118,128,.12);--shadow:0 12px 40px rgba(0,0,0,.08),0 2px 10px rgba(0,0,0,.05);--ease:cubic-bezier(.32,.72,0,1);--spring:cubic-bezier(.34,1.3,.64,1);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,sans-serif;font-size:16px}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--surface:#1c1c1e;--surface2:#2c2c2e;--ink:#f5f5f7;--muted:#a1a1a6;--line:#48484a;--rule:rgba(84,84,88,.45);--blue:#0a84ff;--blue-hover:#409cff;--control:rgba(118,118,128,.24);--seg:rgba(118,118,128,.24);--shadow:0 12px 40px rgba(0,0,0,.5)}}
+*{box-sizing:border-box}html{scroll-padding-bottom:110px}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.47;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:var(--ink)}button,select,input[type=range],input[type=color],label[for],input[type=checkbox]{cursor:pointer}
+button:disabled,input:disabled,select:disabled{cursor:not-allowed;opacity:.4}
+button{border:0;border-radius:999px;background:var(--control);font-weight:600;padding:.65rem 1rem;min-height:44px;transition:background .18s,transform .18s var(--ease),opacity .18s}
+button:active:not(:disabled){transform:scale(.96)}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+svg{flex-shrink:0;stroke-linecap:round;stroke-linejoin:round}
+header{position:sticky;top:0;z-index:10;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 0;pointer-events:none}
+.top{pointer-events:auto;max-width:1032px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 14px;border-radius:999px;background:color-mix(in srgb,var(--surface) 72%,transparent);backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);box-shadow:var(--shadow)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:1rem;letter-spacing:-.02em;white-space:nowrap}
+.brand-icon{width:34px;height:34px;border-radius:10px;background:#163B33;overflow:hidden;display:grid;place-items:center;flex:none}
+.brand-icon img{display:block;width:100%;height:100%;object-fit:contain}
+.local{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.85rem;font-weight:500;white-space:nowrap;padding-right:10px}
+.local svg{width:17px;height:17px}
+.mobile-privacy{display:none}
+main{max-width:1080px;margin:auto;padding:28px 24px 18px}
+.intro{margin-bottom:22px;max-width:720px}
+h1{font-size:clamp(2rem,4.5vw,3.4rem);line-height:1.05;letter-spacing:-.035em;font-weight:700;margin:0 0 10px}
+.intro p{font-size:1.05rem;color:var(--muted);margin:0;max-width:560px}
+h2{font-size:1.05rem;margin:0;font-weight:650;letter-spacing:-.015em}
+p{margin:0;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(320px,1fr);gap:20px;align-items:start}
+.panel{min-width:0;background:var(--surface);border-radius:28px;padding:18px;box-shadow:var(--shadow)}
+.preview{position:sticky;top:84px}
+.section-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:2px 4px 12px}
+.small{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.stage{background:var(--surface2);border-radius:20px;padding:14px;display:grid;place-items:center;min-height:180px;overflow:hidden;position:relative}
+canvas{display:block;width:100%;height:auto;max-height:50vh;object-fit:contain;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+.stage .expand{position:absolute;top:10px;right:10px;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--surface) 78%,transparent);backdrop-filter:blur(16px) saturate(1.6);box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.expand svg{width:20px;height:20px}
+.segmented,.step-tabs{position:relative;isolation:isolate;display:grid;gap:2px;background:var(--seg);border-radius:999px;padding:3px}
+.segmented{grid-template-columns:1fr 1fr;margin-top:12px}
+.segmented::before,.step-tabs::before{content:"";position:absolute;z-index:-1;left:3px;top:3px;bottom:3px;width:calc((100% - 8px)/2);background:var(--surface);border-radius:999px;box-shadow:0 3px 10px rgba(0,0,0,.12);transform:translateX(calc(var(--index,0) * (100% + 2px)));transition:transform .42s var(--spring)}
+.segmented{--index:1}.segmented:has(#compare[aria-pressed=true]){--index:0}
+.segmented button,.step-tabs button{background:transparent;min-height:40px;padding:4px 8px;font-size:.9rem;color:var(--muted);font-weight:550}
+.segmented button[aria-pressed=true],.step-tabs button[aria-selected=true]{color:var(--ink);font-weight:650}
+.pdf-pages{display:flex;align-items:center;justify-content:center;gap:12px;font-size:.9rem;color:var(--muted);padding:10px 0 0}
+.pdf-pages[hidden]{display:none!important}.pdf-pages button{width:44px;padding:0;display:grid;place-items:center}.pdf-pages svg{width:20px;height:20px}.pdf-pages span{font-variant-numeric:tabular-nums}
+.status{margin:10px 4px 0;font-size:.9rem;min-height:1.4em;overflow-wrap:anywhere}.status.error{color:var(--red);font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{flex:1 1 110px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.actions .choose{flex:1.5 1 150px;background:var(--blue);color:#fff}
+.actions .choose:hover:not(:disabled){background:var(--blue-hover)}
+.actions .danger{color:var(--red)}
+.choose svg,.primary svg,.bar-secondary svg{width:19px;height:19px}
+.note{margin:10px 4px 0;font-size:.82rem;color:var(--muted)}
+.settings{scroll-margin-top:88px}
+.wizard-title{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 12px;gap:8px}
+.wizard-title span{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.progress-track{height:5px;border-radius:99px;background:var(--seg);margin:0 4px 14px;overflow:hidden}
+.progress-fill{height:100%;width:33.333%;border-radius:99px;background:var(--blue);transition:width .45s var(--ease)}
+.step-tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:16px}
+.step-tabs::before{width:calc((100% - 10px)/3)}
+.group[hidden]{display:none!important}
+.group>h2{margin:0 4px 10px}
+.group-body{background:var(--surface2);border-radius:20px;padding:2px 16px;overflow:hidden}
+.row{padding:13px 0;border-bottom:.5px solid var(--rule);min-width:0}
 .row:last-child{border-bottom:0}
-.row label{font-size:15px}
-.row input[type=text],.row input[type=date]{font:inherit;border:0;background:transparent;color:var(--secondary);text-align:right;outline:none;max-width:54%}
-.segmented{display:flex;background:rgba(120,120,128,.16);border-radius:999px;padding:3px}
-.segmented button{min-height:34px;border-radius:999px;color:var(--text);font-weight:500;padding:0 14px}
-.segmented button.on{background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.14);font-weight:600}
-.switch{width:52px;height:32px;border-radius:16px;background:rgba(120,120,128,.32);position:relative;flex:none;transition:background .2s}
-.switch::after{content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .25s cubic-bezier(.3,1.4,.4,1)}
-.switch.on{background:var(--green)}.switch.on::after{transform:translateX(20px)}
-input[type=range]{flex:1;accent-color:var(--accent);height:44px}
-.swatches{display:flex;gap:9px}
-.swatch{width:32px;height:32px;border-radius:50%;border:3px solid transparent;padding:0}
-.swatch.on{border-color:var(--accent)}
-.val{color:var(--secondary);font-variant-numeric:tabular-nums;min-width:48px;text-align:right}
-.tabbar{position:absolute;left:22px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:40;display:flex;gap:4px;padding:7px;border-radius:999px;background:var(--material);backdrop-filter:blur(28px) saturate(190%);-webkit-backdrop-filter:blur(28px) saturate(190%);box-shadow:var(--shadow)}
-.tabbar button{width:52px;height:46px;border-radius:999px;font-size:20px;color:var(--secondary);display:flex;align-items:center;justify-content:center}
-.tabbar button.on{background:rgba(120,120,128,.16);color:var(--text)}
-.fab{position:absolute;right:22px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:40;width:62px;height:62px;border-radius:50%;background:#111;color:#fff;font-size:34px;line-height:1;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center}
-@media(prefers-color-scheme:dark){.fab{background:#f5f5f7;color:#111}}
-.home-indicator{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--text);opacity:.85;z-index:41}
-.settings-list{background:var(--card);border-radius:24px;overflow:hidden;box-shadow:var(--soft)}
-.settings-list .row{min-height:56px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body>
-<div class="phone">
-<div class="statusbar"><span>9:41</span><div class="island"></div><span class="status-icons">▂▄▆ ⌁ ▰</span></div>
-<div class="topbar"><div class="avatar" aria-label="Tanda Privasi"><img src="/icons/stamp-mark.svg" alt="" width="42" height="42" style="border-radius:50%"></div><div class="top-actions"><button class="circle-btn" aria-label="Cari">⌕</button><button class="circle-btn" aria-label="Filter">☰</button></div></div>
-
-<section class="screen active" id="screen-home">
-<div class="stack" id="stack">
-<div class="doc-card doc-a"><small>Dokumen</small><b>Kartu Keluarga</b><div class="lines"><i></i><i style="width:72%"></i><i style="width:54%"></i></div><span class="chip">Ilustrasi aman</span></div>
-<div class="doc-card doc-b"><small>Dokumen</small><b>Paspor</b><div class="lines"><i></i><i style="width:66%"></i><i style="width:48%"></i></div><span class="chip">Tanpa data asli</span></div>
-<div class="doc-card doc-c"><small>Dokumen</small><b>KTP</b><div class="lines"><i></i><i style="width:76%"></i><i style="width:58%"></i></div><span class="chip">File tetap lokal</span></div>
-</div>
-<div class="hero-copy"><h1>Mulai dengan dokumenmu</h1><p>Tambahkan watermark tujuan dan tanggal ke dokumen privasi sebelum dibagikan.</p>
-<button class="pill-btn" id="chooseDoc">Pilih dokumen</button>
-<div class="privacy-note">Watermark untuk dokumen privasi: KTP, KK, paspor, ijazah, dan dokumen pribadi lain. Editor lokal, file tetap di perangkatmu.</div></div>
-</section>
-
-<section class="screen" id="screen-docs">
-<h1 class="section-title">Dokumen</h1><p class="section-sub">Koleksi lokal di perangkat ini.</p>
-<article class="collection"><div class="collection-art"><div class="mini-docs"><i></i><i></i><i></i></div><div class="blur-band"></div><button class="add-white" data-upload aria-label="Tambah dokumen">+</button></div>
-<h2>Verifikasi identitas</h2><div class="meta">31 Des 2026 · 3 dokumen</div><div class="avatars"><i></i><i></i><i></i><span>+2</span></div></article>
-<article class="collection"><div class="collection-art blue"><div class="mini-docs"><i></i><i></i><i></i></div><div class="blur-band"></div><button class="add-white" data-upload aria-label="Tambah dokumen">+</button></div>
-<h2>Lamaran dan ijazah</h2><div class="meta">20 Des 2026 · 5 dokumen</div><div class="avatars"><i></i><i></i><i></i><span>+4</span></div></article>
-<article class="collection"><div class="collection-art green"><div class="mini-docs"><i></i><i></i><i></i></div><div class="blur-band"></div><button class="add-white" data-upload aria-label="Tambah dokumen">+</button></div>
-<h2>Perjalanan</h2><div class="meta">Paspor dan dokumen pendukung</div><div class="avatars"><i></i><i></i><span>lokal</span></div></article>
-</section>
-
-<section class="screen" id="screen-editor">
-<div class="editor-head"><h1>Editor</h1><button class="circle-btn" id="backHome" aria-label="Kembali">‹</button></div>
-<div class="stage" id="stage">
-<canvas id="preview" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#e8ecea"></canvas><div id="wm" aria-hidden="true"></div></div>
-<div class="editor-actions"><button class="secondary" id="pick">Pilih File</button><button class="primary" id="download">Unduh Hasil</button></div>
-<div id="pdfPages" hidden style="display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0"><button class="circle-btn" id="pagePrev" aria-label="Halaman sebelumnya">‹</button><span id="pageLabel" style="font-variant-numeric:tabular-nums;color:var(--secondary);font-size:14px"></span><button class="circle-btn" id="pageNext" aria-label="Halaman berikutnya">›</button></div>
-<p class="privacy-note" id="status" role="status"></p>
-<p class="privacy-note" id="dimension"></p>
-<p class="privacy-note">Tidak ada upload, database, atau penyimpanan file oleh aplikasi.</p>
-</section>
-
-<section class="screen" id="screen-settings">
-<h1 class="section-title">Pengaturan</h1><p class="section-sub">Preferensi tersimpan di perangkat.</p>
-<div class="settings-list">
-<div class="row"><label>Mode gelap</label><span class="val">Sistem</span></div>
-<div class="row"><label>Huruf kapital</label><button class="switch on" id="capsSetting" aria-label="Huruf kapital"></button></div>
-<div class="row"><label>Privasi</label><span class="val">Lokal</span></div>
-<div class="row"><label>Tentang</label><span class="val">Tanda Privasi</span></div>
-</div>
-</section>
-
-<section class="sheet" id="sheet" hidden>
-<div class="grabber"></div><h2>Atur Watermark</h2>
-<div class="group">
-<div class="row"><label>Tujuan penggunaan</label><input type="text" id="purpose" value="Untuk verifikasi"></div>
-<div class="row"><label>Penerima</label><input type="text" id="recipient" placeholder="Opsional"></div>
-<div class="row"><label>Tanggal</label><input type="date" id="date"></div>
-<div class="row"><label>Huruf kapital</label><button class="switch on" id="caps" aria-label="Huruf kapital"></button></div>
-</div>
-<div class="group">
-<div class="row"><label>Kerapatan</label><div class="segmented" id="mode"><button data-v="sparse">Jarang</button><button class="on" data-v="normal">Normal</button><button data-v="dense">Rapat</button></div></div>
-<div class="row"><label>Ukuran</label><input type="range" id="size" min="1.5" max="8" step="0.25" value="3.25"><span class="val" id="sizeVal">3,25%</span></div>
-<div class="row"><label>Rotasi</label><input type="range" id="rot" min="-60" max="60" value="-30"><span class="val" id="rotVal">-30°</span></div>
-<div class="row"><label>Opasitas</label><input type="range" id="op" min="10" max="100" value="35"><span class="val" id="opVal">35%</span></div>
-<div class="row"><label>Warna</label><div class="swatches" id="colors"></div></div>
-<div class="row"><label>Format unduh</label><div class="segmented" id="formatSeg"><button class="on" data-v="image/png">PNG</button><button data-v="image/jpeg">JPG</button><button data-v="application/pdf">PDF</button></div></div>
-<div class="row"><label>Reset tampilan</label><button id="reset" style="color:var(--accent);font-weight:600;min-height:44px">Reset</button></div>
-</div>
-</section>
-
-<nav class="tabbar" aria-label="Navigasi">
-<button class="on" data-screen="home" aria-label="Beranda">▦</button>
-<button data-screen="docs" aria-label="Dokumen">◎</button>
-<button data-screen="settings" aria-label="Pengaturan">⚙</button>
-</nav>
-<button class="fab" id="fab" aria-label="Tambah dokumen">+</button>
-<div class="home-indicator"></div>
-<input type="file" id="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
-</div>
-<script>
-function spring(o){let x=o.from,v=o.velocity||0,target=o.to,raf;
- const stiffness=Math.pow(2*Math.PI/o.response,2),damping=2*o.damping*Math.sqrt(stiffness);
- let last=performance.now();
- function step(now){const dt=Math.min(.032,(now-last)/1000);last=now;
-  const a=-stiffness*(x-target)-damping*v;v+=a*dt;x+=v*dt;o.onUpdate(x,v);
-  if(Math.abs(v)>.5||Math.abs(x-target)>.5)raf=requestAnimationFrame(step);else o.onUpdate(target,0)}
- raf=requestAnimationFrame(step);
- return{stop:()=>cancelAnimationFrame(raf),get value(){return x},get velocity(){return v}}}
-function project(v,rate=.998){return (v/1000)*rate/(1-rate)}
-const $=id=>document.getElementById(id);
-let current='home',screenAnim=null;
-function show(name){
- if(name===current)return;
- const from=$('screen-'+current),to=$('screen-'+name);
- if(screenAnim)screenAnim.stop();
- to.classList.add('active');
- const dir=['home','docs','editor','settings'].indexOf(name)>['home','docs','editor','settings'].indexOf(current)?1:-1;
- let p=0;
- screenAnim=spring({from:0,to:1,damping:.86,response:.42,onUpdate:v=>{p=v;
-  to.style.transform=`translateX(${(1-v)*44*dir}px) scale(${.985+.015*v})`;to.style.opacity=v;
-  from.style.transform=`translateX(${-v*30*dir}px)`;from.style.opacity=1-v;
-  if(v===1){from.classList.remove('active');from.style.cssText='';to.style.cssText=''}}});
- current=name;
- document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.screen===name||(name==='editor'&&b.dataset.screen==='docs')));
- $('sheet').hidden=name!=='editor';
+label{display:block;font-weight:550;font-size:.92rem;margin-bottom:7px}
+input[type=text],input[type=date],select{width:100%;min-width:0;min-height:44px;padding:.6rem .8rem;border:0;border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 .5px var(--rule)}
+input[type=text]::placeholder{color:var(--muted)}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--blue);display:block;background:transparent;margin:-4px 0}
+input[type=color]{width:100%;height:44px;padding:6px;border:0;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 .5px var(--rule)}
+.range-label{display:flex;justify-content:space-between;gap:8px}
+.range-label output{font-variant-numeric:tabular-nums;color:var(--blue);font-weight:600}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.check{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;cursor:pointer;margin:0;padding:10px 0}
+.check input{appearance:none;-webkit-appearance:none;position:relative;height:31px;width:51px;flex:none;border:0;border-radius:999px;background:rgba(120,120,128,.32);transition:background .25s var(--ease);cursor:pointer}
+.check input::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;background:#fff;border-radius:50%;box-shadow:0 3px 8px rgba(0,0,0,.18);transition:transform .32s var(--spring)}
+.check input:checked{background:var(--green)}
+.check input:checked::after{transform:translateX(20px)}
+.recipient-toggle{display:none}
+.reset{color:var(--blue);background:transparent;width:100%;text-align:left;padding:12px 0;font-weight:550}
+.step-panel{animation:panelIn .42s var(--ease) both}
+@keyframes panelIn{from{opacity:0;transform:translateX(var(--dir,14px))}to{opacity:1;transform:translateX(0)}}
+.wizard-nav{display:flex;gap:8px;margin-top:16px}
+.wizard-nav button{min-height:48px}
+.wizard-nav #prev{flex:1}
+.wizard-nav #next{flex:1.4}
+.wizard-nav button[hidden]{display:none}
+.primary{background:var(--blue);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.primary:hover:not(:disabled){background:var(--blue-hover)}
+.privacy{display:flex;gap:12px;margin-top:20px;padding:18px;border-radius:24px;background:var(--surface);box-shadow:var(--shadow);font-size:.92rem;color:var(--muted)}
+.privacy svg{width:24px;height:24px;color:var(--blue);margin-top:1px}
+.privacy strong{display:block;color:var(--ink);margin-bottom:3px}
+footer{max-width:1080px;margin:auto;padding:0 24px 14px;color:var(--muted);font-size:.85rem}
+.download-bar{position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(1032px,calc(100% - 28px));border-radius:999px;background:color-mix(in srgb,var(--surface) 74%,transparent);backdrop-filter:blur(22px) saturate(1.8);-webkit-backdrop-filter:blur(22px) saturate(1.8);box-shadow:var(--shadow);padding:7px}
+.download-inner{display:flex;align-items:center;gap:8px}
+.download-inner p{flex:1;padding-left:14px;font-size:.9rem}
+.download-inner button{min-height:50px;min-width:240px}
+.download-inner .bar-secondary{display:none}
+dialog{max-width:min(700px,calc(100% - 26px));width:100%;padding:16px;border:0;border-radius:28px;background:var(--surface);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.38);backdrop-filter:blur(8px)}
+dialog[open]{animation:sheetIn .45s var(--spring) both}
+@keyframes sheetIn{from{opacity:0;transform:translateY(26px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px 12px}
+.dialog-head button{min-width:76px}
+#fullCanvas{width:100%;height:auto;max-height:68vh;object-fit:contain}
+#privacyModal p{margin:10px 4px;line-height:1.55}
+#privacyModal p+p{border-top:.5px solid var(--rule);padding-top:12px}
+.mobile-capital{display:none}
+@media(max-width:760px){
+ body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+ header{padding:calc(8px + env(safe-area-inset-top,0px)) 12px 0}
+ .top{padding:7px 7px 7px 12px}
+ .brand{font-size:.95rem}.brand-icon{width:32px;height:32px;border-radius:9px}
+ .top .local{display:none}
+ .mobile-privacy{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;font-size:.88rem;color:var(--blue);background:var(--control)}
+ .mobile-privacy svg{width:16px;height:16px}
+ main{padding:20px 14px 14px}
+ .intro{margin-bottom:16px}
+ h1{font-size:clamp(1.9rem,8.5vw,2.6rem)}
+ .intro p{font-size:.98rem}
+ .layout{grid-template-columns:1fr;gap:14px}
+ .preview{position:static}
+ .panel{border-radius:24px;padding:14px}
+ .stage{padding:10px;min-height:140px;border-radius:18px}
+ canvas{max-height:44vh}
+ .actions #choose{display:none}
+ .actions button{flex:1 1 0;font-size:.92rem}
+ .download-bar{width:calc(100% - 24px);bottom:calc(9px + env(safe-area-inset-bottom,0px))}
+ .download-inner p{display:none}
+ .download-inner .bar-secondary{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:1;min-width:0;min-height:50px;background:var(--control);color:var(--ink);font-size:.95rem;white-space:nowrap}
+ .download-inner #download{flex:1.5;min-width:0;font-size:.95rem;white-space:normal;line-height:1.15}
+ footer{padding:0 14px 14px}
+ .recipient-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0;background:transparent;font-weight:550;font-size:.92rem;text-align:left}
+ .recipient-toggle svg{width:18px;height:18px;transition:transform .35s var(--ease)}
+ .recipient-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+ #recipientRow:not(.recipient-open) .recipient-field{display:none}
+ #recipientRow.recipient-open .recipient-field{animation:panelIn .35s var(--ease) both;margin-top:8px}
+ .recipient-field label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .mobile-capital{display:inline}.desktop-capital{display:none}
+ dialog{margin:auto auto calc(10px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 20px)}
 }
-document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>show(b.dataset.screen));
-$('backHome').onclick=()=>show('home');
-const openFile=()=>$('file').click();
-$('fab').onclick=openFile;$('chooseDoc').onclick=openFile;$('pick').onclick=openFile;
-document.querySelectorAll('[data-upload]').forEach(b=>b.onclick=openFile);
-// Stagger entrance for stacked cards
-document.querySelectorAll('.doc-card').forEach((card,i)=>{
- const base=card.style.transform;
- card.animate([{opacity:0,translate:'0 46px',scale:.92},{opacity:1,translate:'0 0',scale:1}],
- {duration:720,delay:i*110,easing:'cubic-bezier(.2,1.25,.3,1)',fill:'backwards'})});
-const stage=$('stage'),wm=$('wm'),canvas=$('preview'),ctx=canvas.getContext('2d');
-const base=document.createElement('canvas'),bctx=base.getContext('2d');
-let hasImage=false,isSample=true,busy=false,generation=0,pdfDoc=null,pageNumber=1,pdfLibPromise=null;
-const maxPages=20,maxBytes=25*1024*1024,maxSide=4096;
-let pos={x:0,y:0},vel={x:0,y:0},anim=null;
-let state={size:3.25,rot:-30,op:.35,color:'#b52c34',mode:'normal',caps:true,format:'image/png'};
+@media(max-width:380px){.pair{grid-template-columns:1fr}.brand{font-size:.9rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="top"><span class="brand"><span class="brand-icon"><img src="/icons/stamp-mark.svg" width="32" height="32" alt="" aria-hidden="true"></span>Tanda Privasi</span><span class="local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Diproses di perangkat</span><button id="mobilePrivacy" type="button" class="mobile-privacy" aria-label="Privasi dan syarat file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Privasi</button></div></header>
+<main>
+<div class="intro"><h1>Jaga dokumen privasimu.<br>Tambahkan watermark.</h1><p>Tambahkan tujuan dan tanggal pada salinan dokumen privasi sebelum dibagikan.</p></div>
+<div class="layout">
+<section class="panel preview" aria-labelledby="preview-title">
+<div class="section-line"><h2 id="preview-title">Pratinjau</h2><span class="small" id="dimension"></span></div>
+<div class="stage"><canvas id="preview" width="960" height="600" role="img" aria-label="Pratinjau dokumen dengan watermark"></canvas><button type="button" class="expand" id="expand" aria-label="Buka pratinjau penuh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
+<div class="segmented" role="group" aria-label="Tampilan pratinjau"><button type="button" id="compare" aria-pressed="false">Sebelum</button><button type="button" id="after" aria-pressed="true">Sesudah</button></div>
+<div class="pdf-pages" id="pdfPages" hidden><button id="pagePrev" type="button" aria-label="Halaman sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><span id="pageLabel" aria-live="polite">Halaman 1 dari 1</span><button id="pageNext" type="button" aria-label="Halaman berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div><p class="status" id="status" role="status" aria-live="polite">Contoh ilustrasi, bukan dokumen asli.</p>
+<input id="file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" hidden aria-label="Pilih foto atau PDF dari perangkat">
+<div class="actions"><button type="button" id="choose" class="choose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg>Pilih file</button><button type="button" id="sample">Contoh</button><button type="button" id="clear" class="danger">Hapus</button></div>
+<p class="note">JPG, PNG, WebP, PDF · maks. 25 MB · PDF maks. 20 halaman.</p>
+</section>
+<section class="panel settings" aria-label="Pengaturan watermark">
+<div class="wizard-title"><h2>Atur watermark</h2><span id="stepCount">1 dari 3</span></div>
+<div class="progress-track" role="progressbar" aria-label="Tahap pengaturan" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1" id="progress"><div class="progress-fill" id="progressFill"></div></div>
+<div class="step-tabs" id="stepTabs" role="tablist" aria-label="Tahap pengaturan">
+<button id="tab-content" role="tab" aria-selected="true" aria-controls="step-content" type="button">Isi</button>
+<button id="tab-style" role="tab" aria-selected="false" aria-controls="step-style" tabindex="-1" type="button">Tampilan</button>
+<button id="tab-result" role="tab" aria-selected="false" aria-controls="step-result" tabindex="-1" type="button">Hasil</button></div>
+<div class="group step-panel" id="step-content" role="tabpanel" aria-labelledby="tab-content"><h2>Isi watermark</h2><div class="group-body">
+<div class="row"><label for="purpose">Tujuan penggunaan</label><input id="purpose" type="text" value="Hanya untuk sewa kos" maxlength="100" placeholder="Hanya untuk verifikasi pendaftaran" autocomplete="off" spellcheck="false"></div>
+<div class="row" id="recipientRow"><button type="button" class="recipient-toggle" id="recipientToggle" aria-expanded="false" aria-controls="recipientField">Penerima (opsional)<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="recipient-field" id="recipientField"><label for="recipient">Penerima (opsional)</label><input id="recipient" type="text" maxlength="70" placeholder="Nama perusahaan atau instansi" autocomplete="off"></div></div>
+<div class="row"><label for="date">Tanggal</label><input id="date" type="date"></div>
+<label class="check" for="uppercase"><span class="desktop-capital">Gunakan huruf kapital</span><span class="mobile-capital">Kapital</span><input id="uppercase" type="checkbox" checked></label>
+</div></div>
+<div class="group step-panel" id="step-style" role="tabpanel" aria-labelledby="tab-style" hidden><h2>Tampilan watermark</h2><div class="group-body">
+<div class="row"><label class="range-label" for="opacity">Opasitas <output id="opacityValue">35%</output></label><input id="opacity" type="range" min="15" max="80" value="35"></div>
+<div class="row"><label class="range-label" for="size">Ukuran teks <output id="sizeValue">Normal</output></label><input id="size" type="range" min="2" max="6" step=".25" value="3.25"></div>
+<div class="row"><label class="range-label" for="angle">Kemiringan <output id="angleValue">−30°</output></label><input id="angle" type="range" min="-60" max="60" step="5" value="-30"></div>
+<div class="row pair"><div><label for="density">Kerapatan</label><select id="density"><option value="dense">Rapat</option><option value="normal" selected>Sedang</option><option value="sparse">Renggang</option></select></div><div><label for="color">Warna tinta</label><input id="color" type="color" value="#b52c34"></div></div>
+</div></div>
+<div class="group step-panel" id="step-result" role="tabpanel" aria-labelledby="tab-result" hidden><h2>Format hasil</h2><div class="group-body"><div class="row"><label for="format">Format file</label><select id="format"><option value="image/png">PNG (lossless)</option><option value="image/jpeg">JPG (lebih kecil)</option><option value="application/pdf">PDF (semua halaman)</option></select></div><button id="reset" type="button" class="reset">Reset tampilan</button></div><p class="note">PDF hasil diratakan menjadi gambar. Teks, formulir, dan tanda tangan digital asli tidak dipertahankan. JPG/PNG mengekspor halaman yang ditampilkan.</p></div>
+<div class="wizard-nav"><button id="prev" type="button" hidden>Kembali</button><button class="primary" id="next" type="button">Lanjutkan</button></div>
+</section>
+</div>
+<div class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3 9 8 11 5-2 8-6 8-11V5L12 2Z"/><path d="m8 12 3 3 5-6"/></svg><div><strong>File tetap di perangkatmu.</strong> Tidak ada upload, database, atau penyimpanan file oleh aplikasi. Tutup tab atau tekan Hapus untuk membuang file dari editor.</div></div>
+</main>
+<footer>Watermark membantu membatasi tujuan penggunaan, tetapi bukan jaminan bebas penyalahgunaan. Dokumen asli tidak diubah.</footer>
+<div class="download-bar"><div class="download-inner"><p>Hasil disimpan langsung ke perangkat.</p><button type="button" id="barEdit" class="bar-secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg>Pilih file</button><button type="button" class="primary" id="download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5"/></svg><span id="downloadLabel">Unduh hasil PNG</span></button></div></div>
+<dialog id="fullPreview" aria-labelledby="fullTitle"><div class="dialog-head"><h2 id="fullTitle">Pratinjau penuh</h2><button id="closeFull" type="button">Tutup</button></div><canvas id="fullCanvas" role="img" aria-label="Pratinjau dokumen ukuran besar"></canvas><p class="note">Dokumen tetap berada di perangkat.</p></dialog>
+<dialog id="privacyModal" aria-labelledby="privacyTitle"><div class="dialog-head"><h2 id="privacyTitle">Privasi</h2><button type="button" id="closePrivacy">Tutup</button></div><p><strong>File tetap di perangkatmu.</strong> Tidak ada upload, database, atau penyimpanan file oleh aplikasi. Hapus atau tutup tab untuk membuang file dari editor.</p><p>JPG, PNG, WebP, PDF · maks. 25 MB · PDF maks. 20 halaman.</p><p>Watermark membantu membatasi tujuan penggunaan, tetapi bukan jaminan bebas penyalahgunaan. Dokumen asli tidak diubah.</p></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('preview'), ctx=canvas.getContext('2d');
+const base=document.createElement('canvas'), bctx=base.getContext('2d');
+let hasImage=false, isSample=true, before=false, busy=false, generation=0;
+let pdfDoc=null,pageNumber=1,pdfLibPromise=null; const maxPages=20;
+const maxBytes=25*1024*1024, maxSide=4096;
+const defaults={opacity:'35',size:'3.25',angle:'-30',density:'normal',color:'#b52c34'};
 const dateFormatter=new Intl.DateTimeFormat('id-ID',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
-function today(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day}
+function today(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()); const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day}
 $('date').value=today();
-function watermarkText(){const p=$('purpose').value.trim(),r=$('recipient').value.trim(),d=$('date').value;if(!p||!d)return '';let date;try{date=dateFormatter.format(new Date(d+'T00:00:00Z'))}catch{return ''}let t=[p,r,date].filter(Boolean).join(' \u00b7 ');return state.caps?t.toLocaleUpperCase('id-ID'):t}
-function say(msg,error=false){$('status').textContent=msg;$('status').style.color=error?'#ff3b30':''}
-function controls(){const text=watermarkText();$('download').disabled=busy||!hasImage||!text;
- const ext=state.format==='application/pdf'?'PDF':state.format==='image/jpeg'?'JPG':'PNG';
- $('download').textContent='Unduh '+(pdfDoc&&state.format!=='application/pdf'?'halaman ':'hasil ')+ext;
- $('pdfPages').hidden=!pdfDoc;$('pageLabel').textContent='Halaman '+pageNumber+' dari '+(pdfDoc?.numPages||1);
- $('pagePrev').disabled=busy||!pdfDoc||pageNumber<=1;$('pageNext').disabled=busy||!pdfDoc||pageNumber>=(pdfDoc?.numPages||1)}
-function draw(target,source=base){const c=target.getContext('2d'),w=source.width,h=source.height;
- if(target.width!==w)target.width=w;if(target.height!==h)target.height=h;
- c.clearRect(0,0,w,h);c.drawImage(source,0,0);const label=watermarkText();if(!label)return;
- const diagonal=Math.hypot(w,h),min=Math.min(w,h),font=Math.max(7,min*state.size/100);
- const r=stage.getBoundingClientRect(),ox=pos.x*(w/Math.max(1,r.width)),oy=pos.y*(h/Math.max(1,r.height));
- c.save();c.translate(w/2+ox,h/2+oy);c.rotate(state.rot*Math.PI/180);
- c.font='700 '+font+'px system-ui, sans-serif';c.textBaseline='middle';c.fillStyle=state.color;c.globalAlpha=state.op;
- const measured=c.measureText(label).width,factor={dense:1.35,normal:2.3,sparse:3.5}[state.mode],stepY=font*factor;
- const maxText=diagonal*1.4,textWidth=Math.min(measured,maxText),stepX=textWidth+font*2;
- for(let row=-Math.ceil(diagonal/stepY);row<=Math.ceil(diagonal/stepY);row++){const y=row*stepY,shift=row%2===0?0:stepX*.5;
-  for(let x=-diagonal-stepX;x<diagonal+stepX;x+=stepX)c.fillText(label,x+shift,y,maxText)}
- c.restore()}
-function render(){wm.style.transform=`translate(calc(-50% + ${pos.x}px),calc(-50% + ${pos.y}px))`;
- if(hasImage){draw(canvas);$('dimension').textContent=pdfDoc?'PDF \u00b7 '+pdfDoc.numPages+' halaman':base.width+' \u00d7 '+base.height+' px'+(isSample?' \u00b7 Contoh':'')}
- controls()}
-function sample(){generation++;releasePdf();busy=false;hasImage=true;isSample=true;$('file').value='';
- base.width=960;base.height=600;bctx.fillStyle='#d7e5ed';bctx.fillRect(0,0,960,600);
- bctx.fillStyle='#284d63';bctx.fillRect(0,0,960,95);bctx.font='700 36px system-ui';bctx.fillStyle='#ffffff';
- bctx.fillText('CONTOH DOKUMEN',42,60);bctx.fillStyle='#284d63';bctx.font='700 23px system-ui';
- bctx.fillText('ILUSTRASI \u2022 BUKAN IDENTITAS ASLI',42,143);bctx.font='600 26px system-ui';
- bctx.fillText('Nama',42,250);bctx.fillText('Nomor',42,330);bctx.fillText('Alamat',42,410);
- bctx.fillStyle='#a3b8c4';for(const y of [230,310,390])bctx.fillRect(180,y,380,22);
- bctx.strokeStyle='#284d63';bctx.lineWidth=3;bctx.strokeRect(670,185,230,290);
- bctx.font='600 24px system-ui';bctx.fillStyle='#284d63';bctx.fillText('AREA FOTO',715,335);
- bctx.font='600 23px system-ui';bctx.fillText('Contoh untuk melihat hasil watermark',42,548);
- say('Contoh ilustrasi, bukan dokumen asli.');render()}
-function releasePdf(){if(pdfDoc){const old=pdfDoc;pdfDoc=null;Promise.resolve(old.destroy()).catch(()=>{})}pageNumber=1}
-function loadPdfLib(){if(!pdfLibPromise)pdfLibPromise=import('./vendor/pdfjs/pdf.min.mjs').then(lib=>{
- lib.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs/pdf.worker.min.mjs',location.href).href;return lib;
- }).catch(err=>{pdfLibPromise=null;throw err});return pdfLibPromise}
-async function readPage(doc,num){const page=await doc.getPage(num);const vp=page.getViewport({scale:1});
- if(!Number.isFinite(vp.width)||!Number.isFinite(vp.height)||vp.width<=0||vp.height<=0)throw new Error('bad-page');
- const scale=Math.min(3,2400/Math.max(vp.width,vp.height)),viewport=page.getViewport({scale});
- const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(viewport.width));c.height=Math.max(1,Math.ceil(viewport.height));
- const cctx=c.getContext('2d',{alpha:false});cctx.fillStyle='#fff';cctx.fillRect(0,0,c.width,c.height);
- try{await page.render({canvasContext:cctx,canvas:c,viewport,background:'#ffffff'}).promise;return{canvas:c,width:vp.width,height:vp.height}}
- catch(err){c.width=1;c.height=1;throw err}finally{page.cleanup()}}
-function replaceBase(c){base.width=c.width;base.height=c.height;bctx.fillStyle='#fff';bctx.fillRect(0,0,base.width,base.height);bctx.drawImage(c,0,0)}
-async function changePage(num){if(busy||!pdfDoc||num<1||num>pdfDoc.numPages)return;busy=true;controls();say('Membuka halaman '+num+'\u2026');let page;
- try{page=await readPage(pdfDoc,num);replaceBase(page.canvas);pageNumber=num;say('Halaman '+num+' siap.')}
- catch{say('Halaman tidak dapat dirender.',true)}
- finally{if(page){page.canvas.width=1;page.canvas.height=1}busy=false;render()}}
-$('pagePrev').addEventListener('click',()=>changePage(pageNumber-1));
-$('pageNext').addEventListener('click',()=>changePage(pageNumber+1));
-let drag=null;
-stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);
- if(anim){anim.x.stop();anim.y.stop()}
- drag={sx:e.clientX-pos.x,sy:e.clientY-pos.y,hist:[{t:performance.now(),x:pos.x,y:pos.y}]}});
-stage.addEventListener('pointermove',e=>{if(!drag)return;
- pos.x=e.clientX-drag.sx;pos.y=e.clientY-drag.sy;render();
- drag.hist.push({t:performance.now(),x:pos.x,y:pos.y});
- drag.hist=drag.hist.filter(h=>performance.now()-h.t<100)});
-stage.addEventListener('pointerup',()=>{if(!drag)return;
- const h=drag.hist,dt=Math.max(1,h[h.length-1].t-h[0].t)/1000;
- vel.x=(h[h.length-1].x-h[0].x)/dt;vel.y=(h[h.length-1].y-h[0].y)/dt;drag=null;
- const r=stage.getBoundingClientRect();
- const tx=Math.max(-r.width/2+56,Math.min(r.width/2-56,pos.x+project(vel.x)*.15));
- const ty=Math.max(-r.height/2+36,Math.min(r.height/2-36,pos.y+project(vel.y)*.15));
- anim={x:spring({from:pos.x,to:tx,velocity:vel.x,damping:.8,response:.45,onUpdate:v=>{pos.x=v;render()}}),
-       y:spring({from:pos.y,to:ty,velocity:vel.y,damping:.8,response:.45,onUpdate:v=>{pos.y=v;render()}})}});
-const sheet=$('sheet');let sheetY=0,sheetAnim=null,sheetDrag=null;
-const peek=()=>Math.max(0,sheet.offsetHeight-118);
-function setSheet(y){sheetY=y;sheet.style.transform=`translateY(${y}px)`}
-sheet.addEventListener('pointerdown',e=>{if(e.target.closest('input,button'))return;
- sheet.setPointerCapture(e.pointerId);if(sheetAnim)sheetAnim.stop();
- sheetDrag={sy:e.clientY-sheetY,hist:[{t:performance.now(),y:sheetY}]}});
-sheet.addEventListener('pointermove',e=>{if(!sheetDrag)return;
- setSheet(Math.max(-16,Math.min(peek(),e.clientY-sheetDrag.sy)));
- sheetDrag.hist.push({t:performance.now(),y:sheetY});
- sheetDrag.hist=sheetDrag.hist.filter(h=>performance.now()-h.t<100)});
-sheet.addEventListener('pointerup',()=>{if(!sheetDrag)return;
- const h=sheetDrag.hist,dt=Math.max(1,h[h.length-1].t-h[0].t)/1000;
- const v=(h[h.length-1].y-h[0].y)/dt;sheetDrag=null;
- const target=sheetY+project(v)*.2>peek()/2?peek():0;
- sheetAnim=spring({from:sheetY,to:target,velocity:v,damping:.8,response:.3,onUpdate:setSheet})});
-['purpose','recipient','date'].forEach(id=>$(id).addEventListener('input',()=>{render();
- if(hasImage&&!watermarkText())say('Isi tujuan dan tanggal untuk mengunduh.',true)}));
-function setCaps(v){state.caps=v;$('caps').classList.toggle('on',v);$('capsSetting').classList.toggle('on',v);render()}
-$('caps').onclick=()=>setCaps(!state.caps);$('capsSetting').onclick=()=>setCaps(!state.caps);
-document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{
- document.querySelectorAll('#mode button').forEach(x=>x.classList.remove('on'));
- b.classList.add('on');state.mode=b.dataset.v;render()});
-function setFormat(v){state.format=v;
- document.querySelectorAll('#formatSeg button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));controls()}
-document.querySelectorAll('#formatSeg button').forEach(b=>b.onclick=()=>setFormat(b.dataset.v));
-const bind=(id,key,fmt)=>$(id).addEventListener('input',e=>{
- state[key]=key==='op'?e.target.value/100:+e.target.value;
- $(id+'Val').textContent=fmt(e.target.value);render()});
-bind('size','size',v=>Number(v).toLocaleString('id-ID')+'%');bind('rot','rot',v=>v+'\u00b0');bind('op','op',v=>v+'%');
-['#b52c34','#163b33','#0071e3','#1d1d1f','#ffffff'].forEach((c,i)=>{
- const b=document.createElement('button');b.className='swatch'+(i===0?' on':'');b.style.background=c;
- b.setAttribute('aria-label','Warna '+c);
- b.onclick=()=>{document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('on'));b.classList.add('on');state.color=c;render()};
- $('colors').appendChild(b)});
-$('reset').onclick=()=>{state={...state,size:3.25,rot:-30,op:.35,color:'#b52c34',mode:'normal'};
- $('size').value='3.25';$('rot').value='-30';$('op').value='35';
- $('sizeVal').textContent='3,25%';$('rotVal').textContent='-30\u00b0';$('opVal').textContent='35%';
- document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x.dataset.v==='normal'));
- document.querySelectorAll('.swatch').forEach((x,i)=>x.classList.toggle('on',i===0));
- pos={x:0,y:0};render();say('Tampilan watermark direset. Tujuan dan tanggal tetap.')};
+function watermarkText(){const p=$('purpose').value.trim(), r=$('recipient').value.trim(), d=$('date').value;if(!p||!d)return '';let date;try{date=dateFormatter.format(new Date(d+'T00:00:00Z'))}catch{return ''}let t=[p,r,date].filter(Boolean).join(' · ');return $('uppercase').checked?t.toLocaleUpperCase('id-ID'):t}
+function say(msg,error=false){$('status').textContent=msg;$('status').classList.toggle('error',error)}
+function controls(){const text=watermarkText();$('download').disabled=busy||!hasImage||!text;$('clear').disabled=busy||!hasImage;$('expand').disabled=busy||!hasImage;$('compare').disabled=busy||!hasImage;$('after').disabled=busy||!hasImage;$('sample').disabled=busy;$('file').disabled=busy;$('choose').disabled=busy;$('barEdit').disabled=busy;const format=$('format').value;const ext=format==='application/pdf'?'PDF':format==='image/jpeg'?'JPG':'PNG';$('downloadLabel').textContent='Unduh '+(pdfDoc&&format!=='application/pdf'?'halaman ':'hasil ')+ext;$('pdfPages').hidden=!pdfDoc;$('pageLabel').textContent='Halaman '+pageNumber+' dari '+(pdfDoc?.numPages||1);$('pagePrev').disabled=busy||!pdfDoc||pageNumber<=1;$('pageNext').disabled=busy||!pdfDoc||pageNumber>=(pdfDoc?.numPages||1);for(const id of ['purpose','recipient','date','uppercase','opacity','size','angle','density','color','format','reset'])$(id).disabled=busy;$('compare').setAttribute('aria-pressed',String(before));$('after').setAttribute('aria-pressed',String(!before));$('opacityValue').textContent=$('opacity').value+'%';$('angleValue').textContent=$('angle').value+'°';$('sizeValue').textContent=Number($('size').value).toLocaleString('id-ID')+'%';}
+function draw(target,original=false,source=base){const c=target.getContext('2d'),w=source.width,h=source.height;if(target.width!==w)target.width=w;if(target.height!==h)target.height=h;c.clearRect(0,0,w,h);c.drawImage(source,0,0);const label=watermarkText();if(original||!label)return;
+const diagonal=Math.hypot(w,h), min=Math.min(w,h);const font=Math.max(7,min*Number($('size').value)/100);c.save();c.translate(w/2,h/2);c.rotate(Number($('angle').value)*Math.PI/180);c.font='700 '+font+'px system-ui, sans-serif';c.textBaseline='middle';c.fillStyle=$('color').value;c.globalAlpha=Number($('opacity').value)/100;const measured=c.measureText(label).width;const factor={dense:1.35,normal:2.3,sparse:3.5}[$('density').value], stepY=font*factor;const maxText=diagonal*1.4, textWidth=Math.min(measured,maxText), stepX=textWidth+font*2;for(let row=-Math.ceil(diagonal/stepY);row<=Math.ceil(diagonal/stepY);row++){const y=row*stepY;const shift=row%2===0?0:stepX*.5;for(let x=-diagonal-stepX;x<diagonal+stepX;x+=stepX)c.fillText(label,x+shift,y,maxText)}c.restore();}
+function render(){if(hasImage){draw(canvas,before);$('dimension').textContent=pdfDoc?'PDF · '+pdfDoc.numPages+' halaman':base.width+' × '+base.height+' px'+(isSample?' · Contoh':'')}else{canvas.width=960;canvas.height=600;ctx.fillStyle='#edf4f1';ctx.fillRect(0,0,960,600);ctx.fillStyle='#445b59';ctx.font='600 32px system-ui';ctx.textAlign='center';ctx.fillText('Belum ada file',480,300);ctx.textAlign='start';$('dimension').textContent=''}controls()}
+function sample(){generation++;releasePdf();busy=false;hasImage=true;isSample=true;before=false;$('file').value='';base.width=960;base.height=600;bctx.fillStyle='#d7e5ed';bctx.fillRect(0,0,960,600);bctx.fillStyle='#284d63';bctx.fillRect(0,0,960,95);bctx.font='700 36px system-ui';bctx.fillStyle='#ffffff';bctx.fillText('CONTOH DOKUMEN',42,60);bctx.fillStyle='#284d63';bctx.font='700 23px system-ui';bctx.fillText('ILUSTRASI • BUKAN IDENTITAS ASLI',42,143);bctx.font='600 26px system-ui';bctx.fillText('Nama',42,250);bctx.fillText('Nomor',42,330);bctx.fillText('Alamat',42,410);bctx.fillStyle='#a3b8c4';for(const y of [230,310,390])bctx.fillRect(180,y,380,22);bctx.strokeStyle='#284d63';bctx.lineWidth=3;bctx.strokeRect(670,185,230,290);bctx.font='600 24px system-ui';bctx.fillStyle='#284d63';bctx.fillText('AREA FOTO',715,335);bctx.font='600 23px system-ui';bctx.fillText('Contoh untuk melihat hasil watermark',42,548);say('Contoh ilustrasi, bukan dokumen asli.');render()}
+function releasePdf(){if(pdfDoc){const old=pdfDoc;pdfDoc=null;Promise.resolve(old.destroy()).catch(()=>{});}pageNumber=1;}
+function loadPdfLib(){
+  if(!pdfLibPromise)pdfLibPromise=import('./vendor/pdfjs/pdf.min.mjs').then(lib=>{
+    lib.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs/pdf.worker.min.mjs',location.href).href;
+    return lib;
+  }).catch(err=>{pdfLibPromise=null;throw err});
+  return pdfLibPromise;
+}
+async function readPage(doc,num){
+  const page=await doc.getPage(num);
+  const vp=page.getViewport({scale:1});
+  if(!Number.isFinite(vp.width)||!Number.isFinite(vp.height)||vp.width<=0||vp.height<=0)throw new Error('bad-page');
+  const scale=Math.min(3,2400/Math.max(vp.width,vp.height));
+  const viewport=page.getViewport({scale});
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.ceil(viewport.width));c.height=Math.max(1,Math.ceil(viewport.height));
+  const cctx=c.getContext('2d',{alpha:false});cctx.fillStyle='#fff';cctx.fillRect(0,0,c.width,c.height);
+  try{await page.render({canvasContext:cctx,canvas:c,viewport,background:'#ffffff'}).promise;return {canvas:c,width:vp.width,height:vp.height}}
+  catch(err){c.width=1;c.height=1;throw err}
+  finally{page.cleanup()}
+}
+function replaceBase(c){base.width=c.width;base.height=c.height;bctx.fillStyle='#fff';bctx.fillRect(0,0,base.width,base.height);bctx.drawImage(c,0,0);}
+async function changePage(num){if(busy||!pdfDoc||num<1||num>pdfDoc.numPages)return;busy=true;controls();say('Membuka halaman '+num+'…');let page;try{page=await readPage(pdfDoc,num);replaceBase(page.canvas);pageNumber=num;before=false;say('Halaman '+num+' siap.')}catch{say('Halaman tidak dapat dirender.',true)}finally{if(page){page.canvas.width=1;page.canvas.height=1}busy=false;render()}}
+$('pagePrev').addEventListener('click',()=>changePage(pageNumber-1));$('pageNext').addEventListener('click',()=>changePage(pageNumber+1));
 $('file').addEventListener('change',async()=>{
  const f=$('file').files?.[0];if(!f||busy)return;const id=++generation;
- if(f.size>maxBytes||!f.size){say('Pilih file valid, maksimal 25 MB.',true);$('file').value='';show('editor');return}
- busy=true;controls();show('editor');say('Membaca file di perangkat\u2026');let url,loading,loaded,first;
+ if(f.size>maxBytes||!f.size){say('Pilih file valid, maksimal 25 MB.',true);$('file').value='';return}
+ busy=true;controls();say('Membaca file di perangkat…');let url,loading,loaded,first;
  try{
   const h=new Uint8Array(await f.slice(0,1024).arrayBuffer());let mime='';
   if(h[0]===255&&h[1]===216&&h[2]===255)mime='image/jpeg';
@@ -341,69 +251,85 @@ $('file').addEventListener('change',async()=>{
   else if(new TextDecoder().decode(h).includes('%PDF-'))mime='application/pdf';
   if(!mime)throw new Error('invalid');
   if(mime==='application/pdf'){
-   const lib=await loadPdfLib(),root=new URL('./vendor/pdfjs/',location.href).href;
-   loading=lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),cMapUrl:root+'cmaps/',cMapPacked:true,standardFontDataUrl:root+'standard_fonts/',iccUrl:root+'iccs/',wasmUrl:root+'wasm/',useWorkerFetch:true,useWasm:true,enableXfa:false,isEvalSupported:false,disableAutoFetch:true,disableStream:true,stopAtErrors:true,canvasMaxAreaInBytes:64*1024*1024});
-   loaded=await loading.promise;
-   if(loaded.numPages>maxPages)throw new Error('page-limit');
-   first=await readPage(loaded,1);
-   if(id!==generation)return;
-   releasePdf();replaceBase(first.canvas);pdfDoc=loaded;loaded=null;loading=null;pageNumber=1;setFormat('application/pdf');
-   hasImage=true;isSample=false;say('PDF siap \u00b7 '+pdfDoc.numPages+' halaman.');
+    const lib=await loadPdfLib(), root=new URL('./vendor/pdfjs/',location.href).href;
+    loading=lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),cMapUrl:root+'cmaps/',cMapPacked:true,standardFontDataUrl:root+'standard_fonts/',iccUrl:root+'iccs/',wasmUrl:root+'wasm/',useWorkerFetch:true,useWasm:true,enableXfa:false,isEvalSupported:false,disableAutoFetch:true,disableStream:true,stopAtErrors:true,canvasMaxAreaInBytes:64*1024*1024});
+    loaded=await loading.promise;
+    if(loaded.numPages>maxPages)throw new Error('page-limit');
+    first=await readPage(loaded,1);
+    if(id!==generation)return;
+    releasePdf();replaceBase(first.canvas);pdfDoc=loaded;loaded=null;loading=null;pageNumber=1;$('format').value='application/pdf';
+    hasImage=true;isSample=false;before=false;say('PDF siap · '+pdfDoc.numPages+' halaman.');
   }else{
-   url=URL.createObjectURL(f.slice(0,f.size,mime));const img=new Image();img.src=url;await img.decode();if(id!==generation)return;
-   const w=img.naturalWidth,ht=img.naturalHeight;if(!w||!ht)throw new Error('invalid');
-   const ratio=Math.min(1,maxSide/Math.max(w,ht));releasePdf();
-   base.width=Math.max(1,Math.round(w*ratio));base.height=Math.max(1,Math.round(ht*ratio));
-   bctx.fillStyle='#fff';bctx.fillRect(0,0,base.width,base.height);bctx.drawImage(img,0,0,base.width,base.height);
-   hasImage=true;isSample=false;if(state.format==='application/pdf')setFormat('image/png');
-   say(ratio<1?'Foto siap. Ukuran diperkecil agar ringan.':'Foto siap. Perubahan hanya terjadi di pratinjau.');
+    url=URL.createObjectURL(f.slice(0,f.size,mime));const img=new Image();img.src=url;await img.decode();if(id!==generation)return;
+    const w=img.naturalWidth,ht=img.naturalHeight;if(!w||!ht)throw new Error('invalid');
+    const ratio=Math.min(1,maxSide/Math.max(w,ht));releasePdf();base.width=Math.max(1,Math.round(w*ratio));base.height=Math.max(1,Math.round(ht*ratio));bctx.fillStyle='#fff';bctx.fillRect(0,0,base.width,base.height);bctx.drawImage(img,0,0,base.width,base.height);hasImage=true;isSample=false;before=false;if($('format').value==='application/pdf')$('format').value='image/png';say(ratio<1?'Foto siap. Ukuran diperkecil agar ringan.':'Foto siap. Perubahan hanya terjadi di pratinjau.');
   }
  }catch(err){if(id===generation)say(err?.message==='page-limit'?'PDF maksimal 20 halaman.':err?.name==='PasswordException'?'PDF terkunci. Buka kunci file di perangkat terlebih dahulu.':'File tidak dapat dibaca. Pilih JPG, PNG, WebP atau PDF yang valid.',true)}
- finally{if(first){first.canvas.width=1;first.canvas.height=1}
-  if(loaded)await loaded.destroy().catch(()=>{});else if(loading)await loading.destroy().catch(()=>{});
-  if(url)URL.revokeObjectURL(url);
-  if(id===generation){$('file').value='';busy=false;render()}}});
+ finally{if(first){first.canvas.width=1;first.canvas.height=1}if(loaded)await loaded.destroy().catch(()=>{});else if(loading)await loading.destroy().catch(()=>{});if(url)URL.revokeObjectURL(url);if(id===generation){$('file').value='';busy=false;render()}}
+});
+$('choose').addEventListener('click',()=>$('file').click());$('sample').addEventListener('click',sample);$('clear').addEventListener('click',()=>{generation++;releasePdf();hasImage=false;before=false;isSample=false;base.width=1;base.height=1;$('file').value='';say('File sudah dibuang dari editor.');render()});$('compare').addEventListener('click',()=>{before=true;render()});$('after').addEventListener('click',()=>{before=false;render()});
+for(const id of ['purpose','recipient','date','uppercase','opacity','size','angle','density','color','format'])$(id).addEventListener('input',()=>{before=false;render();if(busy)return;if(hasImage&&!watermarkText())say('Isi tujuan dan tanggal untuk mengunduh.',true);else if(hasImage)say(isSample?'Contoh ilustrasi, bukan dokumen asli.':'Pratinjau diperbarui.')});
+$('reset').addEventListener('click',()=>{for(const [id,v] of Object.entries(defaults))$(id).value=v;before=false;render();say('Tampilan watermark direset. Tujuan dan tanggal tetap.');});
 function canvasBlob(c,mime,quality=.93){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('encode')),mime,quality))}
-function downloadBlob(blob,ext){const link=document.createElement('a'),url=URL.createObjectURL(blob);
- link.href=url;link.download=(isSample?'contoh-':'')+'tanda-privasi-'+$('date').value+(pdfDoc&&ext!=='.pdf'?'-halaman-'+pageNumber:'')+ext;
- document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+function downloadBlob(blob,ext){const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download=(isSample?'contoh-':'')+'watermark-dokumen-'+$('date').value+(pdfDoc&&ext!=='.pdf'?'-halaman-'+pageNumber:'')+ext;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+// Minimal PDF 1.4 writer: each flattened page is a single JPEG image.
 function rasterPdf(pages){
- const enc=new TextEncoder(),parts=[],offsets=[0];let pos2=0;
- function add(x){const b=typeof x==='string'?enc.encode(x):x;parts.push(b);pos2+=b.length}
- function obj(id,body){offsets[id]=pos2;add(id+' 0 obj\n');add(body);add('\nendobj\n')}
- function stream(id,dict,bytes){offsets[id]=pos2;add(id+' 0 obj\n<< '+dict+' /Length '+bytes.length+' >>\nstream\n');add(bytes);add('\nendstream\nendobj\n')}
+ const enc=new TextEncoder(),parts=[],offsets=[0];let pos=0;
+ function add(x){const b=typeof x==='string'?enc.encode(x):x;parts.push(b);pos+=b.length;}
+ function obj(id,body){offsets[id]=pos;add(id+' 0 obj\n');add(body);add('\nendobj\n')}
+ function stream(id,dict,bytes){offsets[id]=pos;add(id+' 0 obj\n<< '+dict+' /Length '+bytes.length+' >>\nstream\n');add(bytes);add('\nendstream\nendobj\n')}
  add('%PDF-1.4\n% raster watermark\n');
- obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
- obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>');
- pages.forEach((p,i)=>{const id=3+3*i,w=p.width.toFixed(3),h=p.height.toFixed(3),
-  content=enc.encode('q\n'+w+' 0 0 '+h+' 0 0 cm\n/Im0 Do\nQ\n');
-  obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+w+' '+h+'] /Resources << /XObject << /Im0 '+(id+2)+' 0 R >> >> /Contents '+(id+1)+' 0 R >>');
-  stream(id+1,'',content);
-  stream(id+2,'/Type /XObject /Subtype /Image /Width '+p.pxw+' /Height '+p.pxh+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',p.bytes)});
- const xref=pos2;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
- for(let i=1;i<offsets.length;i++)add(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
- add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
- return new Blob(parts,{type:'application/pdf'})}
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>');
+ pages.forEach((p,i)=>{const id=3+3*i,w=p.width.toFixed(3),h=p.height.toFixed(3),content=enc.encode('q\n'+w+' 0 0 '+h+' 0 0 cm\n/Im0 Do\nQ\n');obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+w+' '+h+'] /Resources << /XObject << /Im0 '+(id+2)+' 0 R >> >> /Contents '+(id+1)+' 0 R >>');stream(id+1,'',content);stream(id+2,'/Type /XObject /Subtype /Image /Width '+p.pxw+' /Height '+p.pxh+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',p.bytes)});
+ const xref=pos;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');for(let i=1;i<offsets.length;i++)add(String(offsets[i]).padStart(10,'0')+' 00000 n \n');add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');return new Blob(parts,{type:'application/pdf'});
+}
 $('download').addEventListener('click',async()=>{
- if(!hasImage||!watermarkText()||busy)return;busy=true;controls();say('Menyiapkan file di perangkat\u2026');
- const out=document.createElement('canvas'),mime=state.format;let page;
+ if(!hasImage||!watermarkText()||busy)return;busy=true;controls();say('Menyiapkan file di perangkat…');const out=document.createElement('canvas'),mime=$('format').value;let page;
  try{
   if(mime==='application/pdf'){
    const pages=[],count=pdfDoc?.numPages||1;let byteTotal=0;
    for(let n=1;n<=count;n++){
-    say('Menyiapkan PDF \u00b7 '+n+' dari '+count+' halaman\u2026');
+    say('Menyiapkan PDF · '+n+' dari '+count+' halaman…');
     page=pdfDoc?await readPage(pdfDoc,n):null;
-    draw(out,page?.canvas||base);
+    draw(out,false,page?.canvas||base);
     const jpeg=await canvasBlob(out,'image/jpeg',.93),bytes=new Uint8Array(await jpeg.arrayBuffer());
-    byteTotal+=bytes.length;if(byteTotal>80*1024*1024)throw new Error('export-limit');
-    pages.push({bytes,pxw:out.width,pxh:out.height,width:page?.width||out.width*.75,height:page?.height||out.height*.75});
-    if(page){page.canvas.width=1;page.canvas.height=1;page=null}
+    byteTotal+=bytes.length;if(byteTotal>80*1024*1024)throw new Error('export-limit');pages.push({bytes,pxw:out.width,pxh:out.height,width:page?.width||out.width*.75,height:page?.height||out.height*.75});
+    if(page){page.canvas.width=1;page.canvas.height=1;page=null;}
     out.width=1;out.height=1;
    }
    downloadBlob(rasterPdf(pages),'.pdf');
-  }else{draw(out);downloadBlob(await canvasBlob(out,mime),mime==='image/jpeg'?'.jpg':'.png')}
+  }else{draw(out,false);downloadBlob(await canvasBlob(out,mime),mime==='image/jpeg'?'.jpg':'.png')}
   say('File hasil disiapkan untuk diunduh.');
  }catch(err){say(err?.message==='export-limit'?'Hasil PDF terlalu besar. Pilih file dengan halaman lebih sedikit.':'Gagal membuat file. Coba format lain.',true)}
- finally{if(page){page.canvas.width=1;page.canvas.height=1}out.width=1;out.height=1;busy=false;controls()}});
-sample();
-</script></body></html>
+ finally{if(page){page.canvas.width=1;page.canvas.height=1}out.width=1;out.height=1;busy=false;controls()}
+});
+const tabs=[$('tab-content'),$('tab-style'),$('tab-result')],panels=[$('step-content'),$('step-style'),$('step-result')];
+let step=0;
+function setStep(index,{focus=false}={}){
+  if(index<0||index>2)return;
+  const direction=index<step?-12:12;step=index;
+  tabs.forEach((tab,i)=>{tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1});
+  panels.forEach((panel,i)=>{panel.hidden=i!==index;panel.style.setProperty('--dir',direction+'px')});
+  $('stepTabs').style.setProperty('--index',index);
+  $('progressFill').style.width=((index+1)*100/3)+'%';
+  $('progress').setAttribute('aria-valuenow',String(index+1));$('stepCount').textContent=(index+1)+' dari 3';
+  $('prev').hidden=index===0;$('next').hidden=index===2;
+  if(focus)tabs[index].focus();
+}
+tabs.forEach((tab,i)=>{tab.addEventListener('click',()=>setStep(i));tab.addEventListener('keydown',e=>{
+  const moves={ArrowRight:(i+1)%3,ArrowLeft:(i+2)%3,Home:0,End:2};if(!(e.key in moves))return;e.preventDefault();setStep(moves[e.key],{focus:true});
+})});
+$('prev').addEventListener('click',()=>setStep(step-1));$('next').addEventListener('click',()=>{if(step===0&&!watermarkText()){$('purpose').focus();say('Isi tujuan dan tanggal untuk mengunduh.',true);return}setStep(step+1)});
+$('barEdit').addEventListener('click',()=>$('file').click());
+$('recipientToggle').addEventListener('click',()=>{const open=$('recipientRow').classList.toggle('recipient-open');$('recipientToggle').setAttribute('aria-expanded',String(open));if(open)$('recipient').focus()});
+$('mobilePrivacy').addEventListener('click',()=>$('privacyModal').showModal());
+$('closePrivacy').addEventListener('click',()=>$('privacyModal').close());
+$('privacyModal').addEventListener('close',()=>$('mobilePrivacy').focus());
+$('expand').addEventListener('click',()=>{if(!hasImage||busy)return;draw($('fullCanvas'),before);$('fullPreview').showModal()});
+$('closeFull').addEventListener('click',()=>$('fullPreview').close());
+$('fullPreview').addEventListener('click',e=>{if(e.target===$('fullPreview')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()}});
+$('fullPreview').addEventListener('close',()=>{$('fullCanvas').width=1;$('fullCanvas').height=1;$('expand').focus()});
+sample();setStep(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+// Deploy aset dari repo ini ke KV tanda-privasi-assets yang dibaca worker.js.
+// Butuh env: CLOUDFLARE_ACCOUNT_ID dan CLOUDFLARE_API_TOKEN (jangan simpan di repo).
+// Ikon PNG dan vendor PDF.js sudah ada di KV dan tidak ditimpa script ini.
+import { readFile } from "node:fs/promises";
+
+const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+const token = process.env.CLOUDFLARE_API_TOKEN;
+const namespace = "ad577eddd287449984c20c069f13103e";
+if (!account || !token) throw new Error("Set CLOUDFLARE_ACCOUNT_ID dan CLOUDFLARE_API_TOKEN");
+
+const assets = [
+  ["/", "index.html", "text/html; charset=utf-8"],
+  ["/index.html", "index.html", "text/html; charset=utf-8"],
+  ["/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json; charset=utf-8"],
+];
+
+async function put(key, value) {
+  const res = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${account}/storage/kv/namespaces/${namespace}/values/${encodeURIComponent(key)}`,
+    { method: "PUT", headers: { authorization: `Bearer ${token}` }, body: value },
+  );
+  if (!res.ok) throw new Error(`KV put ${key} gagal: ${res.status} ${await res.text()}`);
+}
+
+for (const [route, file, type] of assets) {
+  const bytes = await readFile(new URL(`../${file}`, import.meta.url));
+  await put(`${route}:0`, bytes.toString("base64"));
+  await put(`${route}:meta`, JSON.stringify({ type, chunks: 1 }));
+  console.log("deployed", route, "dari", file, bytes.length, "bytes");
+}
+console.log("Selesai. Worker dideploy terpisah: npx wrangler deploy");

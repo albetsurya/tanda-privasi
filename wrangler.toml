@@ -1,0 +1,12 @@
+# Tanda Privasi: repo ini sumber kebenaran, deploy dari isi repo ini.
+name = "watermark-ktp"
+main = "worker.js"
+compatibility_date = "2026-12-31"
+
+[[kv_namespaces]]
+binding = "ASSETS"
+id = "ad577eddd287449984c20c069f13103e"
+
+[[routes]]
+pattern = "watermark.askstudio.web.id"
+custom_domain = true

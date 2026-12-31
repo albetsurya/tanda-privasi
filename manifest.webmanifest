@@ -1,0 +1,15 @@
+{
+  "name": "Tanda Privasi",
+  "short_name": "Tanda Privasi",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f5f7",
+  "theme_color": "#163B33",
+  "icons": [
+    { "src": "/icons/stamp-mark-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/stamp-mark-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/stamp-mark-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
