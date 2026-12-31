@@ -50,3 +50,5 @@ Penerapan ke Tanda Privasi mobile/Android WebView:
 - Pratinjau dokumen langsung menjadi fokus pertama, diikuti segmented Sebelum/Sesudah, aksi file, kontrol wizard Isi/Tampilan/Hasil, dan download bar bawah.
 - Desktop tetap mempertahankan header ringkas dan intro karena ruangnya cukup dan konteks halaman web lebih jelas.
 - Fitur asli tidak berubah.
+
+- Pratinjau bukan bottom sheet kecil: di mobile pratinjau mengisi area utama layar sebagai kanvas editor, pengaturan berada di sheet terpisah yang mengintip 62px, ditarik/diketuk untuk membuka di atas pratinjau, lalu ditutup kembali tanpa mengecilkan pratinjau secara permanen. Snap sheet memakai proyeksi momentum dari kecepatan lepas. Download bar tetap melayang di bawah sheet.
