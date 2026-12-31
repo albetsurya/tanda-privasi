@@ -61,3 +61,6 @@ Tema Android day/night menyediakan latar startup netral sesuai konfigurasi peran
 
 ### Share and backup recovery candidate 1.0.11
 Keeps the guarded startup code from 1.0.10. Adds explicit Android Sharesheet for PDF/JPG, using read-only grants to bounded app-private temporary share files, with expiry and cleanup. The file chooser recognizes backup imports. No document bytes are sent to Markvacy servers. Built and signed with the previous certificate; native bridge browser test is a mock, not an on-device launch/share test. Metadata in downloads/android-recovery-1.0.11.json; public update remains 1.0.8 until a physical-device launch and share are verified.
+
+### Scanner candidate 1.0.12
+Inherits 1.0.11 share and backup improvements. Adds optional camera permission, requested only by an HTTPS WebView video-capture request from the exact app origin. Microphone requests are denied. Live camera and auto-capture are tested with synthetic browser MediaStream frames; actual Android camera permission/capture and startup require physical-device confirmation. Metadata in downloads/android-recovery-1.0.12.json; public update remains at 1.0.8 until a device launch/share/camera check succeeds.

@@ -34,6 +34,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -52,6 +53,8 @@ public class MainActivity extends Activity {
     private static final String URL = "https://watermark.askstudio.web.id/app";
     private static final int FILE_CHOOSER = 1001;
     private static final int STORAGE_PERM = 1002;
+    private static final int CAMERA_PERM = 1003;
+    private PermissionRequest pendingCameraPermission;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
 
@@ -569,6 +572,20 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(()->{try{
+                    if(!isAllowedCameraRequest(request)){request.deny();return;}
+                    if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED){
+                        request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});return;
+                    }
+                    if(pendingCameraPermission!=null){request.deny();return;}
+                    pendingCameraPermission=request;
+                    requestPermissions(new String[]{Manifest.permission.CAMERA},CAMERA_PERM);
+                }catch(RuntimeException e){if(pendingCameraPermission==request)pendingCameraPermission=null;try{request.deny();}catch(RuntimeException ignored){}}});
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if(pendingCameraPermission==request)pendingCameraPermission=null;
+            }
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
@@ -638,6 +655,24 @@ public class MainActivity extends Activity {
         applySystemBars();
         refreshSystemTheme();
         if("permission".equals(updateStatus)&&Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls())updateStatus="ready";
+    }
+
+    private boolean isAllowedCameraRequest(PermissionRequest request){
+        if(request==null)return false;Uri origin=request.getOrigin();
+        if(origin==null||!"https".equals(origin.getScheme())||!"watermark.askstudio.web.id".equals(origin.getHost())||(origin.getPort()!=-1&&origin.getPort()!=443))return false;
+        String[] resources=request.getResources();
+        return resources!=null&&resources.length==1&&PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resources[0]);
+    }
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode!=CAMERA_PERM)return;PermissionRequest request=pendingCameraPermission;pendingCameraPermission=null;
+        if(request==null)return;
+        try{if(isAllowedCameraRequest(request)&&grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED&&checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});else request.deny();}catch(RuntimeException ignored){}
+    }
+    @Override
+    protected void onDestroy(){
+        if(pendingCameraPermission!=null){try{pendingCameraPermission.deny();}catch(RuntimeException ignored){}pendingCameraPermission=null;}
+        super.onDestroy();
     }
 
     @Override
