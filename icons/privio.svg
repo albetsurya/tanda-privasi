@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Privio">
+<defs>
+<linearGradient id="tile" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#3a827f"/><stop offset="1" stop-color="#142e36"/></linearGradient>
+<linearGradient id="paper" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c4e6df"/></linearGradient>
+<linearGradient id="seal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d4f7e8"/><stop offset="1" stop-color="#5dbaad"/></linearGradient>
+<filter id="shadow" x="-30%" y="-30%" width="180%" height="180%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#122e34" flood-opacity=".28"/></filter>
+</defs>
+<rect width="512" height="512" rx="116" fill="url(#tile)"/>
+<rect x="4" y="4" width="504" height="504" rx="112" fill="none" stroke="#ffffff28" stroke-width="8"/>
+<g><rect x="137" y="114" width="242" height="308" rx="34" fill="#173b3b" opacity=".16" transform="rotate(4 258 268)"/>
+<rect x="145" y="106" width="242" height="300" rx="50" fill="#86bfb7" transform="rotate(10 266 256)"/>
+<path d="M161 101h126l77 77v204a31 31 0 0 1-31 31H161a31 31 0 0 1-31-31V132a31 31 0 0 1 31-31Z" fill="url(#paper)" stroke="#fff" stroke-width="3"/>
+<path d="M287 101v51a26 26 0 0 0 26 26h51Z" fill="#afd5cd"/>
+<path d="M175 194h106M175 226h142M175 258h99" stroke="#65918e" stroke-width="13" stroke-linecap="round"/>
+<rect x="170" y="285" width="150" height="54" rx="12" fill="#356c6a" transform="rotate(-16 245 312)"/>
+<path d="m215 313 17 15 33-34" transform="rotate(-16 245 312)" fill="none" stroke="url(#seal)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</g></svg>

@@ -14,6 +14,11 @@ const assets = [
   ["/app/", "index.html", "text/html; charset=utf-8"],
   ["/index.html", "index.html", "text/html; charset=utf-8"],
   ["/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json; charset=utf-8"],
+  ["/icons/privio.svg", "icons/privio.svg", "image/svg+xml"],
+  ["/icons/privio-180.png", "icons/privio-180.png", "image/png"],
+  ["/icons/privio-192.png", "icons/privio-192.png", "image/png"],
+  ["/icons/privio-512.png", "icons/privio-512.png", "image/png"],
+  ["/icons/privio-maskable-512.png", "icons/privio-maskable-512.png", "image/png"],
   ["/downloads/android.json", "downloads/android.json", "application/json; charset=utf-8"],
 ];
 
