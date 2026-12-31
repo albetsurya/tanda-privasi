@@ -119,16 +119,18 @@ dialog[open]{animation:sheetIn .45s var(--spring) both}
 .mobile-capital{display:none}
 @media(max-width:760px){
  body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
- header{padding:calc(8px + env(safe-area-inset-top,0px)) 12px 0}
- .top{padding:7px 7px 7px 12px}
- .brand{font-size:.95rem}.brand-icon{width:32px;height:32px;border-radius:9px}
- .top .local{display:none}
- .mobile-privacy{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;font-size:.88rem;color:var(--blue);background:var(--control)}
- .mobile-privacy svg{width:16px;height:16px}
- main{padding:20px 14px 14px}
- .intro{margin-bottom:16px}
- h1{font-size:clamp(1.9rem,8.5vw,2.6rem)}
- .intro p{font-size:.98rem}
+ /* iOS utility editor: no page title/header text, content first.
+    Only a small brand mark and one standard icon action remain in the
+    floating material toolbar; labels stay available to assistive tech. */
+ header{padding:calc(8px + env(safe-area-inset-top,0px)) 14px 0}
+ .top{padding:6px;border-radius:999px}
+ .brand-name,.top .local,.privacy-label,.intro,footer{display:none}
+ .brand-icon{width:32px;height:32px;border-radius:9px}
+ .mobile-privacy{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;color:var(--blue);background:var(--control)}
+ .mobile-privacy svg{width:19px;height:19px}
+ main{padding:12px 14px 14px}
+ .section-line h2,.wizard-title{display:none}
+ .section-line{justify-content:flex-end;margin:0 4px 8px}
  .layout{grid-template-columns:1fr;gap:14px}
  .preview{position:static}
  .panel{border-radius:24px;padding:14px}
@@ -150,12 +152,12 @@ dialog[open]{animation:sheetIn .45s var(--spring) both}
  .mobile-capital{display:inline}.desktop-capital{display:none}
  dialog{margin:auto auto calc(10px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 20px)}
 }
-@media(max-width:380px){.pair{grid-template-columns:1fr}.brand{font-size:.9rem}}
+@media(max-width:380px){.pair{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header><div class="top"><span class="brand"><span class="brand-icon"><img src="/icons/stamp-mark.svg" width="32" height="32" alt="" aria-hidden="true"></span>Tanda Privasi</span><span class="local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Diproses di perangkat</span><button id="mobilePrivacy" type="button" class="mobile-privacy" aria-label="Privasi dan syarat file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Privasi</button></div></header>
+<header><div class="top"><span class="brand"><span class="brand-icon"><img src="/icons/stamp-mark.svg" width="32" height="32" alt="" aria-hidden="true"></span><span class="brand-name">Tanda Privasi</span></span><span class="local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Diproses di perangkat</span><button id="mobilePrivacy" type="button" class="mobile-privacy" aria-label="Privasi dan syarat file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span class="privacy-label">Privasi</span></button></div></header>
 <main>
 <div class="intro"><h1>Jaga dokumen privasimu.<br>Tambahkan watermark.</h1><p>Tambahkan tujuan dan tanggal pada salinan dokumen privasi sebelum dibagikan.</p></div>
 <div class="layout">

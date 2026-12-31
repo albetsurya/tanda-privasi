@@ -31,3 +31,22 @@ Ganti lapisan UI editor di repo watermark.askstudio.web.id dengan prototipe app/
 
 ## Referensi visual tambahan (31 Des 2026)
 Contoh dua layar iPhone dari pengguna: latar putih bersih, status bar 9:41 dan Dynamic Island, avatar bulat kiri atas, search/filter lingkaran putih kanan atas, kartu bertumpuk miring radius besar bayangan lembut, judul semibold tengah, subjudul abu kecil, tombol pill biru, tab bar melayang pill putih blur, tombol tambah lingkaran hitam kanan bawah, kartu koleksi radius sangat besar dengan kolase dan lapisan blur berwarna serta tombol tambah putih, avatar bertumpuk. Bahasa visual ini diterapkan ke beranda, dokumen, editor, dan pengaturan Tanda Privasi.
+
+## Mobile editor tanpa title header (31 Des 2026)
+
+Sumber: skill apple-design Emil Kowalski (aiforui.dev/skills/apple-design) dan pola Apple HIG untuk navigation bar, toolbar, materials, safe area, dan SF Symbols.
+
+Kesimpulan riset:
+- Large title cocok untuk layar top-level yang berorientasi daftar/koleksi dan menyusut menjadi inline title saat scroll. Editor utilitas yang padat justru memakai inline title atau tanpa title agar ruang pertama dipakai konten, bukan chrome.
+- Prinsip deference: konten adalah fokus, chrome mundur. Navigation/toolbar iOS modern melayang sebagai material blur di atas konten, bukan blok header besar yang mendorong konten ke bawah.
+- Toolbar bawah adalah rumah aksi utama di mobile karena dekat jempol dan menghormati safe area bawah. Aksi sekunder cukup ikon standar 44x44 dengan label aksesibilitas, tanpa teks yang mengulang konteks aplikasi.
+- Safe area atas/bawah tetap dihormati, margin konten 16, grid 8, target sentuh minimum 44, tipografi semantik sistem, warna semantik dan dark mode berjenjang.
+- Ikon mengikuti bahasa SF Symbols: garis konsisten, ujung membulat, kesejajaran optik, satu bobot stroke. Logo brand tetap stamp-mark asli.
+- Motion apple-design: respons sejak pointer-down, transisi spring yang bisa diinterupsi dari nilai tampil, momentum hanya untuk gesture, materials blur, dan reduced motion dihormati.
+
+Penerapan ke Tanda Privasi mobile/Android WebView:
+- Teks header dihapus di mobile: nama brand, label "Diproses di perangkat", label tombol Privasi, intro title halaman "Jaga dokumen privasimu", subjudul intro, judul seksi Pratinjau, judul wizard, dan footer tidak ditampilkan.
+- Yang tersisa di atas hanya logo stamp-mark kecil dan satu tombol ikon kunci standar 44x44 dalam toolbar material blur melayang. Nama aplikasi tetap ada di title dokumen, manifest, dan label aksesibilitas.
+- Pratinjau dokumen langsung menjadi fokus pertama, diikuti segmented Sebelum/Sesudah, aksi file, kontrol wizard Isi/Tampilan/Hasil, dan download bar bawah.
+- Desktop tetap mempertahankan header ringkas dan intro karena ruangnya cukup dan konteks halaman web lebih jelas.
+- Fitur asli tidak berubah.
