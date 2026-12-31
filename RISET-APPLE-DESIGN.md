@@ -63,3 +63,12 @@ Penerapan ke Tanda Privasi mobile/Android WebView:
 - Satu aksi "Pilih dokumen" membuka action sheet gaya iOS dengan pilihan File dan Foto (plus Batal), bukan aksi terpisah. Pilihan Foto memakai input `accept="image/*" multiple`, di Android membuka galeri/foto. Maksimal 20 foto, 25 MB per foto, total 100 MB, semua divalidasi bisa didecode sebelum mengganti dokumen saat ini, file tetap lokal.
 - Setiap foto menjadi halaman yang dinavigasi dengan kontrol Foto n dari N yang sama seperti halaman PDF. Foto disimpan sebagai File dan didecode satu per satu saat ditampilkan/diekspor agar memori ringan. Watermark yang sama diterapkan ke semua foto.
 - Unduh JPG/PNG untuk foto yang ditampilkan, PDF semua foto, atau ZIP semua foto sebagai PNG. ZIP ditulis lokal tanpa library (store, CRC32) di perangkat.
+
+## Konsistensi UI Markvacy (31 Des 2026)
+- Design read: utilitas dokumen pribadi, bukan halaman pemasaran. Fokus visual pada dokumen dan koleksi; energi 1, ritme 2, motion 2. Biru untuk aksi, material kaca untuk navigasi dan lapisan sementara; konten formulir memakai permukaan solid.
+- Skala teks: 16–17 px untuk kontrol isi dan judul navigasi, 13 px keterangan, 11–12 px dock (tidak lagi 9 px). Margin 16–20 px, gap kelipatan 4/8, target interaksi minimum 44 px.
+- Folder Baru berupa alert terpusat; Simpan berupa sheet pada ponsel, dialog terpusat pada desktop. Batal dan Simpan di header, jenis dokumen dalam dua baris radio, isi dapat digulir saat keyboard muncul. Data lokal dan nama database tidak diubah.
+- Detent panel editor stabil antartab, dibatasi ruang layar supaya pratinjau tetap cukup besar. Tujuan/penerima terlihat, tanggal + kapital sebaris. Layar pendek tetap bisa menggeser isi panel; pratinjau penuh tetap tersedia. Lima alat tampilan terlihat serentak pada lebar normal.
+- Scanner memakai topbar terpusat, target 44 px, ilustrasi fungsional, filter segmented. Crop manual, pemrosesan dan penyimpanan lokal tetap sama.
+- Animasi spring tetap dapat dibalik saat bergerak; perpindahan tab tidak mengubah detent, transisi biasa 180–260 ms tanpa pantulan. Reduced motion tetap dihormati.
+- Audit Anti-Slop: tidak ada klaim, testimoni, jaringan upload maupun fitur baru palsu. Bentuk dan aksen dipilih untuk alur dokumen, bukan hiasan; dialog dan input diuji pada mobile terang/gelap, desktop, keyboard virtual simulasi dan reduced motion. Tes regresi scanner, koleksi, ekspor, PDF, navigasi dan state folder melindungi fungsi yang sudah ada. Kamera fisik Android/iOS dan keyboard fisik tidak diuji.

@@ -1,0 +1,22 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const root=process.env.TANDA_TEST_SITE||process.cwd();
+const server=createServer((req,res)=>{try{const p=new URL(req.url,'http://localhost').pathname,f=p==='/app'?'index.html':p.slice(1);res.setHeader('Content-Type',f.endsWith('.svg')?'image/svg+xml':f.endsWith('.mjs')?'application/javascript':'text/html');res.end(readFileSync(join(root,f)))}catch{res.statusCode=404;res.end()}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
+try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'no-preference'});
+await page.goto('http://127.0.0.1:'+server.address().port+'/app');
+await page.locator('#libraryMore').click();await page.locator('#menuSample').click();await page.locator('#editorTop').waitFor();
+const height=()=>page.locator('#settingsSheet').evaluate(e=>e.getBoundingClientRect().height);
+await page.locator('[data-dock-step="0"]').click();await page.waitForFunction(()=>document.querySelector('#settingsSheet').getBoundingClientRect().height>40);const early=await height();
+assert.ok(early>0&&early<285,'continuous spring');
+await page.locator('[data-dock-step="1"]').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-286)<1);
+const stable=await height();await page.locator('[data-dock-step="2"]').click();assert.ok(Math.abs(await height()-stable)<2,'no detent jump between tabs');
+await page.locator('[data-dock-step="2"]').click();await page.waitForFunction(()=>document.querySelector('#settingsSheet').getBoundingClientRect().height<230);
+await page.locator('[data-dock-step="0"]').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-286)<1);
+await page.locator('#sheetHandle').click();await page.waitForFunction(()=>document.querySelector('#settingsSheet').inert);
+console.log('PASS continuous spring, interruption, stable tab height, collapse');
+}finally{await browser.close();await new Promise(r=>server.close(r))}

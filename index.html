@@ -585,6 +585,145 @@ body[data-workspace=editor] .actions{display:none}
 .folder-prompt-actions button:disabled{opacity:.42;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){#newFolderDialog[open] .folder-prompt{animation:none!important}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){#newFolderDialog{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none;border-color:var(--line)}#newFolderDialog::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* Apple-inspired final consistency pass: readable utility typography, 4/8 spacing,
+   quiet surfaces and one accent. Glass is reserved for navigation and transient layers. */
+:root{--ui-motion:cubic-bezier(.2,.75,.25,1);--ui-quick:180ms;--ui-regular:260ms;--action-blue:#006bd7;--action-hover:#005fc0}
+button{font-weight:550;transition:background-color var(--ui-quick),color var(--ui-quick),transform var(--ui-quick) var(--ui-motion),opacity var(--ui-quick);touch-action:manipulation}
+button:active:not(:disabled){transform:scale(.97);transition-duration:90ms}
+h2{font-weight:600;letter-spacing:-.02em}
+.primary,#editorTop #saveEditor,body[data-workspace=editor] .download-inner #download{background:var(--action-blue);color:#fff}
+.primary:hover:not(:disabled),#editorTop #saveEditor:hover:not(:disabled),body[data-workspace=editor] .download-inner #download:hover:not(:disabled){background:var(--action-hover)}
+/* Native controls keep their own interaction timing; no overshoot on taps. */
+.segmented::before,.theme-seg::before{transition-timing-function:var(--ui-motion)}
+#scanDialog .scan-filters button[aria-pressed=true]{box-shadow:0 1px 5px #0001}
+#editorTop #editorFile{font-size:17px;font-weight:600;letter-spacing:-.025em}
+#editorTop #editorLocation{font-size:12px;line-height:1.3}
+#editorTop #saveEditor{font-size:15px;font-weight:600}
+#libraryDialog .library-header h2{font-size:19px;font-weight:600;letter-spacing:-.025em}
+#libraryDialog .saved-item .lib-name strong{font-size:16px;font-weight:600;line-height:1.35}
+#libraryDialog .saved-item .lib-name small{font-size:13px;line-height:1.4}
+#libraryDialog .note{font-size:12px;line-height:1.45}
+#libraryDialog .folder-card strong{font-weight:600}
+#newFolderTitle{font-weight:600}
+#newFolderDialog .folder-prompt-actions button{font-size:17px}
+#libraryMenu .context-action,#editorMenu .context-action,#editorMenu #clear{font-size:16px}
+#librarySearchCancel{font-size:16px}
+#fullTitle,#themeTitle,#privacyTitle{font-size:17px;font-weight:600}
+.status{font-size:13px;line-height:1.4}
+.segmented button{font-size:14px}
+.dialog-head h2{font-weight:600}
+#scanDialog{background:var(--bg)}
+#scanDialog .scan-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;min-height:52px;flex:none;padding:0;align-items:center}
+#scanDialog .scan-nav h2{text-align:center;font-size:17px;line-height:1.3;letter-spacing:-.025em}
+#scanDialog #closeScan{min-width:44px}
+.scan-nav-spacer{width:44px;height:1px}
+#scanDialog .scan-intro{gap:8px;padding:8px 12px 16px;align-items:center}
+.scan-illustration{width:112px;height:112px;display:grid;place-items:center;color:var(--blue);margin:0 auto 12px}
+.scan-illustration svg{width:100%;height:100%}
+#scanDialog .scan-intro h3{font-size:24px;line-height:1.15;font-weight:600;letter-spacing:-.03em;margin:0}
+#scanDialog .scan-intro p{font-size:15px;line-height:1.45;max-width:340px;margin:0 0 8px}
+#scanDialog .scan-intro .note{font-size:12px;margin:4px 0 0}
+#scanDialog .scan-actions{flex:none;width:100%;gap:8px}
+#scanDialog .scan-intro .scan-actions{max-width:340px}
+#scanDialog .scan-actions button{font-size:16px;min-height:48px;font-weight:600;padding:8px 10px}
+#scanDialog .scan-tools{gap:8px;flex:none}
+#scanDialog .scan-tools button{font-size:14px;min-height:44px;border-radius:13px}
+#scanDialog .scan-filters{background:var(--control);border-radius:16px;padding:4px;gap:2px;flex:none}
+#scanDialog .scan-filters button{font-size:13px;font-weight:550;min-height:44px;background:transparent;padding:4px;border-radius:12px}
+#scanDialog .scan-filters button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 5px #0001}
+#scanHint,#scanCount{font-size:13px;line-height:1.35;text-align:center;flex:none}
+#scanStored:empty,.scan-actions:not(:has(button:not([hidden]))){display:none}
+#scanDialog .scan-stage{background:var(--surface2);border-radius:16px;padding:12px}
+#scanDialog[data-mode=start] #scanCount{margin-top:0}
+#scanDialog[open] .scan-intro:not([hidden]),#scanDialog[open] .scan-stage:not([hidden]){animation:surfaceAppear var(--ui-regular) var(--ui-motion) both}
+@keyframes surfaceAppear{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+#saveDialog{position:fixed;inset:auto;left:var(--save-x,50%);top:var(--save-y,50%);transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));max-width:none;max-height:var(--save-height,calc(100dvh - 24px));margin:0;padding:0;border-radius:24px;background:var(--surface);overflow:hidden;animation:none}
+#saveDialog[open]{display:flex;flex-direction:column;gap:0}
+#saveDialog::backdrop{background:#0005;backdrop-filter:blur(3px)}
+#saveDialog .save-nav{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;gap:6px;flex:none;min-height:60px;padding:8px 12px;align-items:center;border-bottom:1px solid var(--rule);background:var(--surface);z-index:1}
+#saveDialog .save-nav h2{text-align:center;font-size:16px;font-weight:600;line-height:1.25}
+#saveDialog .save-nav button{font-size:16px;min-width:0;min-height:44px;padding:0 4px;border-radius:12px;background:transparent;color:var(--blue);font-weight:500}
+#saveDialog .save-nav #confirmSave{width:auto;min-height:44px;font-weight:650}
+#saveDialog .save-form{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding:16px 16px 20px;gap:14px;scroll-padding:12px}
+#saveDialog .save-form>div>label,#saveDialog legend{font-size:13px;font-weight:550;line-height:1.35;color:var(--muted);margin:0 0 6px}
+#saveDialog .save-form>div>input,#saveDialog select{min-height:46px;background:var(--surface2);border:1px solid var(--rule);border-radius:12px;box-shadow:none;font-size:16px;padding:10px 12px}
+.save-types{border:0;margin:0;padding:0;min-width:0}
+#saveDialog .save-modes{display:flex;flex-direction:column;gap:0;border-radius:14px;overflow:hidden;background:var(--surface2)}
+#saveDialog .save-modes label{margin:0;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:10px 12px;border-radius:0;font-size:16px;font-weight:500;background:transparent}
+#saveDialog .save-modes label+label{border-top:1px solid var(--rule)}
+#saveDialog .save-modes label:has(input:disabled){opacity:.5;cursor:not-allowed}
+#saveDialog .save-modes small{display:block;font-size:13px;font-weight:400;line-height:1.4;color:var(--muted)}
+#saveDialog .save-modes input{width:20px;height:20px;min-height:0;padding:0;margin:0;box-shadow:none;accent-color:var(--blue)}
+#saveDialog .save-help{font-size:13px;line-height:1.45;padding:0 2px}
+#saveDialog #saveStatus{font-size:13px;line-height:1.4;color:var(--red)}
+#saveDialog #saveStatus:empty{display:none}
+#saveDialog[open] .save-form{animation:surfaceAppear var(--ui-regular) var(--ui-motion) both}
+@media(max-width:760px){
+ header{padding-inline:16px}
+ #editorTop{min-height:54px;gap:6px}
+ #editorTop #editorFile{font-size:16px;font-weight:600}
+ #editorTop #editorLocation{font-size:12px}
+ #editorTop #saveEditor{font-size:14px;min-width:64px;padding-inline:10px}
+ #libraryDialog{padding-inline:16px}
+ #libraryDialog .library-header h2{font-size:18px}
+ .dock-tabs button{font-size:12px;line-height:1.2;min-height:52px;gap:3px;font-weight:550}
+ body[data-workspace=editor] #exportText{font-size:11px;line-height:1.1;font-weight:600}
+ body[data-workspace=editor] .download-inner #download{min-width:56px;width:56px;min-height:56px;height:56px}
+ body[data-workspace=editor]>main{padding-inline:16px;padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+ body[data-workspace=editor] .preview{min-height:100px!important}
+ .settings .inspector-inner{padding:0 8px 8px;scroll-padding:44px 0 12px}
+ .settings .sheet-handle{height:44px;min-height:44px}
+ .settings .sheet-handle::after{font-size:13px;top:16px;font-weight:600}
+ .settings .sheet-handle svg{top:15px}
+ .settings .step-panel{padding:0 4px 4px}
+ .settings .group-body{padding:0 4px}
+ .settings .row{padding:5px 0}
+ .settings .row label{font-size:13px;line-height:1.25;margin-bottom:4px;font-weight:550}
+ .settings .row input[type=text],.settings .row input[type=date],.settings .row select{font-size:16px;min-height:44px;padding:8px 10px}
+ .settings #recipientToggle{display:none}
+ .settings #recipientRow .recipient-field{display:block!important;animation:none;margin:0!important}
+ .settings .recipient-field label{position:static;width:auto;height:auto;clip-path:none;overflow:visible}
+ .settings .date-capital{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+ .settings .date-capital .row{min-width:0;border-bottom:0}
+ .settings .date-capital .check{font-size:14px;min-height:54px;padding:6px 0;gap:8px}
+ .settings .style-rail{padding:4px 0 6px;gap:4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}
+ .settings .style-rail button{font-size:12px;padding:0 3px;min-width:0;white-space:nowrap}
+ .settings #step-style .group-body{padding-top:26px}
+ .settings #step-style .row{border-bottom:0;padding:10px 0}
+ .settings .note{font-size:12px;line-height:1.35;margin:6px 3px 0}
+ .settings #step-result .check{min-height:44px;padding:4px 0;font-size:15px;margin:0}
+ .settings #step-result .reset{min-height:44px;padding:6px 0;font-size:15px}
+ #saveDialog{top:auto;bottom:var(--save-bottom,0px);left:var(--save-x,50%);width:min(100%,520px);max-height:var(--save-height,calc(100dvh - 24px));transform:translateX(-50%);border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+ #saveDialog .save-form{padding:16px 20px 20px}
+ #saveDialog[open] .save-nav,#saveDialog[open] .save-form{animation:surfaceAppear var(--ui-regular) var(--ui-motion) both}
+ #scanDialog{padding:calc(8px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));gap:8px}
+ #scanDialog .scan-intro{justify-content:center}
+ #scanDialog[data-mode=start] .scan-intro{flex:1 1 auto}
+}
+@media(max-width:350px){
+ #editorTop #editorFile{font-size:14px}
+ #editorTop #editorLocation{font-size:11px}
+ .dock-tabs button{font-size:11px}
+ .settings .style-rail{display:flex;overflow-x:auto;gap:6px}
+ .settings .style-rail button{padding:0 10px;flex:none}
+ .settings .date-capital{gap:8px}
+ .settings .date-capital .check{font-size:13px;gap:5px}
+ .settings .date-capital .check input{width:44px;height:28px}
+ .settings .date-capital .check input::after{width:24px;height:24px}
+ .settings .date-capital .check input:checked::after{transform:translateX(16px)}
+ #scanDialog .scan-tools button{padding-inline:6px}
+ #scanDialog .scan-intro h3{font-size:22px}
+}
+@media(max-height:620px) and (max-width:760px){
+ .scan-illustration{width:80px;height:80px;margin-bottom:4px}
+ #scanDialog .scan-intro{gap:4px;padding:8px 4px}
+ #scanDialog .scan-stage{min-height:90px}
+ #scanDialog .scan-intro p{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){#saveDialog[open] .save-nav,#saveDialog[open] .save-form,#scanDialog[open] .scan-intro,#scanDialog[open] .scan-stage{animation:none!important}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){#saveDialog::backdrop{backdrop-filter:none}}
+
 </style>
 </head>
 <body data-workspace="empty">
@@ -616,8 +755,8 @@ body[data-workspace=editor] .actions{display:none}
 <div class="group step-panel" id="step-content" role="tabpanel" aria-labelledby="tab-content"><h2>Isi watermark</h2><div class="group-body">
 <div class="row"><label for="purpose">Tujuan penggunaan</label><input id="purpose" type="text" value="Hanya untuk keperluan ini" maxlength="100" placeholder="Hanya untuk verifikasi pendaftaran" autocomplete="off" spellcheck="false"></div>
 <div class="row" id="recipientRow"><button type="button" class="recipient-toggle" id="recipientToggle" aria-expanded="false" aria-controls="recipientField">Penerima (opsional)<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="recipient-field" id="recipientField"><label for="recipient">Penerima (opsional)</label><input id="recipient" type="text" maxlength="70" placeholder="Nama perusahaan atau instansi" autocomplete="off"></div></div>
-<div class="row"><label for="date">Tanggal</label><input id="date" type="date"></div>
-<label class="check" for="uppercase"><span class="desktop-capital">Gunakan huruf kapital</span><span class="mobile-capital">Kapital</span><input id="uppercase" type="checkbox" checked></label>
+<div class="date-capital"><div class="row"><label for="date">Tanggal</label><input id="date" type="date"></div>
+<label class="check" for="uppercase"><span class="desktop-capital">Gunakan huruf kapital</span><span class="mobile-capital">Kapital</span><input id="uppercase" type="checkbox" checked></label></div>
 </div></div>
 <div class="group step-panel" id="step-style" role="tabpanel" aria-labelledby="tab-style" hidden><h2>Tampilan watermark</h2><div class="style-rail" role="group" aria-label="Alat tampilan">
 <button type="button" data-style-choice="opacity" aria-pressed="true">Opasitas</button><button type="button" data-style-choice="size" aria-pressed="false">Ukuran</button><button type="button" data-style-choice="angle" aria-pressed="false">Miring</button><button type="button" data-style-choice="density" aria-pressed="false">Kerapatan</button><button type="button" data-style-choice="color" aria-pressed="false">Warna</button></div><div class="group-body">
@@ -626,7 +765,7 @@ body[data-workspace=editor] .actions{display:none}
 <div class="row" data-style-tool="angle"><label class="range-label" for="angle">Kemiringan <output id="angleValue">−30°</output></label><input id="angle" type="range" min="-60" max="60" step="5" value="-30"></div>
 <div class="row pair"><div data-style-tool="density"><label for="density">Kerapatan</label><select id="density"><option value="dense">Rapat</option><option value="normal" selected>Sedang</option><option value="sparse">Renggang</option></select></div><div data-style-tool="color"><label for="color">Warna tinta</label><input id="color" type="color" value="#b52c34"></div></div>
 </div></div>
-<div class="group step-panel" id="step-result" role="tabpanel" aria-labelledby="tab-result" hidden><h2>Format hasil</h2><div class="group-body"><div class="row"><label for="format">Format file</label><select id="format"><option value="image/png">PNG (lossless)</option><option value="image/jpeg">JPG (lebih kecil)</option><option value="application/pdf">PDF (semua halaman/foto)</option><option value="application/zip">ZIP (semua foto/halaman, PNG)</option></select></div><label class="check" id="watermarkToggle" for="withWatermark"><span>Tambahkan watermark</span><input id="withWatermark" type="checkbox" checked></label><button id="reset" type="button" class="reset">Reset tampilan</button></div><p class="note">PDF hasil diratakan menjadi gambar. Teks, formulir, dan tanda tangan digital asli tidak dipertahankan. JPG/PNG mengekspor foto/halaman yang ditampilkan; PDF dan ZIP mengekspor semuanya dengan watermark yang sama.</p></div>
+<div class="group step-panel" id="step-result" role="tabpanel" aria-labelledby="tab-result" hidden><h2>Format hasil</h2><div class="group-body"><div class="row"><label for="format">Format file</label><select id="format"><option value="image/png">PNG (lossless)</option><option value="image/jpeg">JPG (lebih kecil)</option><option value="application/pdf">PDF (semua halaman/foto)</option><option value="application/zip">ZIP (semua foto/halaman, PNG)</option></select></div><label class="check" id="watermarkToggle" for="withWatermark"><span>Tambahkan watermark</span><input id="withWatermark" type="checkbox" checked></label><button id="reset" type="button" class="reset">Reset tampilan</button></div><p class="note">PDF diratakan menjadi gambar; teks, formulir, dan tanda tangan digital asli tidak dipertahankan. PNG/JPG: halaman aktif. PDF/ZIP: semua halaman.</p></div>
 <div class="wizard-nav"><button id="prev" type="button" hidden>Kembali</button><button class="primary" id="next" type="button">Lanjutkan</button></div>
 </div></section>
 </div>
@@ -639,9 +778,9 @@ body[data-workspace=editor] .actions{display:none}
 <dialog id="themeDialog" aria-labelledby="themeTitle"><div class="dialog-head"><h2 id="themeTitle">Tema tampilan</h2><button id="closeTheme" type="button">Selesai</button></div><div id="themeSheetSlot"></div><p class="note">Pilihan tersimpan di perangkat ini.</p></dialog>
 <dialog id="privacyModal" aria-labelledby="privacyTitle"><div class="dialog-head"><h2 id="privacyTitle">Privasi</h2><button type="button" id="closePrivacy">Tutup</button></div><p><strong>File tetap di perangkatmu.</strong> Tidak ada upload atau database server. Dokumen Saya hanya menyimpan salinan lokal jika kamu menekan Simpan asli. Hapus atau tutup tab untuk membuang file yang belum disimpan dari editor. Koleksi lokal dapat dihapus dari Dokumen Saya. Koleksi tidak dienkripsi oleh aplikasi atau tersinkron ke perangkat lain. Siapa pun yang dapat membuka aplikasi pada perangkat ini dapat melihatnya. Membersihkan data browser/aplikasi menghapus koleksi. PDF disimpan sebagai gambar per halaman.</p><p>JPG, PNG, WebP, PDF · maks. 25 MB · PDF maks. 20 halaman.</p><p>Watermark membantu membatasi tujuan penggunaan, tetapi bukan jaminan bebas penyalahgunaan. Dokumen asli tidak diubah.</p></dialog>
 <dialog id="scanDialog" aria-labelledby="scanTitle">
- <div class="dialog-head"><h2 id="scanTitle">Scan dokumen</h2><button id="closeScan" type="button">Batal</button></div>
+ <div class="dialog-head scan-nav"><button id="closeScan" class="nav-round" type="button" aria-label="Batal scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><h2 id="scanTitle">Scan dokumen</h2><span class="scan-nav-spacer" aria-hidden="true"></span></div>
  <input id="scanCamera" type="file" accept="image/*" capture="environment" hidden><input id="scanGallery" type="file" accept="image/*" hidden>
- <div id="scanIntro" class="scan-intro"><h3>Siapkan dokumenmu.</h3><p>Foto dari atas, pastikan keempat sudut terlihat. Atur tepi secara manual setelah memilih foto.</p><div class="scan-actions"><button type="button" id="takeScan" class="primary">Ambil foto</button><button type="button" id="chooseScan">Pilih foto</button></div><p class="note">Kamera tersedia jika browser mendukung. Di APK, pilih foto dari galeri.</p></div>
+ <div id="scanIntro" class="scan-intro"><div class="scan-illustration" aria-hidden="true"><svg viewBox="0 0 120 120" fill="none"><rect x="29" y="23" width="62" height="74" rx="9" fill="currentColor" opacity=".09"/><path d="M37 44h46M37 56h37M37 68h46M37 80h24" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M43 13H22a9 9 0 0 0-9 9v21m64-30h21a9 9 0 0 1 9 9v21M13 77v21a9 9 0 0 0 9 9h21m64-30v21a9 9 0 0 1-9 9H77" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></div><h3>Siapkan dokumenmu</h3><p>Foto dari atas, pastikan keempat sudut terlihat. Atur tepi secara manual setelah memilih foto.</p><div class="scan-actions"><button type="button" id="takeScan" class="primary">Ambil foto</button><button type="button" id="chooseScan">Pilih foto</button></div><p class="note">Kamera tersedia jika browser mendukung. Di APK, pilih foto dari galeri.</p></div>
  <div id="scanStage" class="scan-stage" hidden><div id="scanWrap" class="scan-wrap"><canvas id="scanCanvas" role="img" aria-label="Foto untuk koreksi perspektif"></canvas><svg id="cropOverlay" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path id="cropShade" fill="#0007" fill-rule="evenodd"/><polygon id="cropPolygon" fill="none" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><button class="crop-point" type="button" aria-label="Sudut kiri atas" data-corner="0"></button><button class="crop-point" type="button" aria-label="Sudut kanan atas" data-corner="1"></button><button class="crop-point" type="button" aria-label="Sudut kanan bawah" data-corner="2"></button><button class="crop-point" type="button" aria-label="Sudut kiri bawah" data-corner="3"></button></div></div>
  <p id="scanHint" role="status" aria-live="polite" hidden>Geser empat sudut sesuai tepi dokumen. Tombol panah juga bisa dipakai.</p>
  <div id="scanTools" class="scan-tools" hidden><button id="scanBack" type="button">Atur sudut</button><button id="scanRotate" type="button">Putar 90°</button><button id="scanReset" type="button">Reset sudut</button></div>
@@ -670,15 +809,14 @@ body[data-workspace=editor] .actions{display:none}
  </form>
 </dialog>
 <dialog id="saveDialog" aria-labelledby="saveTitle">
- <div class="dialog-head"><h2 id="saveTitle">Simpan dokumen</h2><button id="cancelSave" type="button">Batal</button></div>
+ <div class="dialog-head save-nav"><button id="cancelSave" type="button">Batal</button><h2 id="saveTitle">Simpan dokumen</h2><button type="button" id="confirmSave">Simpan</button></div>
  <div class="save-form">
   <div><label for="saveName">Nama file</label><input id="saveName" maxlength="80" autocomplete="off" placeholder="Nama dokumen"></div>
   <div><label for="saveFolder">Folder tujuan</label><select id="saveFolder"></select></div>
   <div id="saveNewFolderWrap" hidden><label for="saveNewFolder">Nama folder baru</label><input id="saveNewFolder" maxlength="80" autocomplete="off" placeholder="Mis. Identitas"></div>
-  <div class="save-modes" role="group" aria-label="Jenis dokumen"><label><input type="radio" name="saveMode" id="saveOriginal" value="original">Asli tanpa watermark</label><label><input type="radio" name="saveMode" id="saveCopy" value="copy">Salinan berwatermark</label></div>
+  <fieldset class="save-types"><legend>Jenis dokumen</legend><div class="save-modes"><label><span>Dokumen asli<small>Tanpa watermark</small></span><input type="radio" name="saveMode" id="saveOriginal" value="original"></label><label><span>Salinan<small>Dengan watermark</small></span><input type="radio" name="saveMode" id="saveCopy" value="copy"></label></div></fieldset>
   <p class="save-help" id="saveHelp">File disimpan lokal di perangkat. Dokumen yang sudah tersimpan tidak akan ditimpa.</p>
   <p id="saveStatus" role="status" aria-live="polite"></p>
-  <button type="button" class="primary" id="confirmSave">Simpan ke folder</button>
  </div>
 </dialog>
 <dialog id="libraryMenu" aria-labelledby="libraryMenuTitle"><div class="menu-heading"><h2 id="libraryMenuTitle">Koleksi</h2><button type="button" id="closeLibraryMenu">Tutup</button></div><button class="context-action" type="button" id="menuTheme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span>Tema tampilan</span></button><button class="context-action" type="button" id="menuPrivacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Privasi & penyimpanan</span></button><button class="context-action" type="button" id="menuSample"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg><span>Coba dokumen contoh</span></button><button class="context-action danger" type="button" id="menuDeleteFolder" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg><span>Hapus folder kosong</span></button></dialog><dialog id="editorMenu" aria-labelledby="editorMenuTitle"><div class="menu-heading"><h2 id="editorMenuTitle">Dokumen</h2><button type="button" id="closeEditorMenu">Tutup</button></div><button class="context-action" id="menuFullPreview" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></svg><span>Pratinjau penuh</span></button><button class="context-action" id="menuEditorPrivacy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Privasi dokumen</span></button><div id="editorClearSlot"></div></dialog>
@@ -916,8 +1054,9 @@ document.querySelectorAll('[data-style-choice]').forEach(b=>b.addEventListener('
 setStyleChoice('opacity');
 function targetHeight(){
   const room=document.querySelector('.layout').clientHeight;
-  const cap=Math.max(118,Math.floor(room*.37));
-  return Math.min([230,178,195][step],cap);
+  // Stable detent across tabs. Preserve room for the preview on short screens.
+  const cap=Math.max(104,Math.min(Math.floor(room*.55),room-248));
+  return Math.min(286,cap);
 }
 function positionSheet(h){inspectorHeight=Math.max(0,h);sheet.style.height=inspectorHeight+'px'}
 function updateDock(){dock.style.setProperty('--dock-index',String(step));dock.classList.toggle('is-open',sheetOpen);dock.querySelectorAll('[data-dock-step]').forEach((button,i)=>button.setAttribute('aria-pressed',String(sheetOpen&&i===step)))}
@@ -1009,7 +1148,7 @@ function showCorners(){const points=scanPoints.map(p=>p.map(x=>Math.round(x*1000
  cornerButtons.forEach((b,i)=>{b.style.left=scanPoints[i][0]*100+'%';b.style.top=scanPoints[i][1]*100+'%'});
 }
 function scanView(mode){
- scanMode=mode;const start=mode==='start',crop=mode==='crop';
+ scanMode=mode;scanDialog.dataset.mode=mode;const start=mode==='start',crop=mode==='crop';$('scanTitle').textContent=start?'Scan dokumen':crop?'Atur sudut':'Tampilan scan';
  $('scanIntro').hidden=!start;$('scanStage').hidden=start;$('scanTools').hidden=start;$('scanHint').hidden=start;$('scanFilters').hidden=mode!=='filter';
  $('scanTransform').hidden=!crop;$('scanAdd').hidden=mode!=='filter';$('scanBack').hidden=mode!=='filter';$('scanRotate').hidden=!crop;$('scanReset').hidden=!crop;
  $('cropOverlay').hidden=!crop;cornerButtons.forEach(b=>b.hidden=!crop);
@@ -1073,7 +1212,7 @@ $('scanTransform').onclick=()=>{if(scanBusy)return;try{if(scanResult){scanResult
 document.querySelectorAll('[data-scan-filter]').forEach(b=>b.onclick=()=>{scanFilter=b.dataset.scanFilter;document.querySelectorAll('[data-scan-filter]').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));drawScan();fitScan()});
 $('scanAdd').onclick=async()=>{if(scanBusy)return;scanBusy=true;$('scanAdd').disabled=true;try{const c=$('scanCanvas'),blob=await canvasBlob(c,'image/jpeg',.95);if(scanPages.length>=maxPhotos||scanPages.reduce((n,p)=>n+p.file.size,0)+blob.size>maxPhotoTotal)throw Error('Batas 20 halaman atau 100 MB tercapai.');const thumb=document.createElement('canvas');thumb.width=96;thumb.height=Math.round(c.height/c.width*96);thumb.getContext('2d').drawImage(c,0,0,thumb.width,thumb.height);scanPages.push({file:blob,name:'Scan '+(scanPages.length+1),thumb:thumb.toDataURL('image/jpeg',.7)});releaseScan();renderScanPages();scanView('start');$('scanCount').textContent=scanPages.length+' halaman siap. Tambah foto atau gunakan halaman.'}catch(e){scanStatus(e.message)}finally{scanBusy=false;$('scanAdd').disabled=false;scanView(scanMode)}};
 $('scanFinish').onclick=async()=>{if(scanBusy||!scanPages.length)return;scanBusy=true;try{const files=scanPages.map(({file,name})=>({file,name}));const c=await decodePhoto(files[0].file);releasePdf();photos=files;photoIndex=0;replaceBase(c);c.width=1;c.height=1;hasImage=true;isSample=false;before=false;$('withWatermark').checked=false;afterImport('Scan '+today());$('format').value='application/pdf';scanBusy=false;scanDialog.close();setStep(2);say('Scan siap. Tambahkan watermark bila diperlukan atau unduh PDF.');render()}catch(e){$('scanCount').textContent='Scan gagal dibuka.'}finally{scanBusy=false}};
-$('closeScan').onclick=()=>{if(!scanBusy)scanDialog.close()};scanDialog.addEventListener('close',clearScan);new ResizeObserver(fitScan).observe($('scanStage'));
+$('closeScan').onclick=()=>closeScanSafely();scanDialog.addEventListener('close',clearScan);new ResizeObserver(fitScan).observe($('scanStage'));
 // Local-only collection. Original copies are never automatically persisted.
 const lib=$('libraryDialog');let libDb=null,libFolder=null,libBusy=false;
 function dbOpen(){if(libDb)return Promise.resolve(libDb);return new Promise((resolve,reject)=>{const r=indexedDB.open('privio-documents',1);r.onupgradeneeded=()=>r.result.createObjectStore('records',{keyPath:'id'});r.onsuccess=()=>{libDb=r.result;libDb.onversionchange=()=>{libDb.close();libDb=null};resolve(libDb)};r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Penyimpanan sedang dibuka di tab lain.'))})}
@@ -1192,6 +1331,20 @@ async function openSaved(d){if(busy||libBusy)return;if(hasImage&&editorDirty&&!c
 
 // Save directly from the editor, keeping the source document immutable.
 const saveDialog=$('saveDialog');let pendingFolders=[],saveDefaultName='';
+function placeSaveSheet(){
+ if(!saveDialog.open)return;
+ const v=window.visualViewport,w=v?.width||innerWidth,h=v?.height||innerHeight;
+ saveDialog.style.setProperty('--save-x',((v?.offsetLeft||0)+w/2)+'px');
+ saveDialog.style.setProperty('--save-y',((v?.offsetTop||0)+h/2)+'px');
+ saveDialog.style.setProperty('--save-bottom',Math.max(0,innerHeight-((v?.offsetTop||0)+h))+'px');
+ saveDialog.style.setProperty('--save-height',Math.max(140,h-24)+'px');
+}
+window.visualViewport?.addEventListener('resize',placeSaveSheet);
+window.visualViewport?.addEventListener('scroll',placeSaveSheet);
+window.addEventListener('resize',placeSaveSheet);
+saveDialog.addEventListener('focusin',()=>requestAnimationFrame(placeSaveSheet));
+saveDialog.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.matches('input:not([type=radio])')&&!$('confirmSave').disabled){e.preventDefault();$('confirmSave').click()}});
+
 function suggestSavedName(copy){const stem=activePath.name.replace(/\.(png|jpe?g|pdf|webp)$/i,'');const suffix=$('purpose').value.trim().slice(0,40);return (copy&&!activePath.baked?stem+' - '+(suffix||'Watermark'):stem).slice(0,80)}
 function updateSaveMode({rename=false}={}){
  const hasMark=$('withWatermark').checked&&!!watermarkText();
@@ -1204,7 +1357,7 @@ function updateSaveMode({rename=false}={}){
 $('saveEditor').onclick=async()=>{
  if(busy||!hasImage)return;
  $('saveStatus').textContent='';$('saveNewFolder').value='';$('saveName').value='';saveDefaultName='';
- $('confirmSave').disabled=true;saveDialog.showModal();
+ $('confirmSave').disabled=true;saveDialog.showModal();placeSaveSheet();$('cancelSave').focus({preventScroll:true});
  try{
   const all=await dbOp('readonly','getAll');pendingFolders=all.filter(x=>x.kind==='folder').sort((a,b)=>a.name.localeCompare(b.name,'id'));
   $('saveFolder').replaceChildren();
