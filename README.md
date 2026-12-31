@@ -1,4 +1,4 @@
-# Privio
+# Markvacy
 
 Watermark untuk dokumen privasi: KTP, KK, paspor, ijazah, dan dokumen pribadi lain. Landing page di [watermark.askstudio.web.id](https://watermark.askstudio.web.id), editor lokal di [watermark.askstudio.web.id/app](https://watermark.askstudio.web.id/app), file tetap di perangkat dan tidak diunggah ke server.
 
@@ -6,7 +6,7 @@ Watermark untuk dokumen privasi: KTP, KK, paspor, ijazah, dan dokumen pribadi la
 
 ## Fitur
 
-Antarmuka Apple-inspired: layar awal dengan ilustrasi dokumen bertumpuk, kanvas dominan, toolbar bawah floating (Isi, Tampilan, Hasil), tindakan tambah/unduh, serta sheet yang mengikuti gerakan pointer dan dapat dibalik di tengah animasi. Tema terang, gelap, dan sistem disimpan lokal. Tidak ada koleksi dokumen atau upload ke server.
+Antarmuka Apple-inspired: layar awal dengan ilustrasi dokumen bertumpuk, kanvas dominan, toolbar bawah floating (Isi, Tampilan, Hasil), tindakan tambah/unduh, serta sheet yang mengikuti gerakan pointer dan dapat dibalik di tengah animasi. Tema terang, gelap, dan sistem disimpan lokal. Koleksi dokumen disimpan lokal di perangkat; tidak ada upload ke server.
 
 - Unggah JPG, PNG, WebP, dan PDF maks 25 MB, PDF maks 20 halaman, navigasi halaman PDF.
 - Pratinjau sebelum/sesudah dan pratinjau penuh.
@@ -21,7 +21,7 @@ Antarmuka Apple-inspired: layar awal dengan ilustrasi dokumen bertumpuk, kanvas 
 - `downloads/android.json`: informasi rilis APK publik dan checksum.
 - `index.html`: antarmuka editor dan pipeline PDF.js serta unduhan.
 - `worker.js`: Cloudflare Worker yang menyajikan aset dari KV namespace `tanda-privasi-assets`.
-- `manifest.webmanifest`: manifest PWA Privio.
+- `manifest.webmanifest`: manifest PWA Markvacy.
 - `wrangler.toml`: konfigurasi Worker `watermark-ktp`, binding KV, dan custom domain. Tanpa secret.
 - `scripts/deploy.mjs`: deploy `index.html` dan manifest dari repo ini ke KV.
 - `RISET-APPLE-DESIGN.md`: riset Apple design.

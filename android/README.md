@@ -1,8 +1,8 @@
-# Tanda Privasi untuk Android
+# Markvacy untuk Android
 
 Android wrapper for [watermark.askstudio.web.id](https://watermark.askstudio.web.id), a local privacy-document watermark editor for ID cards, family cards, passports, diplomas, and other personal documents by ASK Studio. Sideload APK without Google Play.
 
-- App name: Tanda Privasi Beta
+- App name (source): Markvacy Beta (APK 1.0.4-beta.1 masih Tanda Privasi Beta)
 - Package: `web.id.askstudio.tandaprivasi` (separate Beta; does not replace the previous package)
 - Version: 1.0.4-beta.1 (versionCode 4)
 - Minimum Android: 7.0 (API 24)
