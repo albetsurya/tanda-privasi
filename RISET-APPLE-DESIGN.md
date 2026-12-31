@@ -58,3 +58,8 @@ Penerapan ke Tanda Privasi mobile/Android WebView:
 - Default Ikuti sistem. Pilihan tersimpan di localStorage perangkat (`tanda-privasi-theme`) dan diterapkan sebelum render pertama agar tidak berkedip. Mode sistem mengikuti perubahan prefers-color-scheme secara langsung.
 - Variabel warna semantik berjenjang untuk terang dan gelap, color-scheme dan theme-color mengikuti tema efektif. Transisi tema halus 350ms, dimatikan saat prefers-reduced-motion.
 - Fitur asli dan pratinjau mobile besar tidak berubah.
+
+## Pilih foto banyak sekaligus (31 Des 2026)
+- Aksi "Pilih foto" terpisah dari "Pilih file": input `accept="image/*" multiple`, di Android membuka galeri/foto. Maksimal 20 foto, 25 MB per foto, total 100 MB, semua divalidasi bisa didecode sebelum mengganti dokumen saat ini, file tetap lokal.
+- Setiap foto menjadi halaman yang dinavigasi dengan kontrol Foto n dari N yang sama seperti halaman PDF. Foto disimpan sebagai File dan didecode satu per satu saat ditampilkan/diekspor agar memori ringan. Watermark yang sama diterapkan ke semua foto.
+- Unduh JPG/PNG untuk foto yang ditampilkan, PDF semua foto, atau ZIP semua foto sebagai PNG. ZIP ditulis lokal tanpa library (store, CRC32) di perangkat.
