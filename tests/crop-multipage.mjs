@@ -13,7 +13,7 @@ try{const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true
  await p.locator('#photos').setInputFiles([await getFixture(960,600,'#356'),await getFixture(640,880,'#244')]);await p.locator('#editorTop').waitFor();
  // save immutable originals first.
  await p.locator('#saveEditor').click();await p.locator('#confirmSave:not(:disabled)').waitFor();await p.locator('#saveNewFolder').fill('Asli');await p.locator('#saveName').fill('Dua foto asli');await p.locator('#confirmSave').click();await p.locator('#saveDialog').waitFor({state:'hidden'});
- await p.locator('#cropOpen').click();await p.locator('#cropDialog').waitFor();await p.locator('[data-crop-corner="nw"]').focus();for(let i=0;i<10;i++){await p.keyboard.press('ArrowRight');await p.keyboard.press('ArrowDown')}await p.locator('#cropApply').click();
+ await p.locator('#cropOpen').click();await p.locator('#cropDialog').waitFor();await p.locator('[data-crop-corner="nw"]').focus();for(let i=0;i<10;i++){await p.keyboard.press('ArrowRight');await p.keyboard.press('ArrowDown')}await p.locator('#cropApply').click();await p.locator('#cropDialog').waitFor({state:'hidden'});
  const first=await p.evaluate(()=>[preview.width,preview.height]);assert.ok(first[0]<960&&first[1]<600);
  await p.locator('#pageNext').click();await p.waitForFunction(()=>photoIndex===1&&!busy);assert.deepEqual(await p.evaluate(()=>[preview.width,preview.height]),[640,880]);
  await p.locator('[data-dock-step="2"]').click();await p.locator('#formatPicker').click();await p.getByRole('button',{name:'ZIP (semua foto/halaman, PNG)',exact:true}).click();

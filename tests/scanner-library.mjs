@@ -15,7 +15,7 @@ try{for(const [width,height] of [[320,568],[390,844],[1440,900]]){
  await page.locator('#folderNew').click();await page.locator('#sourceScan').click();await page.locator('#scanGallery').setInputFiles(image);await page.locator('#scanTransform').waitFor();
  const box=await page.locator('#scanCanvas').boundingBox();assert.ok(box.width>90&&box.height>90,JSON.stringify(box));await page.locator('[data-corner="0"]').focus();await page.keyboard.press('ArrowRight');
  if(width===390)await page.screenshot({path:'/tmp/privio-crop.png'});
- await page.locator('#scanTransform').click();await page.locator('[data-scan-filter="bw"]').click();
+ await page.locator('#scanTransform').click();await page.locator('[data-scan-filter="bw"]').click();await page.locator('#scanWork').waitFor({state:'hidden'});
  const bw=await page.locator('#scanCanvas').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return Array.from({length:50},(_,i)=>d[i*4]).every(x=>x===0||x===255)});assert.ok(bw);
  if(width===390)await page.screenshot({path:'/tmp/privio-filter.png'});
  await page.locator('#scanAdd').click();await page.locator('#scanIntro').waitFor();await page.waitForFunction(()=>!document.querySelector('#chooseScan').disabled);await page.locator('#scanGallery').setInputFiles(image);await page.locator('#scanTransform').click();await page.locator('#scanAdd').click();await page.locator('#scanIntro').waitFor();await page.locator('#scanFinish').click();await page.waitForFunction(()=>document.body.dataset.workspace==='editor'&&!document.querySelector('#scanDialog').open);assert.equal(await page.evaluate(()=>watermarkEnabled),false);
