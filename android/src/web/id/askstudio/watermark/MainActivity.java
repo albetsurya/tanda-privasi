@@ -28,11 +28,11 @@ import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    private static final String URL = "https://watermark.askstudio.web.id/";
+    private static final String URL = "https://watermark.askstudio.web.id/app";
     private static final int FILE_CHOOSER = 1001;
     private static final int STORAGE_PERM = 1002;
     private WebView web;
@@ -42,14 +42,14 @@ public class MainActivity extends Activity {
     private static class Session {
         String name; String mime; Uri uri; OutputStream out; File file; long bytes;
     }
-    private final Map<String, Session> sessions = new HashMap<>();
+    private final Map<String, Session> sessions = new ConcurrentHashMap<>();
 
     public class Bridge {
         @JavascriptInterface
         public void beginDownload(String id, String name, String mime) {
-            runOnUiThread(() -> {
-                try {
-                    Session s = new Session();
+            if (id == null || id.length() > 100 || sessions.size() >= 4 || sessions.containsKey(id)) return;
+            Session s = new Session();
+            try {
                     s.name = sanitize(name, mime);
                     s.mime = (mime == null || mime.isEmpty()) ? mimeFromName(s.name) : mime;
                     if (Build.VERSION.SDK_INT >= 29) {
@@ -70,10 +70,10 @@ public class MainActivity extends Activity {
                     }
                     if (s.out == null) throw new IllegalStateException("stream null");
                     sessions.put(id, s);
-                } catch (Exception e) {
-                    toast("Gagal menyiapkan unduhan: " + e.getMessage());
-                }
-            });
+            } catch (Exception e) {
+                try { if(s.out!=null) s.out.close(); if(s.uri!=null) getContentResolver().delete(s.uri,null,null); if(s.file!=null)s.file.delete(); }catch(Exception ignored){}
+                toast("Gagal menyiapkan unduhan");
+            }
         }
 
         @JavascriptInterface
@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
             if (s == null) return;
             try {
                 byte[] data = Base64.decode(base64, Base64.DEFAULT);
-                synchronized (s) { s.out.write(data); s.bytes += data.length; }
+                synchronized (s) { if(s.bytes+data.length>100L*1024*1024)throw new IllegalStateException("limit"); s.out.write(data); s.bytes += data.length; }
             } catch (Exception e) {
                 abort(id);
                 toast("Gagal menulis unduhan");
@@ -151,6 +151,7 @@ public class MainActivity extends Activity {
             else if ("image/jpeg".equals(mime)) name += ".jpg";
             else if ("image/webp".equals(mime)) name += ".webp";
             else if ("application/pdf".equals(mime)) name += ".pdf";
+            else if ("application/zip".equals(mime)) name += ".zip";
         }
         return name;
     }
@@ -161,6 +162,7 @@ public class MainActivity extends Activity {
         if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
         if (n.endsWith(".webp")) return "image/webp";
         if (n.endsWith(".pdf")) return "application/pdf";
+        if (n.endsWith(".zip")) return "application/zip";
         return "application/octet-stream";
     }
 
@@ -236,7 +238,9 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(true);
+        s.setAllowFileAccess(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setAllowContentAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportZoom(true);
@@ -249,7 +253,7 @@ public class MainActivity extends Activity {
                 String url = request.getUrl().toString();
                 if (url.startsWith("blob:") || url.startsWith("data:")) return true;
                 String host = request.getUrl().getHost();
-                if (host != null && (host.equals("watermark.askstudio.web.id") || host.endsWith(".askstudio.web.id"))) {
+                if ("https".equals(request.getUrl().getScheme()) && "watermark.askstudio.web.id".equals(host)) {
                     return false;
                 }
                 try { startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl())); }
@@ -276,7 +280,7 @@ public class MainActivity extends Activity {
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("*/*");
                 intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/jpeg", "image/png", "image/webp", "application/pdf"});
-                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false);
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 try {
                     startActivityForResult(intent, FILE_CHOOSER);
                 } catch (Exception e) {
@@ -322,8 +326,12 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == FILE_CHOOSER && fileCallback != null) {
             Uri[] result = null;
-            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
-                result = new Uri[]{data.getData()};
+            if (resultCode == RESULT_OK && data != null) {
+                if(data.getClipData()!=null) {
+                    int count=Math.min(20,data.getClipData().getItemCount());
+                    result=new Uri[count];
+                    for(int i=0;i<count;i++)result[i]=data.getClipData().getItemAt(i).getUri();
+                } else if(data.getData()!=null)result=new Uri[]{data.getData()};
             }
             fileCallback.onReceiveValue(result);
             fileCallback = null;
@@ -332,8 +340,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        if(web==null){super.onBackPressed();return;}
+        web.evaluateJavascript("(typeof window.__tandaCloseTop==='function' && window.__tandaCloseTop())", result->{
+            if("true".equals(result))return;
+            if(web.canGoBack())web.goBack();else MainActivity.super.onBackPressed();
+        });
     }
 
     @Override

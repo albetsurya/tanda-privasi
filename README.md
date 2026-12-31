@@ -1,12 +1,12 @@
 # Tanda Privasi
 
-Watermark untuk dokumen privasi: KTP, KK, paspor, ijazah, dan dokumen pribadi lain. Editor lokal di [watermark.askstudio.web.id](https://watermark.askstudio.web.id), file tetap di perangkat dan tidak diunggah ke server.
+Watermark untuk dokumen privasi: KTP, KK, paspor, ijazah, dan dokumen pribadi lain. Landing page di [watermark.askstudio.web.id](https://watermark.askstudio.web.id), editor lokal di [watermark.askstudio.web.id/app](https://watermark.askstudio.web.id/app), file tetap di perangkat dan tidak diunggah ke server.
 
 **Repo ini adalah sumber kebenaran.** Perbaikan dilakukan di repo ini, lalu isi repo inilah yang dideploy ke Cloudflare. Jangan mengedit salinan lokal di luar repo lalu mendeploynya.
 
 ## Fitur
 
-Fitur aplikasi tidak berubah oleh desain; gaya UI/UX saja yang mengadopsi style Apple apps (latar bersih, kartu radius besar, tombol pill biru, segmented control, switch, slider, material blur, pilihan tema Terang/Gelap/Ikuti sistem yang tersimpan di perangkat (default ikuti sistem), satu aksi Pilih dokumen yang membuka action sheet gaya iOS berisi pilihan File atau Foto, foto bisa banyak sekaligus (maks. 20 foto, 25 MB per foto, total 100 MB) yang dinavigasi seperti halaman, watermark sama untuk semua, unduh per foto atau semua sebagai PDF/ZIP, animasi spring yang bisa diinterupsi). Tidak ada status bar iPhone, Dynamic Island, bingkai HP, layar koleksi, tab Dokumen/Pengaturan, avatar, atau search/filter, karena itu bukan fitur aplikasi ini. Semua ikon adalah vektor SVG garis dengan stroke seragam dan ujung membulat; logo brand tetap stamp-mark asli.
+Antarmuka Apple-inspired: layar awal dengan ilustrasi dokumen bertumpuk, kanvas dominan, toolbar bawah floating (Isi, Tampilan, Hasil), tindakan tambah/unduh, serta sheet yang mengikuti gerakan pointer dan dapat dibalik di tengah animasi. Tema terang, gelap, dan sistem disimpan lokal. Tidak ada koleksi dokumen atau upload ke server.
 
 - Unggah JPG, PNG, WebP, dan PDF maks 25 MB, PDF maks 20 halaman, navigasi halaman PDF.
 - Pratinjau sebelum/sesudah dan pratinjau penuh.
@@ -17,6 +17,8 @@ Fitur aplikasi tidak berubah oleh desain; gaya UI/UX saja yang mengadopsi style 
 
 ## Struktur
 
+- `landing.html`: halaman produk dan link APK resmi.
+- `downloads/android.json`: informasi rilis APK publik dan checksum.
 - `index.html`: antarmuka editor dan pipeline PDF.js serta unduhan.
 - `worker.js`: Cloudflare Worker yang menyajikan aset dari KV namespace `tanda-privasi-assets`.
 - `manifest.webmanifest`: manifest PWA Tanda Privasi.
@@ -36,4 +38,4 @@ Ikon PNG stamp-mark dan vendor PDF.js sudah tersimpan di KV dan tidak ditimpa sc
 
 ## APK Android
 
-APK adalah WebView native yang membuka situs ini layar penuh, mendukung file picker dan unduhan blob ke folder Downloads. Cara build dan instal sideload ada di `android/README.md`.
+APK Beta 1.0.4-beta.1 adalah WebView native yang membuka /app layar penuh, mendukung file picker dan unduhan blob ke folder Downloads. Cara build dan instal sideload ada di `android/README.md`.

@@ -9,9 +9,12 @@ const namespace = "ad577eddd287449984c20c069f13103e";
 if (!account || !token) throw new Error("Set CLOUDFLARE_ACCOUNT_ID dan CLOUDFLARE_API_TOKEN");
 
 const assets = [
-  ["/", "index.html", "text/html; charset=utf-8"],
+  ["/", "landing.html", "text/html; charset=utf-8"],
+  ["/app", "index.html", "text/html; charset=utf-8"],
+  ["/app/", "index.html", "text/html; charset=utf-8"],
   ["/index.html", "index.html", "text/html; charset=utf-8"],
   ["/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json; charset=utf-8"],
+  ["/downloads/android.json", "downloads/android.json", "application/json; charset=utf-8"],
 ];
 
 async function put(key, value) {

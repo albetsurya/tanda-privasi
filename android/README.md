@@ -2,9 +2,9 @@
 
 Android wrapper for [watermark.askstudio.web.id](https://watermark.askstudio.web.id), a local privacy-document watermark editor for ID cards, family cards, passports, diplomas, and other personal documents by ASK Studio. Sideload APK without Google Play.
 
-- App name: Tanda Privasi
-- Package: `web.id.askstudio.watermark`
-- Version: 1.0.3 (versionCode 3)
+- App name: Tanda Privasi Beta
+- Package: `web.id.askstudio.tandaprivasi` (separate Beta; does not replace the previous package)
+- Version: 1.0.4-beta.1 (versionCode 4)
 - Minimum Android: 7.0 (API 24)
 
 The app opens the editor full screen in a native WebView. It supports the Android file picker for JPG, PNG, WebP, and PDF, saves watermark results to the Downloads folder (including blob downloads from the editor, handled by a chunked bridge), and the Android back button navigates inside the app. Files are processed locally by the site inside the WebView, the same as in a browser. The app needs internet to load the site, and site updates on Cloudflare apply automatically without reinstalling.
@@ -18,17 +18,17 @@ The app opens the editor full screen in a native WebView. It supports the Androi
 
 ## Build
 
-Requirements: JDK 17 and Android SDK platform 34 with build-tools 34.0.0. Adjust `JAVA_HOME` and `SDK` paths at the top of `build.sh` for your machine.
+Requirements: JDK 17 or later, Android SDK platform 34, and Build Tools 36.0.0. Set JAVA_HOME and ANDROID_SDK_ROOT for your machine.
 
 1. Generate launcher icons from the site logo: `./generate-icons.sh` (needs `rsvg-convert`). The logo source is `stamp-mark-source.svg`, copied from `https://watermark.askstudio.web.id/icons/stamp-mark.svg`. Icon PNGs are generated locally and are not committed.
 2. Create a local signing keystore and password file (never commit them):
-   - `release.keystore`
-   - `keystore-password.txt` containing the keystore password
+   - `TANDA_KEYSTORE` points to the private PKCS#12 keystore (alias tanda-privasi).
+   - `TANDA_KEYSTORE_PASSWORD` supplied through the environment.
 3. Run `./build.sh`. It compiles resources, builds the APK, signs it, and verifies the signature.
 
 ## Signing key
 
-The release keystore is stored locally only and is never committed to this repository. Updates must be signed with the same key so a new APK can install over the old one. If the keystore is lost, users must uninstall the old app before installing a build signed with a new key.
+The release keystore is stored locally only and is never committed to this repository. Updates must be signed with the same key so a new APK can install over the old one. The former watermark package has a different signing key; this Beta uses a new package to coexist safely. Physical Android device testing remains pending. Do not uninstall the previous app merely to try this Beta.
 
 ## Repository contents
 
