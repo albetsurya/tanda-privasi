@@ -375,7 +375,7 @@ input[type=color]{border-radius:13px;overflow:hidden}input[type=color]::-webkit-
 .folder-card[data-tone="1"] .folder-visual{background:#e1e5fa}.folder-card[data-tone="1"] .folder-glass{background:linear-gradient(115deg,#767ac577,#9ba9e4a8,#7683cf9b)}
 .folder-card[data-tone="2"] .folder-visual{background:#d7eadb}.folder-card[data-tone="2"] .folder-glass{background:linear-gradient(115deg,#63a88777,#95c2a8a0,#559b889b)}
 .folder-card[data-tone="3"] .folder-visual{background:#f7e6c8}.folder-card[data-tone="3"] .folder-glass{background:linear-gradient(115deg,#d9a45277,#e9ba76a0,#cc914b9b)}
-#folderBack{align-self:flex-start;color:var(--blue);background:transparent;padding:2px 8px}.folder-detail-tools{display:flex;justify-content:space-between;gap:8px}.folder-detail-tools:has(#folderBack[hidden]){display:none}#deleteFolder{background:transparent;color:var(--red);font-size:13px}
+#folderBack{align-self:flex-start;color:var(--blue);background:transparent;padding:2px 8px}.folder-detail-tools{display:flex;justify-content:space-between;gap:8px}.folder-detail-tools:has(#deleteFolder[hidden]){display:none}#deleteFolder{background:transparent;color:var(--red);font-size:13px}
 @media(max-width:760px){#libraryDialog .folder-grid{grid-template-columns:minmax(0,1fr);gap:18px;padding:4px 8px 20px} .folder-card{max-width:440px;width:100%;margin:auto}.folder-card strong{font-size:19px}.folder-visual{aspect-ratio:2.1}.lib-intro{font-size:12px}.folder-card:active{transform:scale(.98)}}
 #libraryDialog .dialog-head{padding-bottom:0}#libraryDialog .lib-intro{text-align:left;margin:0 4px}
 #libraryDialog[open]{padding-bottom:92px}
@@ -394,6 +394,45 @@ input[type=color]{border-radius:13px;overflow:hidden}input[type=color]::-webkit-
 #libraryDialog .saved-list{overflow:auto;min-height:0;flex:0 1 auto}
 #libraryDialog .note{margin-top:auto;font-size:11px}
 @media(max-width:760px){.top{grid-template-columns:1fr repeat(3,44px)}#libraryDialog .folder-grid{overflow:auto}#libraryDialog .dialog-head h2{font-size:20px}#libraryDialog .lib-intro{font-size:13px}}
+/* Compact navigation and primary save affordance. */
+#editorPath{display:none;min-width:0;flex:1;text-align:left}
+#saveEditor{display:none;flex:none;background:var(--blue);color:#fff;border-radius:13px;font-size:14px;padding-inline:15px}
+body[data-workspace=editor] #editorPath{display:flex;flex-direction:column;justify-content:center;gap:2px}
+body[data-workspace=editor] #saveEditor{display:inline-flex;align-items:center;justify-content:center}
+.path-crumbs{display:flex;align-items:center;min-width:0;gap:3px;white-space:nowrap;font-size:12px;line-height:1.3;color:var(--muted)}
+.path-crumbs button{min-width:0;min-height:30px;max-width:100%;padding:2px 4px;background:transparent;border-radius:8px;color:var(--blue);font-size:inherit;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+.path-crumbs .path-sep{flex:none;color:var(--muted)}
+.path-crumbs .path-current{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
+#editorFile{font-size:15px;line-height:1.25;font-weight:680;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+#editorPath .path-crumbs button:disabled{color:var(--muted);opacity:1;cursor:default}
+#libraryPath{flex:none;margin:0 4px;gap:4px;font-size:13px}
+#libraryPath[hidden]{display:none!important}
+#libraryPath button{min-height:44px;padding-left:0}
+#libraryPath .path-current{font-size:13px}
+#saveDialog{max-width:min(480px,calc(100% - 24px));padding:16px}
+#saveDialog[open]{display:flex;flex-direction:column;gap:12px}
+#saveDialog .dialog-head{padding-bottom:0}
+#saveDialog .save-form{display:flex;flex-direction:column;gap:12px}
+#saveDialog label{margin:0 0 5px;font-size:13px;color:var(--muted)}
+#saveDialog input,#saveDialog select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--surface2);font-size:16px}
+#saveDialog .save-modes{display:flex;gap:8px}
+#saveDialog .save-modes label{flex:1;display:flex;gap:8px;align-items:center;padding:10px;color:var(--ink);background:var(--surface2);border-radius:13px;min-height:44px;font-size:13px;margin:0;cursor:pointer}
+#saveDialog .save-modes input{width:19px;height:19px;min-height:0;flex:none;accent-color:var(--blue)}
+#saveDialog .save-help{font-size:12px;line-height:1.45}
+#saveDialog [hidden]{display:none!important}
+#saveDialog #saveStatus{font-size:13px;min-height:0;color:var(--muted)}
+#saveDialog #confirmSave{width:100%;min-height:48px}
+@media(max-width:760px){
+ body[data-workspace=editor] .section-line{grid-template-columns:40px minmax(0,1fr) 40px 64px;gap:3px;min-height:44px;height:44px}
+ body[data-workspace=editor] .section-line #clear{grid-column:1;grid-row:1;width:40px;height:44px}
+ body[data-workspace=editor] .section-line #expand{grid-column:3;grid-row:1;width:40px;height:44px}
+ body[data-workspace=editor] .section-line #saveEditor{grid-column:4;grid-row:1;padding:0 8px;min-height:44px;height:44px;font-size:13px}
+ body[data-workspace=editor] .section-line #editorPath{grid-column:2;grid-row:1;width:100%;gap:0}
+ body[data-workspace=editor] .section-line .small{display:none}
+ .path-crumbs{font-size:11px;gap:1px}.path-crumbs button{min-height:24px;padding:1px}.path-crumbs .path-root{flex:none}.path-crumbs #editorFolder{flex:1}
+ #editorFile{font-size:13px;padding-left:1px}
+ #saveDialog{margin:auto;max-height:calc(100dvh - 24px);overflow:auto}
+}
 </style>
 </head>
 <body data-workspace="empty">
@@ -402,7 +441,7 @@ input[type=color]{border-radius:13px;overflow:hidden}input[type=color]::-webkit-
 <div class="intro"><h1>Jaga dokumen privasimu.<br>Tambahkan watermark.</h1><p>Tambahkan tujuan dan tanggal pada salinan dokumen privasi sebelum dibagikan.</p></div>
 <div class="layout">
 <section class="panel preview" aria-labelledby="preview-title">
-<div class="section-line"><h2 id="preview-title">Pratinjau</h2><span class="small" id="dimension"></span></div>
+<div class="section-line"><h2 id="preview-title">Pratinjau</h2><div id="editorPath"><nav class="path-crumbs" aria-label="Lokasi dokumen"><button class="path-root" id="editorRoot" type="button" aria-label="Dokumen Saya">Dokumen</button><span class="path-sep" aria-hidden="true">›</span><button id="editorFolder" type="button">Belum disimpan</button></nav><strong id="editorFile" aria-current="page">Dokumen baru</strong></div><span class="small" id="dimension"></span><button id="saveEditor" type="button">Simpan</button></div>
 <div id="emptyState" class="empty-state">
 <div class="doc-stack" aria-hidden="true"><div class="paper paper-left"><i></i><i></i><i></i></div><div class="paper paper-right"><i></i><i></i><i></i></div><div class="paper paper-main"><div class="document-art"><span class="document-lines"><i></i><i></i><i></i></span><span class="document-photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a5 5 0 0 1 10 0"/><circle cx="12" cy="10" r="3"/></svg></span></div><div class="preview-stamp">KHUSUS<br>KEPERLUAN INI</div></div></div>
 <div class="empty-copy"><h1>Jaga dokumenmu.</h1><p>Scan, simpan, dan beri watermark sebelum dibagikan.</p><button class="primary empty-choose" id="emptyChoose" type="button" aria-haspopup="dialog">Pilih dokumen</button><button id="emptyLibrary" type="button" class="empty-sample">Dokumen Saya</button><button id="emptySample" type="button" class="empty-sample">Coba dengan contoh</button></div>
@@ -462,16 +501,31 @@ input[type=color]{border-radius:13px;overflow:hidden}input[type=color]::-webkit-
 <dialog id="libraryDialog" aria-labelledby="libraryTitle">
  <div class="dialog-head"><h2 id="libraryTitle">Dokumen Saya</h2><button id="closeLibrary" type="button">Selesai</button></div>
  <p class="lib-intro">Simpan asli sekali, buat watermark berbeda kapan saja.</p>
- <div class="folder-detail-tools"><button id="folderBack" type="button" hidden>‹ Semua folder</button><button id="deleteFolder" type="button" hidden>Hapus folder</button></div><div id="newFolderWrap" class="lib-save" hidden><input id="folderName" maxlength="80" placeholder="Nama folder (mis. Identitas)" aria-label="Nama folder"><button id="createFolder" type="button" class="primary">Buat folder</button></div><div id="libSave" class="lib-save"><input id="libName" type="text" maxlength="80" placeholder="Nama dokumen (mis. KTP)" aria-label="Nama dokumen"><button id="saveLocal" type="button" class="primary">Simpan asli</button></div>
+ <nav id="libraryPath" class="path-crumbs" aria-label="Lokasi folder" hidden><button id="folderBack" type="button">Dokumen Saya</button><span class="path-sep" aria-hidden="true">›</span><span id="libraryFolderName" class="path-current" aria-current="page"></span></nav><div class="folder-detail-tools"><span></span><button id="deleteFolder" type="button" hidden>Hapus folder</button></div><div id="newFolderWrap" class="lib-save" hidden><input id="folderName" maxlength="80" placeholder="Nama folder (mis. Identitas)" aria-label="Nama folder"><button id="createFolder" type="button" class="primary">Buat folder</button></div><div id="libSave" class="lib-save"><input id="libName" type="text" maxlength="80" placeholder="Nama dokumen (mis. KTP)" aria-label="Nama dokumen"><button id="saveLocal" type="button" class="primary">Simpan asli</button></div>
  <p id="libraryStatus" role="status" aria-live="polite"></p>
  <div id="savedList" class="saved-list"></div><div id="libraryEmpty"><div class="empty-folder-art" aria-hidden="true"><i></i><i></i><i></i></div><h3>Mulai dari satu folder.</h3><p>Simpan dokumen penting di perangkatmu.</p><button id="emptyFolderNew" class="primary" type="button">Buat folder pertama</button></div><div class="library-dock"><button id="libraryHome" type="button" aria-label="Semua folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h3m-3 9h3"/></svg></button><button id="libraryEditor" type="button">Editor</button><button id="folderNew" type="button" aria-label="Buat folder baru">+</button></div>
  <p class="note">Koleksi lokal tidak tersinkron atau terenkripsi oleh aplikasi. Siapa pun yang dapat membuka aplikasi di perangkat ini dapat melihatnya. Menghapus data browser/aplikasi menghapus koleksi. PDF disimpan sebagai gambar per halaman.</p>
+</dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle">
+ <div class="dialog-head"><h2 id="saveTitle">Simpan dokumen</h2><button id="cancelSave" type="button">Batal</button></div>
+ <div class="save-form">
+  <div><label for="saveName">Nama file</label><input id="saveName" maxlength="80" autocomplete="off" placeholder="Nama dokumen"></div>
+  <div><label for="saveFolder">Folder tujuan</label><select id="saveFolder"></select></div>
+  <div id="saveNewFolderWrap" hidden><label for="saveNewFolder">Nama folder baru</label><input id="saveNewFolder" maxlength="80" autocomplete="off" placeholder="Mis. Identitas"></div>
+  <div class="save-modes" role="group" aria-label="Jenis dokumen"><label><input type="radio" name="saveMode" id="saveOriginal" value="original">Asli tanpa watermark</label><label><input type="radio" name="saveMode" id="saveCopy" value="copy">Salinan berwatermark</label></div>
+  <p class="save-help" id="saveHelp">File disimpan lokal di perangkat. Dokumen yang sudah tersimpan tidak akan ditimpa.</p>
+  <p id="saveStatus" role="status" aria-live="polite"></p>
+  <button type="button" class="primary" id="confirmSave">Simpan ke folder</button>
+ </div>
 </dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('preview'), ctx=canvas.getContext('2d');
 const base=document.createElement('canvas'), bctx=base.getContext('2d');
 let hasImage=false, isSample=true, before=false, busy=false, generation=0;
+let activePath={name:'Dokumen baru',folder:null,folderName:null,id:null,baked:false};
+function setDocumentPath(name,folder=null,folderName=null,id=null,baked=false){activePath={name:name||'Dokumen baru',folder,folderName,id,baked};updatePath()}
+function updatePath(){const f=$('editorFolder');f.disabled=!activePath.folder||busy;f.textContent=activePath.folderName||'Belum disimpan';f.title=f.textContent;$('editorFile').textContent=activePath.name;$('editorFile').title=activePath.name;$('editorRoot').disabled=busy;$('saveEditor').disabled=busy||!hasImage}
 let pdfDoc=null,pageNumber=1,pdfLibPromise=null; const maxPages=20;
 let photos=[],photoIndex=0; const maxPhotos=20,maxPhotoTotal=100*1024*1024;
 const maxBytes=25*1024*1024, maxSide=4096;
@@ -481,11 +535,11 @@ function today(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jak
 $('date').value=today();
 function watermarkText(){const p=$('purpose').value.trim(), r=$('recipient').value.trim(), d=$('date').value;if(!p||!d)return '';let date;try{date=dateFormatter.format(new Date(d+'T00:00:00Z'))}catch{return ''}let t=[p,r,date].filter(Boolean).join(' · ');return $('uppercase').checked?t.toLocaleUpperCase('id-ID'):t}
 function say(msg,error=false){$('status').textContent=msg;$('status').classList.toggle('error',error)}
-function controls(){const previousWorkspace=document.body.dataset.workspace;document.body.dataset.workspace=hasImage?'editor':'empty';if(hasImage&&previousWorkspace==='empty'&&typeof resetEditorSheet==='function')resetEditorSheet();$('emptyChoose').disabled=busy;$('emptySample').disabled=busy;if(!hasImage&&typeof closeWorkspaceSheet==='function')closeWorkspaceSheet();for(const id of ['opacity','size','angle']){const input=$(id);input.style.setProperty('--range-progress',((Number(input.value)-Number(input.min))/(Number(input.max)-Number(input.min))*100)+'%')}const text=watermarkText();$('download').disabled=busy||!hasImage||($('withWatermark').checked&&!text);$('myDocs').disabled=busy;$('sourceScan').disabled=busy;$('withWatermark').disabled=busy;$('clear').disabled=busy||!hasImage;$('expand').disabled=busy||!hasImage;$('compare').disabled=busy||!hasImage;$('after').disabled=busy||!hasImage;$('sample').disabled=busy;$('file').disabled=busy;$('photos').disabled=busy;$('choose').disabled=busy;$('sourceFile').disabled=busy;$('sourcePhotos').disabled=busy;$('barEdit').disabled=busy;const format=$('format').value;const ext=format==='application/pdf'?'PDF':format==='application/zip'?'ZIP':format==='image/jpeg'?'JPG':'PNG';$('downloadLabel').textContent='Unduh '+((pdfDoc||photos.length>1)&&format==='image/png'||(pdfDoc||photos.length>1)&&format==='image/jpeg'?(photos.length?'foto ini ':'halaman ini '):(format==='application/zip'||format==='application/pdf')&&(pdfDoc||photos.length>1)?'semua ':'hasil ')+ext;$('download').setAttribute('aria-label',$('downloadLabel').textContent);$('download').title=$('downloadLabel').textContent;const pageCount=pdfDoc?pdfDoc.numPages:photos.length,curPage=pdfDoc?pageNumber:photoIndex+1;$('pdfPages').hidden=pageCount<=1;$('pageLabel').textContent=(photos.length?'Foto ':'Halaman ')+curPage+' dari '+Math.max(1,pageCount);$('pagePrev').disabled=busy||curPage<=1;$('pageNext').disabled=busy||curPage>=pageCount;for(const id of ['purpose','recipient','date','uppercase','opacity','size','angle','density','color','format','reset'])$(id).disabled=busy;$('compare').setAttribute('aria-pressed',String(before));$('after').setAttribute('aria-pressed',String(!before));$('opacityValue').textContent=$('opacity').value+'%';$('angleValue').textContent=$('angle').value+'°';$('sizeValue').textContent=Number($('size').value).toLocaleString('id-ID')+'%';}
+function controls(){updatePath();const previousWorkspace=document.body.dataset.workspace;document.body.dataset.workspace=hasImage?'editor':'empty';if(hasImage&&previousWorkspace==='empty'&&typeof resetEditorSheet==='function')resetEditorSheet();$('emptyChoose').disabled=busy;$('emptySample').disabled=busy;if(!hasImage&&typeof closeWorkspaceSheet==='function')closeWorkspaceSheet();for(const id of ['opacity','size','angle']){const input=$(id);input.style.setProperty('--range-progress',((Number(input.value)-Number(input.min))/(Number(input.max)-Number(input.min))*100)+'%')}const text=watermarkText();$('download').disabled=busy||!hasImage||($('withWatermark').checked&&!text);$('myDocs').disabled=busy;$('sourceScan').disabled=busy;$('withWatermark').disabled=busy;$('clear').disabled=busy||!hasImage;$('expand').disabled=busy||!hasImage;$('compare').disabled=busy||!hasImage;$('after').disabled=busy||!hasImage;$('sample').disabled=busy;$('file').disabled=busy;$('photos').disabled=busy;$('choose').disabled=busy;$('sourceFile').disabled=busy;$('sourcePhotos').disabled=busy;$('barEdit').disabled=busy;const format=$('format').value;const ext=format==='application/pdf'?'PDF':format==='application/zip'?'ZIP':format==='image/jpeg'?'JPG':'PNG';$('downloadLabel').textContent='Unduh '+((pdfDoc||photos.length>1)&&format==='image/png'||(pdfDoc||photos.length>1)&&format==='image/jpeg'?(photos.length?'foto ini ':'halaman ini '):(format==='application/zip'||format==='application/pdf')&&(pdfDoc||photos.length>1)?'semua ':'hasil ')+ext;$('download').setAttribute('aria-label',$('downloadLabel').textContent);$('download').title=$('downloadLabel').textContent;const pageCount=pdfDoc?pdfDoc.numPages:photos.length,curPage=pdfDoc?pageNumber:photoIndex+1;$('pdfPages').hidden=pageCount<=1;$('pageLabel').textContent=(photos.length?'Foto ':'Halaman ')+curPage+' dari '+Math.max(1,pageCount);$('pagePrev').disabled=busy||curPage<=1;$('pageNext').disabled=busy||curPage>=pageCount;for(const id of ['purpose','recipient','date','uppercase','opacity','size','angle','density','color','format','reset'])$(id).disabled=busy;$('compare').setAttribute('aria-pressed',String(before));$('after').setAttribute('aria-pressed',String(!before));$('opacityValue').textContent=$('opacity').value+'%';$('angleValue').textContent=$('angle').value+'°';$('sizeValue').textContent=Number($('size').value).toLocaleString('id-ID')+'%';}
 function draw(target,original=false,source=base){const c=target.getContext('2d'),w=source.width,h=source.height;if(target.width!==w)target.width=w;if(target.height!==h)target.height=h;c.clearRect(0,0,w,h);c.drawImage(source,0,0);const label=watermarkText();if(original||!label||!$('withWatermark').checked)return;
 const diagonal=Math.hypot(w,h), min=Math.min(w,h);const font=Math.max(7,min*Number($('size').value)/100);c.save();c.translate(w/2,h/2);c.rotate(Number($('angle').value)*Math.PI/180);c.font='700 '+font+'px system-ui, sans-serif';c.textBaseline='middle';c.fillStyle=$('color').value;c.globalAlpha=Number($('opacity').value)/100;const measured=c.measureText(label).width;const factor={dense:1.35,normal:2.3,sparse:3.5}[$('density').value], stepY=font*factor;const maxText=diagonal*1.4, textWidth=Math.min(measured,maxText), stepX=textWidth+font*2;for(let row=-Math.ceil(diagonal/stepY);row<=Math.ceil(diagonal/stepY);row++){const y=row*stepY;const shift=row%2===0?0:stepX*.5;for(let x=-diagonal-stepX;x<diagonal+stepX;x+=stepX)c.fillText(label,x+shift,y,maxText)}c.restore();}
 function render(){if(hasImage){draw(canvas,before);$('dimension').textContent=pdfDoc?'PDF · '+pdfDoc.numPages+' halaman':photos.length?photos.length+' foto · '+(photoIndex+1)+' dari '+photos.length+' · '+base.width+' × '+base.height+' px':base.width+' × '+base.height+' px'+(isSample?' · Contoh':'')}else{canvas.width=960;canvas.height=600;ctx.fillStyle='#edf4f1';ctx.fillRect(0,0,960,600);ctx.fillStyle='#445b59';ctx.font='600 32px system-ui';ctx.textAlign='center';ctx.fillText('Belum ada file',480,300);ctx.textAlign='start';$('dimension').textContent=''}controls()}
-function sample(){$('withWatermark').checked=true;generation++;releasePdf();photos=[];photoIndex=0;busy=false;hasImage=true;isSample=true;before=false;$('file').value='';base.width=960;base.height=600;bctx.fillStyle='#d7e5ed';bctx.fillRect(0,0,960,600);bctx.fillStyle='#284d63';bctx.fillRect(0,0,960,95);bctx.font='700 36px system-ui';bctx.fillStyle='#ffffff';bctx.fillText('CONTOH DOKUMEN',42,60);bctx.fillStyle='#284d63';bctx.font='700 23px system-ui';bctx.fillText('ILUSTRASI • BUKAN IDENTITAS ASLI',42,143);bctx.font='600 26px system-ui';bctx.fillText('Nama',42,250);bctx.fillText('Nomor',42,330);bctx.fillText('Alamat',42,410);bctx.fillStyle='#a3b8c4';for(const y of [230,310,390])bctx.fillRect(180,y,380,22);bctx.strokeStyle='#284d63';bctx.lineWidth=3;bctx.strokeRect(670,185,230,290);bctx.font='600 24px system-ui';bctx.fillStyle='#284d63';bctx.fillText('AREA FOTO',715,335);bctx.font='600 23px system-ui';bctx.fillText('Contoh untuk melihat hasil watermark',42,548);say('Contoh ilustrasi, bukan dokumen asli.');render()}
+function sample(){setDocumentPath('Contoh dokumen');$('withWatermark').checked=true;generation++;releasePdf();photos=[];photoIndex=0;busy=false;hasImage=true;isSample=true;before=false;$('file').value='';base.width=960;base.height=600;bctx.fillStyle='#d7e5ed';bctx.fillRect(0,0,960,600);bctx.fillStyle='#284d63';bctx.fillRect(0,0,960,95);bctx.font='700 36px system-ui';bctx.fillStyle='#ffffff';bctx.fillText('CONTOH DOKUMEN',42,60);bctx.fillStyle='#284d63';bctx.font='700 23px system-ui';bctx.fillText('ILUSTRASI • BUKAN IDENTITAS ASLI',42,143);bctx.font='600 26px system-ui';bctx.fillText('Nama',42,250);bctx.fillText('Nomor',42,330);bctx.fillText('Alamat',42,410);bctx.fillStyle='#a3b8c4';for(const y of [230,310,390])bctx.fillRect(180,y,380,22);bctx.strokeStyle='#284d63';bctx.lineWidth=3;bctx.strokeRect(670,185,230,290);bctx.font='600 24px system-ui';bctx.fillStyle='#284d63';bctx.fillText('AREA FOTO',715,335);bctx.font='600 23px system-ui';bctx.fillText('Contoh untuk melihat hasil watermark',42,548);say('Contoh ilustrasi, bukan dokumen asli.');render()}
 function releasePdf(){if(pdfDoc){const old=pdfDoc;pdfDoc=null;Promise.resolve(old.destroy()).catch(()=>{});}pageNumber=1;}
 function loadPdfLib(){
   if(!pdfLibPromise)pdfLibPromise=import('/vendor/pdfjs/pdf.min.mjs').then(lib=>{
@@ -541,7 +595,7 @@ $('photos').addEventListener('change',async()=>{
     for(const f of files){const c=await decodePhoto(f);c.width=1;c.height=1;if(id!==generation)return}
     releasePdf();photos=files.map(f=>({file:f,name:f.name}));photoIndex=0;
     await showPhoto(0);if(id!==generation)return;
-    hasImage=true;isSample=false;before=false;$('withWatermark').checked=true;
+    hasImage=true;isSample=false;before=false;$('withWatermark').checked=true;setDocumentPath(files.length===1?files[0].name:'Kumpulan '+files.length+' foto');
     if($('format').value==='application/pdf'&&photos.length===1)$('format').value='image/png';
     say(photos.length===1?'1 foto siap.':photos.length+' foto siap. Watermark yang sama berlaku untuk semua foto.');
   }catch(err){
@@ -567,16 +621,16 @@ $('file').addEventListener('change',async()=>{
     first=await readPage(loaded,1);
     if(id!==generation)return;
     releasePdf();photos=[];photoIndex=0;replaceBase(first.canvas);pdfDoc=loaded;loaded=null;loading=null;pageNumber=1;$('format').value='application/pdf';
-    hasImage=true;isSample=false;before=false;$('withWatermark').checked=true;say('PDF siap · '+pdfDoc.numPages+' halaman.');
+    hasImage=true;isSample=false;before=false;$('withWatermark').checked=true;setDocumentPath(f.name);say('PDF siap · '+pdfDoc.numPages+' halaman.');
   }else{
     url=URL.createObjectURL(f.slice(0,f.size,mime));const img=new Image();img.src=url;await img.decode();if(id!==generation)return;
     const w=img.naturalWidth,ht=img.naturalHeight;if(!w||!ht)throw new Error('invalid');
-    const ratio=Math.min(1,maxSide/Math.max(w,ht));releasePdf();photos=[];photoIndex=0;base.width=Math.max(1,Math.round(w*ratio));base.height=Math.max(1,Math.round(ht*ratio));bctx.fillStyle='#fff';bctx.fillRect(0,0,base.width,base.height);bctx.drawImage(img,0,0,base.width,base.height);hasImage=true;isSample=false;before=false;$('withWatermark').checked=true;if($('format').value==='application/pdf')$('format').value='image/png';say(ratio<1?'Foto siap. Ukuran diperkecil agar ringan.':'Foto siap. Perubahan hanya terjadi di pratinjau.');
+    const ratio=Math.min(1,maxSide/Math.max(w,ht));releasePdf();photos=[];photoIndex=0;base.width=Math.max(1,Math.round(w*ratio));base.height=Math.max(1,Math.round(ht*ratio));bctx.fillStyle='#fff';bctx.fillRect(0,0,base.width,base.height);bctx.drawImage(img,0,0,base.width,base.height);hasImage=true;isSample=false;before=false;$('withWatermark').checked=true;setDocumentPath(f.name);if($('format').value==='application/pdf')$('format').value='image/png';say(ratio<1?'Foto siap. Ukuran diperkecil agar ringan.':'Foto siap. Perubahan hanya terjadi di pratinjau.');
   }
  }catch(err){if(id===generation)say(err?.message==='page-limit'?'PDF maksimal 20 halaman.':err?.name==='PasswordException'?'PDF terkunci. Buka kunci file di perangkat terlebih dahulu.':'File tidak dapat dibaca. Pilih JPG, PNG, WebP atau PDF yang valid.',true)}
  finally{if(first){first.canvas.width=1;first.canvas.height=1}if(loaded)await loaded.destroy().catch(()=>{});else if(loading)await loading.destroy().catch(()=>{});if(url)URL.revokeObjectURL(url);if(id===generation){$('file').value='';busy=false;render()}}
 });
-let sourceReturn=null;function openSource(e){if(busy)return;sourceReturn=e.currentTarget;$('sourceSheet').showModal()}$('choose').addEventListener('click',openSource);$('emptyChoose').addEventListener('click',openSource);$('emptySample').addEventListener('click',sample);$('sourceFile').addEventListener('click',()=>{$('sourceSheet').close();$('file').click()});$('sourcePhotos').addEventListener('click',()=>{$('sourceSheet').close();$('photos').click()});$('sourceCancel').addEventListener('click',()=>$('sourceSheet').close());$('sourceSheet').addEventListener('click',e=>{if(e.target===$('sourceSheet'))$('sourceSheet').close()});$('sourceSheet').addEventListener('close',()=>(sourceReturn?.isConnected&&sourceReturn.offsetParent?sourceReturn:$('emptyChoose')).focus());$('sample').addEventListener('click',sample);$('clear').addEventListener('click',()=>{generation++;releasePdf();photos=[];photoIndex=0;hasImage=false;before=false;isSample=false;base.width=1;base.height=1;$('file').value='';say('File sudah dibuang dari editor.');render()});$('compare').addEventListener('click',()=>{before=true;render()});$('after').addEventListener('click',()=>{before=false;render()});
+let sourceReturn=null;function openSource(e){if(busy)return;sourceReturn=e.currentTarget;$('sourceSheet').showModal()}$('choose').addEventListener('click',openSource);$('emptyChoose').addEventListener('click',openSource);$('emptySample').addEventListener('click',sample);$('sourceFile').addEventListener('click',()=>{$('sourceSheet').close();$('file').click()});$('sourcePhotos').addEventListener('click',()=>{$('sourceSheet').close();$('photos').click()});$('sourceCancel').addEventListener('click',()=>$('sourceSheet').close());$('sourceSheet').addEventListener('click',e=>{if(e.target===$('sourceSheet'))$('sourceSheet').close()});$('sourceSheet').addEventListener('close',()=>(sourceReturn?.isConnected&&sourceReturn.offsetParent?sourceReturn:$('emptyChoose')).focus());$('sample').addEventListener('click',sample);$('clear').addEventListener('click',()=>{generation++;releasePdf();photos=[];photoIndex=0;hasImage=false;before=false;isSample=false;setDocumentPath('Dokumen baru');base.width=1;base.height=1;$('file').value='';say('File sudah dibuang dari editor.');render()});$('compare').addEventListener('click',()=>{before=true;render()});$('after').addEventListener('click',()=>{before=false;render()});
 for(const id of ['purpose','recipient','date','uppercase','opacity','size','angle','density','color','format'])$(id).addEventListener('input',()=>{before=false;render();if(busy)return;if(hasImage&&$('withWatermark').checked&&!watermarkText())say('Isi tujuan dan tanggal untuk mengunduh.',true);else if(hasImage)say(isSample?'Contoh ilustrasi, bukan dokumen asli.':'Pratinjau diperbarui.')});
 $('reset').addEventListener('click',()=>{for(const [id,v] of Object.entries(defaults))$(id).value=v;before=false;render();say('Tampilan watermark direset. Tujuan dan tanggal tetap.');});
 function canvasBlob(c,mime,quality=.93){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('encode')),mime,quality))}
@@ -754,7 +808,7 @@ function releaseDrag(e,cancelled=false){
 }
 handle.addEventListener('pointerup',releaseDrag);
 handle.addEventListener('pointercancel',e=>releaseDrag(e,true));
-window.__tandaCloseTop=()=>{const modal=document.querySelector('dialog[open]');if(modal){modal.close();return true}if(mobile.matches&&sheetOpen){settleSheet(false);dock.querySelector('[data-dock-step="'+step+'"]').focus();return true}return false};
+window.__tandaCloseTop=()=>{const modal=document.querySelector('dialog[open]');if(modal){if(modal.id==='saveDialog'&&libBusy)return true;modal.close();return true}if(mobile.matches&&sheetOpen){settleSheet(false);dock.querySelector('[data-dock-step="'+step+'"]').focus();return true}return false};
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))window.__tandaCloseTop()});
 mobile.addEventListener('change',syncMobile);
 window.addEventListener('resize',()=>{if(mobile.matches&&sheetOpen&&!drag)settleSheet(true,{instant:true,velocity:0})});
@@ -855,7 +909,7 @@ $('scanBack').onclick=()=>{scanView('crop');scanStatus('Geser empat sudut sesuai
 $('scanTransform').onclick=()=>{if(scanBusy)return;try{if(scanResult){scanResult.width=1;scanResult.height=1}scanResult=projectScan(scanSource,scanPoints);scanView('filter');scanStatus('Pilih tampilan scan, lalu simpan halaman.')}catch(e){scanStatus(e.message)}};
 document.querySelectorAll('[data-scan-filter]').forEach(b=>b.onclick=()=>{scanFilter=b.dataset.scanFilter;document.querySelectorAll('[data-scan-filter]').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));drawScan();fitScan()});
 $('scanAdd').onclick=async()=>{if(scanBusy)return;scanBusy=true;$('scanAdd').disabled=true;try{const c=$('scanCanvas'),blob=await canvasBlob(c,'image/jpeg',.95);if(scanPages.length>=maxPhotos||scanPages.reduce((n,p)=>n+p.file.size,0)+blob.size>maxPhotoTotal)throw Error('Batas 20 halaman atau 100 MB tercapai.');const thumb=document.createElement('canvas');thumb.width=96;thumb.height=Math.round(c.height/c.width*96);thumb.getContext('2d').drawImage(c,0,0,thumb.width,thumb.height);scanPages.push({file:blob,name:'Scan '+(scanPages.length+1),thumb:thumb.toDataURL('image/jpeg',.7)});releaseScan();renderScanPages();scanView('start');$('scanCount').textContent=scanPages.length+' halaman siap. Tambah foto atau gunakan halaman.'}catch(e){scanStatus(e.message)}finally{scanBusy=false;$('scanAdd').disabled=false;scanView(scanMode)}};
-$('scanFinish').onclick=async()=>{if(scanBusy||!scanPages.length)return;scanBusy=true;try{const files=scanPages.map(({file,name})=>({file,name}));const c=await decodePhoto(files[0].file);releasePdf();photos=files;photoIndex=0;replaceBase(c);c.width=1;c.height=1;hasImage=true;isSample=false;before=false;$('withWatermark').checked=false;$('format').value='application/pdf';scanBusy=false;scanDialog.close();setStep(2);say('Scan siap. Tambahkan watermark bila diperlukan atau unduh PDF.');render()}catch(e){$('scanCount').textContent='Scan gagal dibuka.'}finally{scanBusy=false}};
+$('scanFinish').onclick=async()=>{if(scanBusy||!scanPages.length)return;scanBusy=true;try{const files=scanPages.map(({file,name})=>({file,name}));const c=await decodePhoto(files[0].file);releasePdf();photos=files;photoIndex=0;replaceBase(c);c.width=1;c.height=1;hasImage=true;isSample=false;before=false;$('withWatermark').checked=false;setDocumentPath('Scan '+today());$('format').value='application/pdf';scanBusy=false;scanDialog.close();setStep(2);say('Scan siap. Tambahkan watermark bila diperlukan atau unduh PDF.');render()}catch(e){$('scanCount').textContent='Scan gagal dibuka.'}finally{scanBusy=false}};
 $('closeScan').onclick=()=>{if(!scanBusy)scanDialog.close()};scanDialog.addEventListener('cancel',e=>{if(scanBusy)e.preventDefault()});scanDialog.addEventListener('close',clearScan);new ResizeObserver(fitScan).observe($('scanStage'));
 // Local-only collection. Original copies are never automatically persisted.
 const lib=$('libraryDialog');let libDb=null,libFolder=null,libBusy=false;
@@ -863,20 +917,95 @@ function dbOpen(){if(libDb)return Promise.resolve(libDb);return new Promise((res
 async function dbOp(mode,method,arg){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction('records',mode),r=tx.objectStore('records')[method](arg);tx.oncomplete=()=>resolve(r.result);tx.onabort=tx.onerror=()=>reject(tx.error||r.error)})}
 function libSay(t){$('libraryStatus').textContent=t}
 const docIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h5M9 13h6M9 17h6"/></svg>';
-async function listLibrary(){try{const records=await dbOp('readonly','getAll'),folders=records.filter(r=>r.kind==='folder').sort((a,b)=>a.name.localeCompare(b.name,'id')),docs=records.filter(r=>r.kind==='doc'),l=$('savedList');l.replaceChildren();$('libraryEmpty').hidden=libFolder?docs.some(d=>d.folder===libFolder):folders.length>0;$('libraryEmpty').querySelector('h3').textContent=libFolder?'Folder masih kosong.':'Mulai dari satu folder.';$('libraryEmpty').querySelector('p').textContent=libFolder?'Buka editor lalu simpan dokumen asli di sini.':'Simpan dokumen penting di perangkatmu.';$('emptyFolderNew').hidden=!!libFolder;$('folderBack').hidden=!libFolder;$('deleteFolder').hidden=!libFolder||docs.some(d=>d.folder===libFolder);$('newFolderWrap').hidden=true;$('folderNew').hidden=!!libFolder;$('libraryTitle').textContent=libFolder?(folders.find(f=>f.id===libFolder)?.name||'Folder'):'Dokumen Saya';$('libSave').hidden=!hasImage||!libFolder;$('libSave').querySelector('input').disabled=libBusy;$('saveLocal').disabled=libBusy;$('savedList').classList.toggle('folder-grid',!libFolder);
+async function listLibrary(){try{const records=await dbOp('readonly','getAll'),folders=records.filter(r=>r.kind==='folder').sort((a,b)=>a.name.localeCompare(b.name,'id')),docs=records.filter(r=>r.kind==='doc'),l=$('savedList');l.replaceChildren();$('libraryEmpty').hidden=libFolder?docs.some(d=>d.folder===libFolder):folders.length>0;$('libraryEmpty').querySelector('h3').textContent=libFolder?'Folder masih kosong.':'Mulai dari satu folder.';$('libraryEmpty').querySelector('p').textContent=libFolder?'Buka editor lalu simpan dokumen asli di sini.':'Simpan dokumen penting di perangkatmu.';$('emptyFolderNew').hidden=!!libFolder;$('libraryPath').hidden=!libFolder;$('libraryFolderName').textContent=folders.find(f=>f.id===libFolder)?.name||'Folder';$('deleteFolder').hidden=!libFolder||docs.some(d=>d.folder===libFolder);$('newFolderWrap').hidden=true;$('folderNew').hidden=!!libFolder;$('libraryTitle').textContent=libFolder?(folders.find(f=>f.id===libFolder)?.name||'Folder'):'Dokumen Saya';$('libSave').hidden=!hasImage||!libFolder;$('saveLocal').textContent=activePath.baked?'Simpan salinan':'Simpan asli';$('libSave').querySelector('input').disabled=libBusy;$('saveLocal').disabled=libBusy;$('savedList').classList.toggle('folder-grid',!libFolder);
   if(!libFolder){folders.forEach((f,i)=>{const count=docs.filter(d=>d.folder===f.id).length;const btn=document.createElement('button');btn.type='button';btn.className='folder-card';btn.dataset.tone=String(i%4);btn.innerHTML='<span class="folder-visual" aria-hidden="true"><span class="folder-paper p1">'+docIcon+'</span><span class="folder-paper p2">'+docIcon+'</span><span class="folder-paper p3">'+docIcon+'</span><span class="folder-glass"><span class="folder-plus">›</span></span></span><strong></strong><small></small>';btn.querySelector('strong').textContent=f.name;btn.querySelector('small').textContent=count+' dokumen';btn.onclick=()=>{libFolder=f.id;libSay('');listLibrary()};l.append(btn)});return}
-  docs.filter(d=>d.folder===libFolder).sort((a,b)=>b.created-a.created).forEach(d=>{const row=document.createElement('div');row.className='saved-item';row.innerHTML='<span class="lib-icon" aria-hidden="true">'+docIcon+'</span><button type="button" class="lib-name"><strong></strong><small></small></button><button type="button" class="lib-delete">Hapus</button>';row.querySelector('strong').textContent=d.name;row.querySelector('small').textContent=d.pages.length+' halaman · '+new Date(d.created).toLocaleDateString('id-ID');row.querySelector('.lib-name').onclick=()=>openSaved(d);row.querySelector('.lib-delete').onclick=async()=>{if(libBusy)return;if(!confirm('Hapus salinan lokal "'+d.name+'"?'))return;try{await dbOp('readwrite','delete',d.id);libSay('Dokumen dihapus.');listLibrary()}catch{libSay('Gagal menghapus dokumen.')}};l.append(row)})
+  docs.filter(d=>d.folder===libFolder).sort((a,b)=>b.created-a.created).forEach(d=>{const row=document.createElement('div');row.className='saved-item';row.innerHTML='<span class="lib-icon" aria-hidden="true">'+docIcon+'</span><button type="button" class="lib-name"><strong></strong><small></small></button><button type="button" class="lib-delete">Hapus</button>';row.querySelector('strong').textContent=d.name;row.querySelector('small').textContent=(d.baked?'Salinan':'Asli')+' · '+d.pages.length+' halaman · '+new Date(d.created).toLocaleDateString('id-ID');row.querySelector('.lib-name').onclick=()=>openSaved(d);row.querySelector('.lib-delete').onclick=async()=>{if(libBusy)return;if(!confirm('Hapus salinan lokal "'+d.name+'"?'))return;try{await dbOp('readwrite','delete',d.id);if(activePath.id===d.id)setDocumentPath(d.name,null,null,null,!!d.baked);libSay('Dokumen dihapus.');listLibrary()}catch{libSay('Gagal menghapus dokumen.')}};l.append(row)})
  }catch(e){libSay('Penyimpanan lokal tidak tersedia. Coba browser biasa, bukan mode privat.')}}
-$('myDocs').onclick=()=>{if(busy)return;libFolder=null;libSay('');$('libName').value='';lib.showModal();listLibrary()};$('emptyLibrary').onclick=()=>$('myDocs').click();$('closeLibrary').onclick=()=>{if(!libBusy)lib.close()};lib.addEventListener('cancel',e=>{if(libBusy)e.preventDefault()});
+function showLibrary(folder=null){if(busy)return;libFolder=folder;libSay('');$('libName').value='';if(!lib.open)lib.showModal();listLibrary()}
+$('myDocs').onclick=()=>showLibrary();$('editorRoot').onclick=()=>showLibrary();$('editorFolder').onclick=()=>showLibrary(activePath.folder);$('emptyLibrary').onclick=()=>$('myDocs').click();$('closeLibrary').onclick=()=>{if(!libBusy)lib.close()};lib.addEventListener('cancel',e=>{if(libBusy)e.preventDefault()});
 function showNewFolder(){$('newFolderWrap').hidden=false;$('folderName').focus()};$('folderNew').onclick=showNewFolder;$('emptyFolderNew').onclick=showNewFolder;$('libraryHome').onclick=()=>{if(!libBusy){libFolder=null;listLibrary()}};$('libraryEditor').onclick=()=>{if(!libBusy)lib.close()};
 $('folderBack').onclick=()=>{if(!libBusy){libFolder=null;libSay('');listLibrary()}};
 $('deleteFolder').onclick=async()=>{if(!libFolder||libBusy)return;const id=libFolder;if(!confirm('Hapus folder kosong ini?'))return;try{const all=await dbOp('readonly','getAll');if(all.some(d=>d.kind==='doc'&&d.folder===id))return libSay('Folder masih berisi dokumen.');await dbOp('readwrite','delete',id);libFolder=null;libSay('Folder dihapus.');listLibrary()}catch{libSay('Folder tidak dapat dihapus.')}};
 $('createFolder').onclick=async()=>{if(libBusy)return;const name=$('folderName').value.trim();if(!name)return libSay('Isi nama folder.');try{const id=crypto.randomUUID();await dbOp('readwrite','add',{id,kind:'folder',name,created:Date.now()});$('folderName').value='';libFolder=id;libSay('Folder dibuat.');listLibrary()}catch{libSay('Folder tidak dapat dibuat.')}};
-$('saveLocal').onclick=async()=>{if(busy||libBusy||!hasImage||!libFolder)return;const name=$('libName').value.trim();if(!name)return libSay('Isi nama dokumen.');libBusy=true;busy=true;controls();$('saveLocal').disabled=true;let page;try{const pages=[],count=pdfDoc?pdfDoc.numPages:photos.length||1;let size=0;for(let i=1;i<=count;i++){libSay('Menyimpan halaman '+i+' dari '+count+'…');page=await pageSource(i);const blob=await canvasBlob(page.canvas,'image/png');size+=blob.size;if(size>maxPhotoTotal)throw Error('Dokumen terlalu besar untuk koleksi lokal.');pages.push(blob);page.dispose();page=null;}
- const all=await dbOp('readonly','getAll');if(all.filter(r=>r.kind==='doc').reduce((n,r)=>n+(r.size||0),0)+size>250*1024*1024)throw Error('Koleksi mencapai batas 250 MB. Hapus dokumen yang tidak diperlukan.');
- await dbOp('readwrite','add',{id:crypto.randomUUID(),kind:'doc',folder:libFolder,name,created:Date.now(),pages,size});$('libName').value='';libSay('Salinan tanpa watermark tersimpan.');await listLibrary();
- }catch(e){libSay(e.name==='QuotaExceededError'?'Ruang penyimpanan browser penuh.':e.message||'Gagal menyimpan.')}finally{if(page)page.dispose();libBusy=false;busy=false;controls();$('saveLocal').disabled=false}};
-async function openSaved(d){if(busy||libBusy)return;if(hasImage&&!confirm('Buka dokumen ini dan ganti dokumen yang sedang diedit?'))return;libBusy=true;busy=true;controls();try{const c=await decodePhoto(d.pages[0]);releasePdf();photos=d.pages.map((file,i)=>({file,name:d.name+' '+(i+1)}));photoIndex=0;replaceBase(c);c.width=1;c.height=1;hasImage=true;isSample=false;before=false;$('withWatermark').checked=true;$('purpose').value='';$('recipient').value='';$('date').value=today();$('format').value=d.pages.length>1?'application/pdf':'image/png';lib.close();setStep(0);say('Dokumen asli lokal dibuka. Isi tujuan baru untuk membuat salinan.');render();}catch(e){libSay('Dokumen tidak dapat dibuka.')}finally{libBusy=false;busy=false;controls()}}
+$('saveLocal').onclick=async()=>{if(busy||libBusy||!hasImage||!libFolder)return;const name=$('libName').value.trim();if(!name)return libSay('Isi nama dokumen.');try{const folder=await dbOp('readonly','get',libFolder);if(!folder)throw Error('Folder tidak tersedia.');await storeDocument({name,folder,copy:activePath.baked,applyMark:false,onProgress:libSay});$('libName').value='';libSay('Salinan lokal tersimpan.');await listLibrary()}catch(e){libSay(e.message||'Gagal menyimpan.')}};
+async function openSaved(d){if(busy||libBusy)return;if(hasImage&&!confirm('Buka dokumen ini dan ganti dokumen yang sedang diedit?'))return;libBusy=true;busy=true;controls();try{const c=await decodePhoto(d.pages[0]);releasePdf();photos=d.pages.map((file,i)=>({file,name:d.name+' '+(i+1)}));photoIndex=0;replaceBase(c);c.width=1;c.height=1;hasImage=true;isSample=false;before=false;const folder=await dbOp('readonly','get',d.folder);setDocumentPath(d.name,d.folder,folder?.name||'Folder',d.id,!!d.baked);$('withWatermark').checked=!d.baked;$('purpose').value='';$('recipient').value='';$('date').value=today();$('format').value=d.pages.length>1?'application/pdf':'image/png';lib.close();setStep(0);say(d.baked?'Salinan berwatermark dibuka.':'Dokumen asli lokal dibuka. Isi tujuan baru untuk membuat salinan.');render();}catch(e){libSay('Dokumen tidak dapat dibuka.')}finally{libBusy=false;busy=false;controls()}}
+
+// Save directly from the editor, keeping the source document immutable.
+const saveDialog=$('saveDialog');let pendingFolders=[],saveDefaultName='';
+function suggestSavedName(copy){const stem=activePath.name.replace(/\.(png|jpe?g|pdf|webp)$/i,'');const suffix=$('purpose').value.trim().slice(0,40);return (copy&&!activePath.baked?stem+' - '+(suffix||'Watermark'):stem).slice(0,80)}
+function updateSaveMode({rename=false}={}){
+ const hasMark=$('withWatermark').checked&&!!watermarkText();
+ $('saveOriginal').disabled=activePath.baked;$('saveCopy').disabled=!hasMark&&!activePath.baked;
+ if($('saveOriginal').disabled)$('saveCopy').checked=true;
+ if($('saveCopy').disabled)$('saveOriginal').checked=true;
+ if(rename){const next=suggestSavedName($('saveCopy').checked);if($('saveName').value===saveDefaultName||!$('saveName').value)$('saveName').value=next;saveDefaultName=next}
+ $('saveHelp').textContent=$('saveCopy').checked?'Salinan baru disimpan lokal dengan watermark yang terlihat. Dokumen sumber tidak ditimpa.':'Simpan salinan sumber tanpa watermark. File tetap di perangkat dan tidak menimpa dokumen sebelumnya.';
+}
+$('saveEditor').onclick=async()=>{
+ if(busy||!hasImage)return;
+ $('saveStatus').textContent='';$('saveNewFolder').value='';$('saveName').value='';saveDefaultName='';
+ $('confirmSave').disabled=true;saveDialog.showModal();
+ try{
+  const all=await dbOp('readonly','getAll');pendingFolders=all.filter(x=>x.kind==='folder').sort((a,b)=>a.name.localeCompare(b.name,'id'));
+  $('saveFolder').replaceChildren();
+  for(const f of pendingFolders){let o=document.createElement('option');o.value=f.id;o.textContent=f.name;$('saveFolder').append(o)}
+  let o=document.createElement('option');o.value='__new__';o.textContent='＋ Buat folder baru';$('saveFolder').append(o);
+  $('saveFolder').value=pendingFolders.some(f=>f.id===activePath.folder)?activePath.folder:pendingFolders.some(f=>f.id===libFolder)?libFolder:pendingFolders[0]?.id||'__new__';
+  $('saveNewFolderWrap').hidden=$('saveFolder').value!=='__new__';
+  const defaultCopy=activePath.baked||!!activePath.id&&$('withWatermark').checked&&!!watermarkText();
+  $('saveCopy').checked=defaultCopy;$('saveOriginal').checked=!defaultCopy;
+  updateSaveMode({rename:true});$('confirmSave').disabled=false;
+ }catch{ $('saveStatus').textContent='Penyimpanan lokal tidak tersedia. Gunakan browser biasa.'; }
+};
+$('saveFolder').onchange=()=>{$('saveNewFolderWrap').hidden=$('saveFolder').value!=='__new__';if(!$('saveNewFolderWrap').hidden)$('saveNewFolder').focus()};
+$('saveCopy').onchange=$('saveOriginal').onchange=()=>updateSaveMode({rename:true});
+$('cancelSave').onclick=()=>{if(!libBusy)saveDialog.close()};
+saveDialog.addEventListener('cancel',e=>{if(libBusy)e.preventDefault()});
+async function storeDocument({name,folder,copy=false,applyMark=false,newFolder=false,onProgress=()=>{}}){
+ if(busy||libBusy||!hasImage)throw Error('Editor sedang memproses dokumen.');
+ if(!name||!folder?.id)throw Error('Isi nama dan folder.');
+ libBusy=true;busy=true;controls();$('saveLocal').disabled=true;$('confirmSave').disabled=true;
+ let page,output;
+ try{
+  const pages=[],count=pdfDoc?pdfDoc.numPages:photos.length||1;let size=0;
+  for(let i=1;i<=count;i++){
+   onProgress('Menyimpan halaman '+i+' dari '+count+'…');page=await pageSource(i);
+   let src=page.canvas;
+   if(applyMark){output=document.createElement('canvas');draw(output,false,src);src=output}
+   const blob=await canvasBlob(src,'image/png');size+=blob.size;
+   if(size>maxPhotoTotal)throw Error('Dokumen terlalu besar untuk koleksi lokal.');
+   pages.push(blob);page.dispose();page=null;if(output){output.width=1;output.height=1;output=null}
+  }
+  const db=await dbOpen(),id=crypto.randomUUID();
+  // Size check and both writes happen in a single read-write transaction.
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('records','readwrite'),st=tx.objectStore('records');let customError;
+   tx.oncomplete=resolve;tx.onabort=()=>reject(customError||tx.error||Error('Gagal menyimpan.'));tx.onerror=()=>{};
+   const read=st.getAll();read.onsuccess=()=>{
+    const all=read.result;
+    if(all.filter(r=>r.kind==='doc').reduce((n,r)=>n+(r.size||0),0)+size>250*1024*1024){customError=Error('Koleksi mencapai batas 250 MB. Hapus dokumen yang tidak diperlukan.');tx.abort();return}
+    if(!newFolder&&!all.some(r=>r.kind==='folder'&&r.id===folder.id)){customError=Error('Folder tidak tersedia. Pilih folder lain.');tx.abort();return}
+    if(newFolder)st.add(folder);
+    st.add({id,kind:'doc',folder:folder.id,name,created:Date.now(),pages,size,baked:!!copy});
+   };
+  });
+  libFolder=folder.id;
+  // Source saves reference the same canvas; generated copies are separate records.
+  if(!copy||activePath.baked&&!applyMark)setDocumentPath(name,folder.id,folder.name,id,!!copy);
+  return {id,folder,name,copy};
+ }catch(e){if(e.name==='QuotaExceededError')throw Error('Ruang penyimpanan browser penuh.');throw e}
+ finally{if(page)page.dispose();if(output){output.width=1;output.height=1}libBusy=false;busy=false;controls();$('saveLocal').disabled=false;$('confirmSave').disabled=false}
+}
+$('confirmSave').onclick=async()=>{
+ if(busy||libBusy)return;const name=$('saveName').value.trim();if(!name){$('saveStatus').textContent='Isi nama file.';$('saveName').focus();return}
+ const uid=$('saveFolder').value,newFolder=uid==='__new__',folderName=$('saveNewFolder').value.trim();
+ if(newFolder&&!folderName){$('saveStatus').textContent='Isi nama folder.';$('saveNewFolder').focus();return}
+ const folder=newFolder?{id:crypto.randomUUID(),kind:'folder',name:folderName,created:Date.now()}:pendingFolders.find(f=>f.id===uid);
+ const copy=$('saveCopy').checked,applyMark=copy&&$('withWatermark').checked&&!!watermarkText();
+ if(copy&&!activePath.baked&&!applyMark){$('saveStatus').textContent='Isi watermark dulu untuk menyimpan salinan.';return}
+ try{const result=await storeDocument({name,folder,copy,applyMark,newFolder,onProgress:t=>{$('saveStatus').textContent=t}});saveDialog.close();say((result.copy?'Salinan':'Dokumen')+' disimpan di '+result.folder.name+' · '+result.name+'.');}
+ catch(e){$('saveStatus').textContent=e.message||'Gagal menyimpan.'}
+};
 
 $('withWatermark').addEventListener('change',()=>{before=false;render()});
 syncMobile();setStep(0);say('Pilih dokumen dari perangkat atau buka contoh.');render();

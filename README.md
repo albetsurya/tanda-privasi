@@ -47,4 +47,6 @@ APK Beta 1.0.4-beta.1 adalah WebView native yang membuka /app layar penuh, mendu
 - Tidak ada transmisi file ke server. Koleksi tidak disinkronkan atau dienkripsi oleh aplikasi; terpisah per browser/WebView dan dapat hilang jika data aplikasi dibersihkan. Simpan hanya pada perangkat pribadi. Batas koleksi 250 MB dan 100 MB per dokumen.
 - Kamera melalui input capture pada browser yang mendukung; wrapper Android Beta lama mendukung galeri, belum diverifikasi kamera fisik.
 - Android source label dan ikon baru sudah disiapkan. APK 1.0.4-beta.1 yang tersedia masih membawa nama dan ikon Tanda Privasi Beta; update installer memerlukan build dan penandatanganan ulang dengan signing key yang sama.
-- QA: tests/scanner-library.mjs dan tests/ui-smoke.mjs dengan Playwright + Chrome pada fixture sintetis.
+- QA: tests/save-path.mjs, tests/scanner-library.mjs dan tests/ui-smoke.mjs dengan Playwright + Chrome pada fixture sintetis.
+
+- Editor memiliki tombol Simpan langsung. Pilih folder yang ada atau buat folder baru, simpan asli tanpa watermark atau salinan berwatermark sebagai record terpisah. Breadcrumb menunjukkan Dokumen Saya > Folder > Nama file. Menyimpan hasil tidak menimpa sumber.
