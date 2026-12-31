@@ -1,0 +1,344 @@
+package web.id.askstudio.watermark;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.DownloadManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.util.HashMap;
+import java.util.Map;
+
+public class MainActivity extends Activity {
+    private static final String URL = "https://watermark.askstudio.web.id/";
+    private static final int FILE_CHOOSER = 1001;
+    private static final int STORAGE_PERM = 1002;
+    private WebView web;
+    private ValueCallback<Uri[]> fileCallback;
+
+    // Chunked download sessions: id -> open output
+    private static class Session {
+        String name; String mime; Uri uri; OutputStream out; File file; long bytes;
+    }
+    private final Map<String, Session> sessions = new HashMap<>();
+
+    public class Bridge {
+        @JavascriptInterface
+        public void beginDownload(String id, String name, String mime) {
+            runOnUiThread(() -> {
+                try {
+                    Session s = new Session();
+                    s.name = sanitize(name, mime);
+                    s.mime = (mime == null || mime.isEmpty()) ? mimeFromName(s.name) : mime;
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        ContentValues v = new ContentValues();
+                        v.put(MediaStore.Downloads.DISPLAY_NAME, s.name);
+                        v.put(MediaStore.Downloads.MIME_TYPE, s.mime);
+                        v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                        v.put(MediaStore.Downloads.IS_PENDING, 1);
+                        s.uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                        if (s.uri == null) throw new IllegalStateException("insert null");
+                        s.out = getContentResolver().openOutputStream(s.uri);
+                    } else {
+                        File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                        if (!dir.exists()) dir.mkdirs();
+                        s.file = uniqueFile(dir, s.name);
+                        s.name = s.file.getName();
+                        s.out = new FileOutputStream(s.file);
+                    }
+                    if (s.out == null) throw new IllegalStateException("stream null");
+                    sessions.put(id, s);
+                } catch (Exception e) {
+                    toast("Gagal menyiapkan unduhan: " + e.getMessage());
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void downloadChunk(String id, String base64) {
+            Session s = sessions.get(id);
+            if (s == null) return;
+            try {
+                byte[] data = Base64.decode(base64, Base64.DEFAULT);
+                synchronized (s) { s.out.write(data); s.bytes += data.length; }
+            } catch (Exception e) {
+                abort(id);
+                toast("Gagal menulis unduhan");
+            }
+        }
+
+        @JavascriptInterface
+        public void finishDownload(String id) {
+            runOnUiThread(() -> {
+                Session s = sessions.remove(id);
+                if (s == null) { toast("Unduhan gagal, coba lagi"); return; }
+                try {
+                    s.out.flush(); s.out.close();
+                    Uri viewUri = s.uri;
+                    if (Build.VERSION.SDK_INT >= 29 && s.uri != null) {
+                        ContentValues v = new ContentValues();
+                        v.put(MediaStore.Downloads.IS_PENDING, 0);
+                        getContentResolver().update(s.uri, v, null, null);
+                    } else if (s.file != null) {
+                        viewUri = Uri.fromFile(s.file);
+                    }
+                    toast("Tersimpan di Downloads: " + s.name);
+                    notifySaved(s.name, s.mime, viewUri);
+                } catch (Exception e) {
+                    toast("Gagal menyimpan file: " + e.getMessage());
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void failDownload(String id, String message) {
+            abort(id);
+            toast("Unduhan gagal: " + message);
+        }
+
+        // Legacy single-shot, kept for safety
+        @JavascriptInterface
+        public void saveBase64(String name, String mime, String base64) {
+            String id = "legacy" + System.nanoTime();
+            beginDownload(id, name, mime);
+            downloadChunk(id, base64);
+            finishDownload(id);
+        }
+    }
+
+    private void abort(String id) {
+        Session s = sessions.remove(id);
+        if (s == null) return;
+        try { s.out.close(); } catch (Exception ignored) {}
+        try {
+            if (s.uri != null) getContentResolver().delete(s.uri, null, null);
+            if (s.file != null) s.file.delete();
+        } catch (Exception ignored) {}
+    }
+
+    private void toast(String msg) {
+        runOnUiThread(() -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show());
+    }
+
+    private String sanitize(String name, String mime) {
+        if (name == null) name = "";
+        name = name.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+        if (name.isEmpty()) name = "watermark-dokumen";
+        if (!name.contains(".")) {
+            if ("image/png".equals(mime)) name += ".png";
+            else if ("image/jpeg".equals(mime)) name += ".jpg";
+            else if ("image/webp".equals(mime)) name += ".webp";
+            else if ("application/pdf".equals(mime)) name += ".pdf";
+        }
+        return name;
+    }
+
+    private String mimeFromName(String name) {
+        String n = name.toLowerCase();
+        if (n.endsWith(".png")) return "image/png";
+        if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
+        if (n.endsWith(".webp")) return "image/webp";
+        if (n.endsWith(".pdf")) return "application/pdf";
+        return "application/octet-stream";
+    }
+
+    private File uniqueFile(File dir, String name) {
+        File f = new File(dir, name);
+        int i = 1;
+        String base = name, ext = "";
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) { base = name.substring(0, dot); ext = name.substring(dot); }
+        while (f.exists()) f = new File(dir, base + " (" + (i++) + ")" + ext);
+        return f;
+    }
+
+    private void notifySaved(String name, String mime, Uri uri) {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(new NotificationChannel(
+                    "downloads", "Unduhan", NotificationManager.IMPORTANCE_DEFAULT));
+            }
+            Intent view = new Intent(Intent.ACTION_VIEW);
+            view.setDataAndType(uri, mime);
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent pi = PendingIntent.getActivity(this, 0, view,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            android.app.Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                ? new android.app.Notification.Builder(this, "downloads")
+                : new android.app.Notification.Builder(this);
+            b.setSmallIcon(android.R.drawable.stat_sys_download_done)
+             .setContentTitle("Unduhan selesai")
+             .setContentText(name)
+             .setContentIntent(pi)
+             .setAutoCancel(true);
+            nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
+        } catch (Exception ignored) {}
+    }
+
+    private static final String HOOK =
+        "(function(){if(window.__wmHookV2)return;window.__wmHookV2=true;" +
+        "var blobs={};var origCreate=URL.createObjectURL.bind(URL);var origRevoke=URL.revokeObjectURL.bind(URL);" +
+        "URL.createObjectURL=function(o){var u=origCreate(o);try{if(o instanceof Blob)blobs[u]=o;}catch(e){}return u;};" +
+        "URL.revokeObjectURL=function(u){setTimeout(function(){delete blobs[u];},60000);return origRevoke(u);};" +
+        "function send(blob,name){var id='dl'+Date.now()+Math.floor(Math.random()*1e6);" +
+        "AndroidBridge.beginDownload(id,name||'watermark-dokumen',blob.type||'');" +
+        "blob.arrayBuffer().then(function(buf){var bytes=new Uint8Array(buf);var CH=262144;" +
+        "function step(off){if(off>=bytes.length){AndroidBridge.finishDownload(id);return;}" +
+        "var slice=bytes.subarray(off,Math.min(off+CH,bytes.length));var bin='';" +
+        "for(var i=0;i<slice.length;i+=8192){bin+=String.fromCharCode.apply(null,slice.subarray(i,i+8192));}" +
+        "AndroidBridge.downloadChunk(id,btoa(bin));setTimeout(function(){step(off+CH);},0);}" +
+        "step(0);}).catch(function(err){AndroidBridge.failDownload(id,String(err&&err.message||err));});}" +
+        "window.__wmSendBlob=send;" +
+        "document.addEventListener('click',function(e){var t=e.target;var a=t&&t.closest?t.closest('a[download]'):null;if(!a)return;" +
+        "var href=a.href||'';if(href.indexOf('blob:')===0){e.preventDefault();e.stopPropagation();" +
+        "var b=blobs[href];if(b){send(b,a.download);}else{fetch(href).then(function(r){return r.blob();})" +
+        ".then(function(bb){send(bb,a.download);}).catch(function(err){AndroidBridge.failDownload('x','blob tidak terbaca');});}}" +
+        "else if(href.indexOf('data:')===0){e.preventDefault();e.stopPropagation();" +
+        "fetch(href).then(function(r){return r.blob();}).then(function(bb){send(bb,a.download);})" +
+        ".catch(function(err){AndroidBridge.failDownload('x','data tidak terbaca');});}},true);})();";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT < 29 &&
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, STORAGE_PERM);
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, STORAGE_PERM);
+        }
+        web = new WebView(this);
+        setContentView(web);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setSupportZoom(true);
+        s.setBuiltInZoomControls(true);
+        s.setDisplayZoomControls(false);
+        web.addJavascriptInterface(new Bridge(), "AndroidBridge");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String url = request.getUrl().toString();
+                if (url.startsWith("blob:") || url.startsWith("data:")) return true;
+                String host = request.getUrl().getHost();
+                if (host != null && (host.equals("watermark.askstudio.web.id") || host.endsWith(".askstudio.web.id"))) {
+                    return false;
+                }
+                try { startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl())); }
+                catch (Exception ignored) {}
+                return true;
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                view.evaluateJavascript(HOOK, null);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                view.evaluateJavascript(HOOK, null);
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/jpeg", "image/png", "image/webp", "application/pdf"});
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false);
+                try {
+                    startActivityForResult(intent, FILE_CHOOSER);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    Toast.makeText(MainActivity.this, "Tidak ada aplikasi pemilih file", Toast.LENGTH_LONG).show();
+                    return false;
+                }
+                return true;
+            }
+        });
+        web.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            if (url.startsWith("blob:") || url.startsWith("data:")) {
+                // Route through the page hook which holds the Blob object.
+                web.evaluateJavascript(
+                    "(function(){var u=" + org.json.JSONObject.quote(url) + ";" +
+                    "fetch(u).then(function(r){return r.blob();}).then(function(b){" +
+                    "if(window.__wmSendBlob)window.__wmSendBlob(b,'watermark-dokumen');" +
+                    "else AndroidBridge.failDownload('x','hook belum siap');})" +
+                    ".catch(function(e){AndroidBridge.failDownload('x','blob tidak terbaca');});})();", null);
+            } else {
+                try {
+                    DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                    req.setMimeType(mimeType);
+                    req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "watermark-dokumen");
+                    ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
+                    Toast.makeText(this, "Mengunduh hasil watermark", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    Toast.makeText(this, "Gagal memulai unduhan", Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+        if (savedInstanceState == null) {
+            web.loadUrl(URL);
+        } else {
+            web.restoreState(savedInstanceState);
+            web.evaluateJavascript(HOOK, null);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_CHOOSER && fileCallback != null) {
+            Uri[] result = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                result = new Uri[]{data.getData()};
+            }
+            fileCallback.onReceiveValue(result);
+            fileCallback = null;
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (web != null) web.saveState(outState);
+    }
+}

@@ -1,0 +1,33 @@
+# Riset Apple Design untuk Watermark KTP
+
+Sumber utama: skill apple-design Emil Kowalski (aiforui.dev/skills/apple-design), prinsip WWDC Designing Fluid Interfaces, dan Apple Human Interface Guidelines.
+
+## Temuan terpenting
+1. Gesture 1:1 dan respons pointer-down. Elemen mengikuti jari persis dari titik pegang, dan umpan balik visual mulai saat ditekan, bukan saat dilepas.
+2. Momentum projection. Saat dilepas, kecepatan jari diproyeksikan dengan decelerationRate 0.998, lalu elemen mendarat di target terdekat dari titik proyeksi, bukan titik lepas.
+3. Interruptible. Setiap transisi bisa ditangkap dan dibalik di tengah jalan, animasi selalu mulai dari nilai yang sedang tampil, kecepatan diteruskan, tidak di-reset nol.
+4. Spring, bukan durasi tetap. Parameter damping dan response. Sheet damping 0.8 response 0.3, pindah posisi damping 1.0 response 0.4, rotasi damping 0.8 response 0.4. Bounce hanya bila gesture membawa momentum.
+5. Materials dan depth. Lapisan fungsional memakai material tembus cahaya dengan blur dan saturasi, teks vibrancy, bayangan lembut berlapis, hierarki lewat kedalaman bukan garis keras.
+6. Typography. SF system font, skala semantik Large Title 34, Title 28/22/20, Headline 17 semibold, Body 17, tracking rapat untuk teks besar.
+7. Layout. Margin 16/20, grid 4/8, target sentuh minimum 44x44, safe area, radius besar kontinu 12 sampai 28.
+8. Warna semantik dan dark mode. Latar berjenjang, aksen sistem, sheet gelap lebih terang satu tingkat untuk kedalaman.
+9. Kontrol iOS. Segmented control, switch, slider, sheet bawah dengan grabber yang bisa ditarik, grouped list inset.
+10. Accessibility. Kontras, target besar, label jelas, hormati reduced motion, teks bisa membesar tanpa hierarki runtuh.
+
+## Penerapan ke Watermark KTP
+- Pratinjau dokumen jadi fokus penuh, chrome editor melayang sebagai material blur di atasnya, sesuai deference.
+- Watermark digeser 1:1 dari titik pegang, dilepas dengan momentum dan spring, bisa ditangkap lagi di tengah gerak.
+- Sheet pengaturan bawah ditarik dengan spring damping 0.8, flick menentukan snap terbuka atau tertutup lewat proyeksi momentum.
+- Kontrol gaya iOS: segmented untuk mode, switch kapital, slider ukuran rotasi opasitas, pilihan warna sebagai swatch.
+- Tombol merespons pointer-down dengan skala halus, transisi interruptible.
+- Dark mode mengikuti sistem, material dan warna semantik menyesuaikan.
+- Tipografi sistem, hierarki Large Title ke Footnote, margin 16/20, target 44.
+
+## Batas prototipe
+PDF dirender halaman pertama saja di prototipe ini. Versi live mendukung sampai 20 halaman, jadi pemasangan nanti perlu mempertahankan pipeline PDF yang sudah ada dan mengganti lapisan UI/UX-nya saja.
+
+## Cara memasang nanti
+Ganti lapisan UI editor di repo watermark.askstudio.web.id dengan prototipe app/index.html ini, pertahankan pipeline PDF 20 halaman dan unduhan blob yang sudah ada, deploy Cloudflare setelah persetujuan, lalu APK WebView otomatis mengikuti karena memuat situs live. Naikkan versi APK hanya bila ikon atau nama berubah.
+
+## Referensi visual tambahan (31 Des 2026)
+Contoh dua layar iPhone dari pengguna: latar putih bersih, status bar 9:41 dan Dynamic Island, avatar bulat kiri atas, search/filter lingkaran putih kanan atas, kartu bertumpuk miring radius besar bayangan lembut, judul semibold tengah, subjudul abu kecil, tombol pill biru, tab bar melayang pill putih blur, tombol tambah lingkaran hitam kanan bawah, kartu koleksi radius sangat besar dengan kolase dan lapisan blur berwarna serta tombol tambah putih, avatar bertumpuk. Bahasa visual ini diterapkan ke beranda, dokumen, editor, dan pengaturan Tanda Privasi.
