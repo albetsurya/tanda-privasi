@@ -45,6 +45,44 @@ public class MainActivity extends Activity {
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
 
     public class Bridge {
+
+        // Version-only bridge: no document or device identifiers leave the app.
+        @JavascriptInterface
+        public String getAppVersion() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Exception e) { return ""; }
+        }
+
+        // The explicit update action hands the verified official HTTPS URL to Android's browser.
+        // No installation permission is requested and the OS owns the install confirmation.
+        @JavascriptInterface
+        public boolean openAppUpdate(String url) {
+            if (url == null || url.length() > 200) return false;
+            Uri uri = Uri.parse(url);
+            String path = uri.getPath();
+            if (!"https".equals(uri.getScheme()) ||
+                !"downloads.askstudio.web.id".equals(uri.getAuthority()) ||
+                uri.getQuery() != null || uri.getFragment() != null ||
+                path == null || !path.matches("/markvacy/[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}/Markvacy\\.apk")) return false;
+            try {
+                String[] newer = path.split("/")[2].split("\\.");
+                String[] current = getAppVersion().split("\\.");
+                if (current.length != 3) return false;
+                int comparison = 0;
+                for (int i=0;i<3;i++) {
+                    comparison = Integer.compare(Integer.parseInt(newer[i]), Integer.parseInt(current[i]));
+                    if (comparison != 0) break;
+                }
+                if (comparison <= 0) return false;
+            } catch (Exception e) { return false; }
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+                catch (Exception e) { toast("Tidak dapat membuka unduhan pembaruan"); }
+            });
+            return true;
+        }
+
         @JavascriptInterface
         public void beginDownload(String id, String name, String mime) {
             if (id == null || id.length() > 100 || sessions.size() >= 4 || sessions.containsKey(id)) return;

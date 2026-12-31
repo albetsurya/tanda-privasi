@@ -43,3 +43,6 @@ Not committed: `release.keystore`, `keystore-password.txt`, built `*.apk` files,
 
 
 Distribution: the signed APK is hosted directly at https://downloads.askstudio.web.id/markvacy/1.0.5/Markvacy.apk. GitHub stores code and release metadata only.
+
+### Pembaruan versi (1.0.6+)
+Saat app dibuka, workspace mengambil `/downloads/android.json` pada origin lama yang sama, membandingkan versi dengan `AndroidBridge.getAppVersion()`, dan menampilkan banner bila ada versi lebih baru. Menu koleksi menyediakan pengecekan manual. Klik Unduh pembaruan membuka URL CDN resmi versi baru melalui browser Android; pengguna membuka file APK dan menyetujui instalasi melalui sistem. Tidak ada update diam-diam, izin instalasi baru, atau transmisi dokumen lokal. Pertahankan package ID, sertifikat penandatanganan, dan origin lama; naikkan versionCode/versionName untuk setiap rilis. Unggah APK versi immutable ke R2 dan verifikasi hash/signature sebelum memperbarui JSON.
