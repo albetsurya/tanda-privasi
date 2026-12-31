@@ -21,7 +21,7 @@ try{for(const [w,h,dark] of [[320,568,false],[390,844,false],[430,932,true],[144
   await page.locator('[data-dock-step="0"]').click();
   const height=await page.locator('#settingsSheet').evaluate(e=>e.getBoundingClientRect().height);
   await shot('content');
-  for(const id of ['purpose','recipient','date','uppercase']){
+  for(const id of ['purpose','recipient','datePicker','uppercase']){
    const c=page.locator('#'+id);await c.scrollIntoViewIfNeeded();assert.ok(await c.isVisible());
    const r=await c.boundingBox(),s=await page.locator('#settingsSheet').boundingBox(),dock=await page.locator('.download-bar').boundingBox();
    assert.ok(r.y+r.height<=Math.min(s.y+s.height,dock.y)+1,id+' not covered by dock');
