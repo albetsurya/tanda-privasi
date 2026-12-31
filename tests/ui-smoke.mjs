@@ -8,10 +8,10 @@ collect: try {
  for(const [width,height] of [[320,568],[390,844],[768,1024],[1440,900]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<768,isMobile:width<768,deviceScaleFactor:1,colorScheme:'light',acceptDownloads:true,reducedMotion:'reduce'});
   const errs=[];page.on('pageerror',e=>errs.push(e.message));await page.goto(base);
-  await page.getByRole('link',{name:'Buka di browser'}).click();await page.getByRole('heading',{name:'Jaga dokumenmu.'}).waitFor();
+  await page.getByRole('link',{name:'Buka di browser'}).click();await page.locator('#libraryDialog').waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   
-  await page.getByRole('button',{name:'Coba dengan contoh'}).click();
+  await page.locator('#libraryMore').click();await page.locator('#menuSample').click();await page.locator('#editorTop').waitFor();
   assert.equal(await page.locator('body').getAttribute('data-workspace'),'editor');
   const first=await page.locator('#preview').evaluate(c=>c.toDataURL());
   await page.getByRole('button',{name:'Sebelum',exact:true}).click();assert.notEqual(await page.locator('#preview').evaluate(c=>c.toDataURL()),first);await page.getByRole('button',{name:'Sesudah',exact:true}).click();
