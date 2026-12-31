@@ -29,6 +29,6 @@ try{for(const [width,height,theme] of [[320,568,'light'],[390,844,'dark'],[1440,
  if(width===390)await p.screenshot({path:'/tmp/markvacy-folder-counts.png'});
  await p.getByRole('button',{name:'Folder 4 4 dokumen'}).click();await p.locator('.lib-icon[data-ready="true"]').first().waitFor();assert.ok(await p.locator('.lib-icon[data-ready="true"] img').first().evaluate(i=>i.naturalWidth>0&&i.src.startsWith('data:image/jpeg')));
  if(width===390)await p.screenshot({path:'/tmp/markvacy-thumbnails.png'});
- await p.locator('.lib-delete').first().click();await p.locator('#confirmAction').click();await p.waitForFunction(()=>document.querySelectorAll('.saved-item').length===3);await p.locator('#folderBack').click();const card=p.getByRole('button',{name:'Folder 4 3 dokumen'});await card.waitFor();assert.equal(await card.locator('.folder-paper').count(),3);
+ await p.locator('.lib-name').first().click({button:'right'});await p.locator('#docActionsList [data-action=delete]').click();await p.locator('#confirmAction').click();await p.waitForFunction(()=>document.querySelectorAll('.saved-item').length===3);await p.locator('#folderBack').click();const card=p.getByRole('button',{name:'Folder 4 3 dokumen'});await card.waitFor();assert.equal(await card.locator('.folder-paper').count(),3);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('PASS loupe drag, clean crop, folder counts 0–4, legacy local preview, deletion',width,height,theme);await p.close();
 }}finally{await browser.close();await new Promise(r=>server.close(r))}
