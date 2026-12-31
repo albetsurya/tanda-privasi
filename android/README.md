@@ -4,7 +4,7 @@ Android wrapper for [watermark.askstudio.web.id](https://watermark.askstudio.web
 
 - App name: Markvacy
 - Package: `web.id.askstudio.tandaprivasi` (unchanged from the previous 1.0.4-beta.1 release; preserves app data)
-- Version: 1.0.7 (versionCode 7)
+- Version: 1.0.8 (versionCode 8)
 - Minimum Android: 7.0 (API 24)
 
 The app opens the editor full screen in a native WebView. It supports the Android file picker for JPG, PNG, WebP, and PDF, saves watermark results to the Downloads folder (including blob downloads from the editor, handled by a chunked bridge), and the Android back button navigates inside the app. Files are processed locally by the site inside the WebView, the same as in a browser. The app needs internet to load the site, and site updates on Cloudflare apply automatically without reinstalling.
@@ -42,10 +42,13 @@ The release keystore is stored locally only and is never committed to this repos
 Not committed: `release.keystore`, `keystore-password.txt`, built `*.apk` files, and build artifacts. See `.gitignore`.
 
 
-Distribution: the signed APK is hosted directly at https://downloads.askstudio.web.id/markvacy/1.0.7/Markvacy.apk. GitHub stores code and release metadata only.
+Distribution: the signed APK is hosted directly at https://downloads.askstudio.web.id/markvacy/1.0.8/Markvacy.apk. GitHub stores code and release metadata only.
 
 ### Pembaruan versi (1.0.6+)
 Saat app dibuka, workspace mengambil `/downloads/android.json` pada origin lama yang sama, membandingkan versi dengan `AndroidBridge.getAppVersion()`, dan menampilkan banner bila ada versi lebih baru. Menu koleksi menyediakan pengecekan manual. Klik Unduh pembaruan membuka URL CDN resmi versi baru melalui browser Android; pengguna membuka file APK dan menyetujui instalasi melalui sistem. Tidak ada update diam-diam, izin instalasi baru, atau transmisi dokumen lokal. Pertahankan package ID, sertifikat penandatanganan, dan origin lama; naikkan versionCode/versionName untuk setiap rilis. Unggah APK versi immutable ke R2 dan verifikasi hash/signature sebelum memperbarui JSON.
 
 ### Tema sistem (1.0.7)
 Bridge membaca UI_MODE_NIGHT_MASK secara lokal dan memberi tahu WebView saat sistem berubah atau aplikasi kembali aktif. uiMode ditangani tanpa membuat ulang Activity, sehingga editor tetap terbuka. Preferensi terang/gelap manual tetap mengutamakan pilihan pengguna, bukan tema sistem.
+
+### Unduhan pembaruan dalam aplikasi (1.0.8+)
+Klik Unduh pembaruan untuk transfer HTTPS langsung ke cache privat, dengan progres dan pembatalan saat transfer. Native menolak host/path lain, redirect, ukuran/hash berbeda, paket berbeda, versi tidak lebih baru, atau sertifikat berbeda. Hanya APK terverifikasi disediakan oleh content provider non-exported; grant read khusus ke sistem pemasang. Klik Pasang pembaruan setelah verifikasi dan konfirmasi Android. Jika diperlukan, izinkan instalasi dari Markvacy pada Pengaturan Android, lalu kembali. Tidak ada silent install. Versi 1.0.7 dan lebih lama memerlukan instalasi satu kali untuk mendapatkan bridge baru.

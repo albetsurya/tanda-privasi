@@ -7,6 +7,19 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ContentValues;
+import android.content.ContentProvider;
+import android.content.pm.PackageInfo;
+import android.content.pm.Signature;
+import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.os.ParcelFileDescriptor;
+import android.provider.OpenableColumns;
+import android.provider.Settings;
+import java.io.FileNotFoundException;
+import java.io.InputStream;
+import java.security.MessageDigest;
+import java.util.HashSet;
+import javax.net.ssl.HttpsURLConnection;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -45,6 +58,124 @@ public class MainActivity extends Activity {
     }
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
 
+    private final Object updateLock = new Object();
+    private volatile String updateStatus = "idle", updateVersion = "";
+    private volatile long updateBytes = 0, updateTotal = 0;
+    private volatile boolean updateCancelled = false;
+    private volatile String updateError = "";
+    private File updateFile() { return new File(new File(getCacheDir(), "markvacy-update"), "Markvacy.apk"); }
+
+    // Only this fixed, app-private verified update file is addressable by the OS installer.
+    public static class UpdateProvider extends ContentProvider {
+        @Override public boolean onCreate() { return true; }
+        private File resolve(Uri uri) throws FileNotFoundException {
+            if (!"content".equals(uri.getScheme()) || !(getContext().getPackageName()+".updates").equals(uri.getAuthority())
+                || !"/Markvacy.apk".equals(uri.getPath()) || uri.getQuery()!=null || uri.getFragment()!=null)
+                throw new FileNotFoundException("Invalid update URI");
+            File f = new File(new File(getContext().getCacheDir(),"markvacy-update"),"Markvacy.apk");
+            if (!f.isFile()) throw new FileNotFoundException("Update unavailable");
+            return f;
+        }
+        @Override public ParcelFileDescriptor openFile(Uri uri,String mode) throws FileNotFoundException {
+            if (!"r".equals(mode)) throw new FileNotFoundException("Read only");
+            return ParcelFileDescriptor.open(resolve(uri),ParcelFileDescriptor.MODE_READ_ONLY);
+        }
+        @Override public String getType(Uri uri) { return "application/vnd.android.package-archive"; }
+        @Override public Cursor query(Uri uri,String[] projection,String selection,String[] args,String sort) {
+            try {
+                File f=resolve(uri);
+                String[] cols=projection==null?new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE}:projection;
+                MatrixCursor c=new MatrixCursor(cols);Object[] row=new Object[cols.length];
+                for(int i=0;i<cols.length;i++) {
+                    if(OpenableColumns.DISPLAY_NAME.equals(cols[i]))row[i]="Markvacy.apk";
+                    else if(OpenableColumns.SIZE.equals(cols[i]))row[i]=f.length();
+                }
+                c.addRow(row);return c;
+            } catch(FileNotFoundException e) { return null; }
+        }
+        @Override public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}
+        @Override public int update(Uri u,ContentValues v,String s,String[] a){throw new UnsupportedOperationException();}
+        @Override public int delete(Uri u,String s,String[] a){throw new UnsupportedOperationException();}
+    }
+
+    private static long versionCode(PackageInfo p) {
+        return Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;
+    }
+    private static Signature[] signatures(PackageInfo p) {
+        if(Build.VERSION.SDK_INT>=28)return p.signingInfo==null?null:p.signingInfo.getApkContentsSigners();
+        return p.signatures;
+    }
+    private boolean verifyUpdate(File f,String version,long code) throws Exception {
+        int flags=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
+        PackageInfo installed=getPackageManager().getPackageInfo(getPackageName(),flags);
+        PackageInfo apk=getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(),flags);
+        if(apk==null||!getPackageName().equals(apk.packageName)||!version.equals(apk.versionName)
+           ||versionCode(apk)!=code||code<=versionCode(installed))return false;
+        Signature[] a=signatures(installed),b=signatures(apk);
+        if(a==null||b==null||a.length==0||a.length!=b.length)return false;
+        return new HashSet<Signature>(java.util.Arrays.asList(a)).equals(new HashSet<Signature>(java.util.Arrays.asList(b)));
+    }
+    private boolean beginUpdate(String url,String hash,long size,long code) {
+        if(url==null||url.length()>200||hash==null||!hash.matches("[0-9a-fA-F]{64}")||size<1||size>100L*1024*1024||code<1)return false;
+        Uri uri=Uri.parse(url);String path=uri.getPath();
+        if(!"https".equals(uri.getScheme())||!"downloads.askstudio.web.id".equals(uri.getAuthority())
+           ||uri.getQuery()!=null||uri.getFragment()!=null||path==null
+           ||!path.matches("/markvacy/[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}/Markvacy\\.apk"))return false;
+        try{if(code<=versionCode(getPackageManager().getPackageInfo(getPackageName(),0)))return false;}catch(Exception e){return false;}
+        String version=path.split("/")[2];
+        synchronized(updateLock){
+            if("downloading".equals(updateStatus)||"verifying".equals(updateStatus))return false;
+            updateCancelled=false;updateBytes=0;updateTotal=size;updateError="";updateVersion=version;updateStatus="downloading";
+        }
+        new Thread(()->{
+            File target=updateFile(),part=new File(target.getParentFile(),"download.apk");
+            HttpsURLConnection conn=null;
+            try{
+                if(!target.getParentFile().isDirectory()&&!target.getParentFile().mkdirs())throw new Exception("storage");
+                target.delete();part.delete();
+                conn=(HttpsURLConnection)new java.net.URL(url).openConnection();
+                conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(15000);conn.setReadTimeout(15000);
+                conn.setRequestProperty("Accept-Encoding","identity");
+                if(conn.getResponseCode()!=200)throw new Exception("http");
+                long length=conn.getContentLengthLong();if(length>=0&&length!=size)throw new Exception("size");
+                MessageDigest digest=MessageDigest.getInstance("SHA-256");
+                try(InputStream in=conn.getInputStream();FileOutputStream out=new FileOutputStream(part)){
+                    byte[] buffer=new byte[32768];int n;long count=0;
+                    while((n=in.read(buffer))!=-1){
+                        if(updateCancelled)throw new InterruptedException();
+                        count+=n;if(count>size)throw new Exception("size");
+                        digest.update(buffer,0,n);out.write(buffer,0,n);updateBytes=count;
+                    }
+                    out.getFD().sync();
+                }
+                synchronized(updateLock){if(updateCancelled)throw new InterruptedException();updateStatus="verifying";}
+                StringBuilder actual=new StringBuilder();for(byte value:digest.digest())actual.append(String.format(java.util.Locale.US,"%02x",value&255));
+                if(updateBytes!=size||!actual.toString().equalsIgnoreCase(hash)||!verifyUpdate(part,version,code))throw new Exception("verification");
+                if(!part.renameTo(target))throw new Exception("storage");
+                updateStatus="ready";
+            }catch(Exception e){
+                part.delete();target.delete();updateError=updateCancelled?"Unduhan dibatalkan.":"Pembaruan gagal diunduh atau tidak lolos verifikasi.";updateStatus=updateCancelled?"cancelled":"error";
+            }finally{if(conn!=null)conn.disconnect();}
+        },"MarkvacyUpdate").start();
+        return true;
+    }
+    private void installUpdate() {
+        if(!"ready".equals(updateStatus)&&!"permission".equals(updateStatus))return;
+        if(!updateFile().isFile()){updateError="File pembaruan tidak tersedia. Unduh ulang.";updateStatus="error";return;}
+        try{
+            if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
+                updateStatus="permission";
+                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
+                return;
+            }
+            Intent intent=new Intent(Intent.ACTION_INSTALL_PACKAGE);
+            intent.setDataAndType(Uri.parse("content://"+getPackageName()+".updates/Markvacy.apk"),"application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(intent);
+            updateStatus="ready";
+        }catch(Exception e){updateError="Tidak dapat membuka pemasang Android. Coba lagi.";updateStatus="error";}
+    }
+
     public class Bridge {
 
         // Read-only device theme, independent of the Activity's fixed visual theme.
@@ -61,6 +192,17 @@ public class MainActivity extends Activity {
                 return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             } catch (Exception e) { return ""; }
         }
+
+        @JavascriptInterface public boolean downloadAppUpdate(String url,String hash,long size,long versionCode) {
+            return beginUpdate(url,hash,size,versionCode);
+        }
+        @JavascriptInterface public String getAppUpdateState() {
+            try{return new org.json.JSONObject().put("status",updateStatus).put("version",updateVersion)
+                .put("received",updateBytes).put("total",updateTotal).put("message",updateError).toString();}
+            catch(Exception e){return "{}";}
+        }
+        @JavascriptInterface public void cancelAppUpdate() { synchronized(updateLock){if("downloading".equals(updateStatus))updateCancelled=true;} }
+        @JavascriptInterface public void installAppUpdate() { runOnUiThread(()->installUpdate()); }
 
         // The explicit update action hands the verified official HTTPS URL to Android's browser.
         // No installation permission is requested and the OS owns the install confirmation.
@@ -383,6 +525,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshSystemTheme();
+        if("permission".equals(updateStatus)&&Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls())updateStatus="ready";
     }
 
     @Override

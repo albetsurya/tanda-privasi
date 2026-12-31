@@ -989,10 +989,15 @@ button[data-work-visible="true"].lib-name>.lib-text{visibility:visible}
 .update-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
 .update-copy strong{font-size:15px;font-weight:650}.update-copy span{font-size:12px;line-height:1.35;color:var(--muted)}
 #apkUpdateBannerButton{flex:none;min-height:44px;padding:0 16px}
-#apkUpdateDialog{max-width:min(380px,calc(100% - 32px));padding:18px;border-radius:24px}
+#apkUpdateDialog{position:fixed;inset:0;margin:auto;width:min(380px,calc(100% - 32px));height:fit-content;max-width:none;max-height:calc(100dvh - 32px);overflow:auto;padding:18px;border-radius:24px}
 .update-dialog-content{display:grid;gap:12px}
 .update-dialog-content .dialog-head{min-height:44px;gap:8px}
 #apkUpdateStatus{font-size:15px;color:var(--ink);line-height:1.45}
+#apkTransferProgress{display:block;width:100%;height:7px;border:0;border-radius:6px;overflow:hidden;accent-color:var(--accent)}
+#apkTransferProgress::-webkit-progress-bar{background:var(--line)}
+#apkTransferProgress::-webkit-progress-value{background:var(--accent);border-radius:6px}
+#apkTransferDetail{font-size:13px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums;margin:0}
+#apkTransferCancel{min-height:44px;color:var(--accent);font-weight:600}
 #apkUpdateInfo{font-size:13px;line-height:1.45;margin:0}
 #apkUpdateAction,#apkUpdateRetry{width:100%}
 #apkUpdateClose{min-height:44px;color:var(--accent);background:transparent;padding:0 8px}
@@ -1050,7 +1055,7 @@ button[data-work-visible="true"].lib-name>.lib-text{visibility:visible}
 <dialog id="fullPreview" aria-labelledby="fullTitle"><div class="dialog-head"><h2 id="fullTitle">Pratinjau penuh</h2><div class="full-actions"><button id="fullZoom" type="button" aria-pressed="false" aria-label="Perbesar dokumen">2×</button><button id="closeFull" type="button">Tutup</button></div></div><div id="fullFrame" class="full-frame"><canvas id="fullCanvas" role="img" aria-label="Pratinjau dokumen ukuran besar"></canvas></div><p class="note">Dokumen tetap berada di perangkat.</p></dialog>
 <dialog id="sourceSheet" class="source-sheet" aria-labelledby="sourceTitle"><div class="source-card"><h2 id="sourceTitle">Pilih dokumen</h2><p id="sourceHint">Pilih file, foto, atau scan.</p><button type="button" id="sourceNewFolder" class="source-option" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/></svg><span><strong>Buat folder</strong><small>Kelompokkan dokumen pentingmu</small></span></button><button type="button" id="sourceScan" class="source-option"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6M7 12h10"/></svg><span><strong>Scan dokumen</strong><small>Koreksi sudut dan perjelas foto</small></span></button><button type="button" id="sourceFile" class="source-option"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg><span><strong>File</strong><small>JPG, PNG, WebP, atau PDF</small></span></button><button type="button" id="sourcePhotos" class="source-option"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="3"/><circle cx="8" cy="10" r="1.6"/><path d="m3 16 4-4 3 3 2-2 5 5M17 3h1a3 3 0 0 1 3 3v11"/></svg><span><strong>Foto</strong><small>Satu atau banyak foto, maks. 20</small></span></button></div><button type="button" id="sourceCancel" class="source-cancel">Batal</button></dialog>
 
-<dialog id="apkUpdateDialog" aria-labelledby="apkUpdateTitle"><div class="update-dialog-content"><div class="dialog-head"><h2 id="apkUpdateTitle">Pembaruan aplikasi</h2><button id="apkUpdateClose" type="button">Tutup</button></div><p id="apkUpdateStatus" role="status" aria-live="polite"></p><p id="apkUpdateInfo" class="note" hidden>Unduh dari situs resmi ASK Studio lalu buka installer Android. Instal di atas versi lama agar dokumen lokal tetap tersedia.</p><button id="apkUpdateAction" class="primary" type="button" hidden>Unduh pembaruan</button><button id="apkUpdateRetry" type="button" hidden>Coba lagi</button></div></dialog><dialog id="appConfirm" role="alertdialog" aria-labelledby="confirmTitle" aria-describedby="confirmDescription"><div class="confirm-content"><div class="confirm-copy"><h2 id="confirmTitle"></h2><p id="confirmDescription"></p></div><div class="confirm-actions"><button id="confirmCancel" type="button" autofocus>Batal</button><button id="confirmAction" type="button">Lanjutkan</button></div></div></dialog>
+<dialog id="apkUpdateDialog" aria-labelledby="apkUpdateTitle"><div class="update-dialog-content"><div class="dialog-head"><h2 id="apkUpdateTitle">Pembaruan aplikasi</h2><button id="apkUpdateClose" type="button">Tutup</button></div><p id="apkUpdateStatus" role="status" aria-live="polite"></p><progress id="apkTransferProgress" max="100" value="0" aria-label="Progres unduhan pembaruan" hidden></progress><p id="apkTransferDetail" hidden></p><button type="button" id="apkTransferCancel" hidden>Batal unduh</button><p id="apkUpdateInfo" class="note" hidden>Unduh dari situs resmi ASK Studio lalu buka installer Android. Instal di atas versi lama agar dokumen lokal tetap tersedia.</p><button id="apkUpdateAction" class="primary" type="button" hidden>Unduh pembaruan</button><button id="apkUpdateRetry" type="button" hidden>Coba lagi</button></div></dialog><dialog id="appConfirm" role="alertdialog" aria-labelledby="confirmTitle" aria-describedby="confirmDescription"><div class="confirm-content"><div class="confirm-copy"><h2 id="confirmTitle"></h2><p id="confirmDescription"></p></div><div class="confirm-actions"><button id="confirmCancel" type="button" autofocus>Batal</button><button id="confirmAction" type="button">Lanjutkan</button></div></div></dialog>
 <dialog id="inkDialog" class="utility-picker" aria-labelledby="inkTitle"><div class="picker-head"><h2 id="inkTitle">Warna tinta</h2></div><div class="ink-editor"><div class="ink-sample"><span id="inkDraftSwatch" aria-hidden="true"></span><div style="flex:1;min-width:0"><label for="inkDraftHex">Kode HEX</label><input id="inkDraftHex" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="inkError"></div></div><p id="inkError" role="status" hidden>Masukkan kode HEX 6 digit, misalnya #22599B.</p>
 <div class="ink-channel"><label for="inkHue">Rona</label><input id="inkHue" type="range" min="0" max="359" value="0" style="--channel-track:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)"><output id="inkHueValue">0°</output></div>
 <div class="ink-channel"><label for="inkSat">Saturasi</label><input id="inkSat" type="range" min="0" max="100" value="70"><output id="inkSatValue">70%</output></div>
@@ -2171,11 +2176,27 @@ window.addEventListener('resize',placeConfirmation);window.visualViewport?.addEv
 // Native release check is read-only and never sends any document data.
 const updateDialog=$('apkUpdateDialog');
 let releaseInfo=null,releaseChecking=false,lastReleaseCheck=0;
+const inAppUpdate=typeof window.AndroidBridge?.downloadAppUpdate==='function'&&typeof window.AndroidBridge?.getAppUpdateState==='function'&&typeof window.AndroidBridge?.installAppUpdate==='function';
+let transferTimer=0;
+function readNativeUpdate(){if(!inAppUpdate)return null;try{return JSON.parse(window.AndroidBridge.getAppUpdateState())}catch{return null}}
+function renderNativeUpdate(){
+ const t=readNativeUpdate();if(!t||!['downloading','verifying','ready','permission','error','cancelled'].includes(t.status))return false;
+ const active=t.status==='downloading'||t.status==='verifying';
+ if(!active&&releaseInfo&&t.version!==releaseInfo.version)return false;
+ const progress=$('apkTransferProgress'),detail=$('apkTransferDetail'),action=$('apkUpdateAction');
+ progress.hidden=!active;detail.hidden=!active;$('apkTransferCancel').hidden=t.status!=='downloading';$('apkUpdateRetry').hidden=true;$('apkUpdateInfo').hidden=false;
+ if(active){progress.max=Math.max(1,Number(t.total)||1);progress.value=Math.min(progress.max,Number(t.received)||0);detail.textContent=Math.round(progress.value/progress.max*100)+'%';action.hidden=true;$('apkUpdateStatus').textContent=t.status==='verifying'?'Memverifikasi pembaruan…':'Mengunduh versi '+t.version+'…';$('apkUpdateInfo').textContent='File disimpan sementara di aplikasi. Kamu tetap bisa menutup dialog.'}
+ else if(t.status==='ready'||t.status==='permission'){action.hidden=false;action.textContent=t.status==='permission'?'Izinkan instalasi':'Pasang pembaruan';$('apkUpdateStatus').textContent=t.status==='permission'?'Android memerlukan izin pemasangan dari Markvacy.':'Versi '+t.version+' siap dipasang.';$('apkUpdateInfo').textContent=t.status==='permission'?'Aktifkan izin untuk Markvacy di pengaturan, kembali, lalu tekan Pasang pembaruan.':'Verifikasi selesai. Pastikan pekerjaan sudah disimpan sebelum memasang versi baru.'}
+ else{action.hidden=!releaseInfo;$('apkUpdateRetry').hidden=!!releaseInfo;action.textContent='Unduh ulang';$('apkUpdateStatus').textContent=t.message||(t.status==='cancelled'?'Unduhan dibatalkan.':'Unduhan gagal. Coba lagi.');$('apkUpdateInfo').textContent='Tidak ada pemasangan yang dilakukan.'}
+ return true
+}
+function startTransferPolling(){if(!inAppUpdate||transferTimer)return;transferTimer=setInterval(()=>{if(updateDialog.open)renderNativeUpdate()},300)}
+
 const apkPackage='web.id.askstudio.tandaprivasi';
 const installedVersion=(()=>{try{const v=window.AndroidBridge?.getAppVersion?.();return typeof v==='string'&&/^\d+\.\d+\.\d+$/.test(v)?v:null}catch{return null}})();
 function compareVersion(a,b){const aa=a.split('.').map(Number),bb=b.split('.').map(Number);for(let i=0;i<3;i++){if(aa[i]!==bb[i])return aa[i]-bb[i]}return 0}
 function validateRelease(d){
- if(!d||d.packageId!==apkPackage||typeof d.version!=='string'||!/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(d.version)||typeof d.sha256!=='string'||!/^([a-f0-9]{64})$/i.test(d.sha256)||!Number.isSafeInteger(d.sizeBytes)||d.sizeBytes<1||d.sizeBytes>100*1024*1024)return null;
+ if(!d||d.packageId!==apkPackage||typeof d.version!=='string'||!/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(d.version)||typeof d.sha256!=='string'||!/^([a-f0-9]{64})$/i.test(d.sha256)||!Number.isSafeInteger(d.sizeBytes)||d.sizeBytes<1||d.sizeBytes>100*1024*1024||!Number.isSafeInteger(d.versionCode)||d.versionCode<1)return null;
  try{const u=new URL(d.url);if(u.origin!=='https://downloads.askstudio.web.id'||u.username||u.password||u.pathname!=='/markvacy/'+d.version+'/Markvacy.apk'||u.search||u.hash)return null;return {...d,url:u.href}}catch{return null}
 }
 function renderRelease(error=false){
@@ -2186,24 +2207,40 @@ function renderRelease(error=false){
  $('menuAppUpdate').hidden=!isNativeWorkspace;
  $('menuAppUpdate').querySelector('span').textContent=newer?'Update tersedia · '+releaseInfo.version:'Periksa pembaruan';
  $('apkUpdateInfo').hidden=!(newer||legacy);$('apkUpdateAction').hidden=!(newer||legacy);$('apkUpdateRetry').hidden=!error;
+ $('apkTransferProgress').hidden=$('apkTransferDetail').hidden=$('apkTransferCancel').hidden=true;
+ $('apkUpdateAction').textContent='Unduh pembaruan';$('apkUpdateInfo').textContent=inAppUpdate?'Unduh langsung di Markvacy, lalu pasang melalui konfirmasi Android.':'Unduh dari situs resmi ASK Studio lalu buka installer Android. Instal di atas versi lama agar dokumen lokal tetap tersedia.';
  const current=installedVersion?'Versi terpasang '+installedVersion+'. ':'';
  $('apkUpdateStatus').textContent=releaseChecking?'Memeriksa versi terbaru…':error?current+'Tidak dapat memeriksa pembaruan. Coba lagi saat online.':newer?current+'Versi '+releaseInfo.version+' tersedia.':legacy?'Versi terpasang belum dapat dibaca. Unduh versi '+releaseInfo.version+' dari situs resmi.':releaseInfo?current+'Aplikasi sudah versi terbaru.':current+'Belum ada informasi versi.';
+ if(inAppUpdate&&!releaseChecking)renderNativeUpdate();
 }
 async function checkAPKUpdate(){
- if(!isNativeWorkspace||releaseChecking)return;
+ if(!isNativeWorkspace||releaseChecking)return;const transfer=readNativeUpdate();if(transfer&&['downloading','verifying'].includes(transfer.status)){renderNativeUpdate();return;}
  releaseChecking=true;lastReleaseCheck=Date.now();renderRelease();const work=beginWork('apkUpdateStatus','Memeriksa versi terbaru…');let failed=false;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
  try{const response=await fetch('/downloads/android.json',{cache:'no-store',signal:controller.signal});if(!response.ok)throw Error('release unavailable');const d=validateRelease(await response.json());if(!d)throw Error('release invalid');releaseInfo=d}catch{failed=true;releaseInfo=null}
  finally{clearTimeout(timeout);work.finish();releaseChecking=false;renderRelease(failed)}
 }
-function showAPKUpdate(){if(!isNativeWorkspace)return;updateDialog.showModal();renderRelease();checkAPKUpdate()}
+function showAPKUpdate(){if(!isNativeWorkspace)return;updateDialog.showModal();renderRelease();startTransferPolling();checkAPKUpdate()}
 $('menuAppUpdate').onclick=()=>{$('libraryMenu').close();showAPKUpdate()};
 $('apkUpdateBannerButton').onclick=showAPKUpdate;
 $('apkUpdateClose').onclick=()=>updateDialog.close();
 $('apkUpdateRetry').onclick=checkAPKUpdate;
-$('apkUpdateAction').onclick=()=>{
+$('apkTransferCancel').onclick=()=>{try{window.AndroidBridge?.cancelAppUpdate?.();$('apkTransferCancel').disabled=true}catch{}};
+updateDialog.addEventListener('close',()=>{if(transferTimer){clearInterval(transferTimer);transferTimer=0}$('apkTransferCancel').disabled=false});
+$('apkUpdateAction').onclick=async()=>{
+ if(inAppUpdate){
+  const state=readNativeUpdate();
+  if(state&&['ready','permission'].includes(state.status)&&(!releaseInfo||state.version===releaseInfo.version)){
+   if(hasImage&&editorDirty&&!await askConfirmation('Pasang pembaruan?','Perubahan editor yang belum disimpan bisa hilang saat aplikasi dimulai ulang.','Pasang',true))return;
+   try{window.AndroidBridge.installAppUpdate();renderNativeUpdate()}catch{$('apkUpdateStatus').textContent='Tidak dapat membuka pemasang Android.'}return
+  }
+ }
  if(!releaseInfo||!validateRelease(releaseInfo)||(installedVersion&&compareVersion(releaseInfo.version,installedVersion)<=0))return;
  // A real click is required. The browser downloads the signed APK; Android confirms installation.
  const url=releaseInfo.url;
+ if(inAppUpdate){
+  try{if(window.AndroidBridge.downloadAppUpdate(url,releaseInfo.sha256,releaseInfo.sizeBytes,releaseInfo.versionCode)){$('apkTransferCancel').disabled=false;renderNativeUpdate();startTransferPolling();return}}catch{}
+  $('apkUpdateStatus').textContent='Tidak dapat memulai unduhan. Coba lagi.';return;
+ }
  if(typeof window.AndroidBridge?.openAppUpdate==='function'){
   try{if(window.AndroidBridge.openAppUpdate(url)){$('apkUpdateStatus').textContent='Unduhan dibuka di browser. Setelah selesai, buka file APK untuk memasang pembaruan.';return}}catch{}
   $('apkUpdateStatus').textContent='Tidak dapat membuka unduhan. Coba lagi.';return;
@@ -2211,7 +2248,7 @@ $('apkUpdateAction').onclick=()=>{
  // Older wrappers already hand external HTTPS navigation to the default browser.
  window.location.assign(url);
 };
-if(isNativeWorkspace){$('menuAppUpdate').hidden=false;checkAPKUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastReleaseCheck>=3600000)checkAPKUpdate()})}
+if(isNativeWorkspace){$('menuAppUpdate').hidden=false;checkAPKUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(updateDialog.open)renderNativeUpdate();if(Date.now()-lastReleaseCheck>=3600000)checkAPKUpdate()}})}
 
 syncMobile();setStep(0);say('Pilih dokumen dari perangkat atau buka contoh.');render();
 showLibrary();
