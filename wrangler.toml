@@ -1,4 +1,4 @@
-# Tanda Privasi: repo ini sumber kebenaran, deploy dari isi repo ini.
+# Markvacy: repo ini sumber kebenaran, deploy dari isi repo ini.
 name = "watermark-ktp"
 main = "worker.js"
 compatibility_date = "2026-12-31"
@@ -9,4 +9,8 @@ id = "ad577eddd287449984c20c069f13103e"
 
 [[routes]]
 pattern = "watermark.askstudio.web.id"
+custom_domain = true
+
+[[routes]]
+pattern = "markvacy.askstudio.web.id"
 custom_domain = true

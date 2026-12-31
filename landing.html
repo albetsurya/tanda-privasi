@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#f2f5f5">
 <meta name="referrer" content="no-referrer">
 <title>Markvacy · Scan dan lindungi dokumen</title>
+<link rel="canonical" href="https://markvacy.askstudio.web.id/">
+<meta property="og:url" content="https://markvacy.askstudio.web.id/">
 <meta name="description" content="Tambahkan tujuan dan tanggal ke dokumen sebelum dibagikan. Markvacy memproses foto dan PDF langsung di perangkatmu.">
 <link rel="icon" type="image/svg+xml" href="/icons/privio.svg"><link rel="apple-touch-icon" href="/icons/privio-180.png"><link rel="manifest" href="/manifest.webmanifest">
 <meta property="og:title" content="Markvacy"><meta property="og:description" content="Scan, simpan, dan beri watermark langsung di perangkatmu.">
@@ -23,12 +25,13 @@
 <main><section class="hero">
 <div class="hero-copy"><p class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Diproses di perangkat</p><h1>Dokumenmu.<span>Untuk tujuanmu.</span></h1><p class="description">Pindai dokumen, simpan di folder pribadimu, dan buat salinan berwatermark sesuai tujuan penggunaan.</p>
 <div class="platforms"><a class="action primary" href="/app">Buka di browser <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a><div id="android-download"></div></div>
-<p class="install-note">Scan, folder lokal, watermark dan PDF · tanpa akun, tanpa upload.</p></div>
+<p class="install-note">Scan, folder lokal, watermark dan PDF · tanpa akun, tanpa upload.</p><p class="install-note" id="legacy-storage" hidden>Pernah menyimpan dokumen di alamat lama? <a href="https://watermark.askstudio.web.id/app" style="text-decoration:underline">Buka dokumen lama</a>.</p></div>
 <div class="visual"><div class="stack" role="img" aria-label="Ilustrasi tiga salinan dokumen dengan cap khusus keperluan ini"><div class="paper left"><i></i><i></i><i></i></div><div class="paper right"><i></i><i></i><i></i></div><div class="paper front"><span class="sample">CONTOH DOKUMEN</span><div class="doc-body"><span class="lines"><i></i><i></i><i></i></span><span class="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="9" r="3"/><path d="M5 19a7 7 0 0 1 14 0"/></svg></span></div><span class="watermark">KHUSUS<br>KEPERLUAN INI</span></div></div><p>Ilustrasi, bukan identitas asli.</p></div>
 </section><section class="detail" aria-label="Cara kerja">
 <article><h2>01. Pindai dokumen</h2><p>Koreksi sudut foto dan pilih mode warna, jelas, atau hitam-putih.</p></article><article><h2>02. Simpan aslinya</h2><p>Kelompokkan dalam folder lokal, tanpa akun dan tanpa sinkronisasi cloud.</p></article><article><h2>03. Buat salinan berbeda</h2><p>Gunakan asli yang sama untuk berbagai tujuan, lalu unduh PDF, PNG, JPG, atau ZIP.</p></article>
 </section></main><footer><span>© Markvacy · ASK Studio</span><span>Watermark bukan jaminan bebas penyalahgunaan.</span></footer>
 <script>
+if(location.hostname==='markvacy.askstudio.web.id')document.getElementById('legacy-storage').hidden=false;
 if(typeof window.AndroidBridge!=='undefined')location.replace('/app');
 (async()=>{try{const r=await fetch('/downloads/android.json',{cache:'no-store'});if(!r.ok)return;const d=await r.json();if(d.version!=='1.0.4-beta.1'||typeof d.url!=='string'||!d.url.startsWith('https://')||typeof d.sha256!=='string'||!(/^[a-f0-9]{64}$/).test(d.sha256)||!Number.isFinite(d.sizeBytes)||d.sizeBytes<=0)return;
 const url=new URL(d.url);if(url.origin!=='https://downloads.askstudio.web.id'||url.pathname!=='/tanda-privasi/'+d.version+'/tanda-privasi.apk'||url.search||url.hash)return;

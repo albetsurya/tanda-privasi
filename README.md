@@ -1,6 +1,8 @@
 # Markvacy
 
-Watermark untuk dokumen privasi: KTP, KK, paspor, ijazah, dan dokumen pribadi lain. Landing page di [watermark.askstudio.web.id](https://watermark.askstudio.web.id), editor lokal di [watermark.askstudio.web.id/app](https://watermark.askstudio.web.id/app), file tetap di perangkat dan tidak diunggah ke server.
+Watermark untuk dokumen privasi: KTP, KK, paspor, ijazah, dan dokumen pribadi lain. Landing page di [markvacy.askstudio.web.id](https://markvacy.askstudio.web.id), editor lokal di [markvacy.askstudio.web.id/app](https://markvacy.askstudio.web.id/app), file tetap di perangkat dan tidak diunggah ke server.
+
+**Alamat lama tetap aktif:** [watermark.askstudio.web.id/app](https://watermark.askstudio.web.id/app). Data IndexedDB terisolasi per origin, jadi dokumen lama tidak otomatis berpindah. APK lama masih membuka alamat lama; jangan alihkan origin tersebut atau ubah package ID.
 
 **Repo ini adalah sumber kebenaran.** Perbaikan dilakukan di repo ini, lalu isi repo inilah yang dideploy ke Cloudflare. Jangan mengedit salinan lokal di luar repo lalu mendeploynya.
 
@@ -32,7 +34,7 @@ Antarmuka Apple-inspired: layar awal dengan ilustrasi dokumen bertumpuk, kanvas 
 1. Perbaiki kode di repo ini dan push ke `main`.
 2. Deploy aset dari isi repo: `CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node scripts/deploy.mjs`
 3. Bila `worker.js` berubah: `npx wrangler deploy` memakai `wrangler.toml` di repo ini.
-4. Verifikasi https://watermark.askstudio.web.id
+4. Verifikasi https://markvacy.askstudio.web.id dan https://watermark.askstudio.web.id/app
 
 Ikon PNG stamp-mark dan vendor PDF.js sudah tersimpan di KV dan tidak ditimpa script deploy. Token Cloudflare, keystore APK, kata sandi, dan file APK tidak disimpan di repo ini.
 
