@@ -5,3 +5,5 @@ keystore-password.txt
 build/
 res/mipmap-*/ic_launcher*.png
 res/drawable-*/ic_launcher_foreground.png
+*.p12
+*.jks

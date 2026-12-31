@@ -1,10 +1,9 @@
 {
-  "version": "1.0.4-beta.1",
-  "url": "https://downloads.askstudio.web.id/tanda-privasi/1.0.4-beta.1/tanda-privasi.apk",
-  "sizeBytes": 75350,
-  "sizeMb": 0.07186,
-  "sha256": "2d42554890e87be04d04fcc91289b1f715eefdf1929b5278591c413ee2a58762",
+  "version": "1.0.5",
+  "url": "https://downloads.askstudio.web.id/markvacy/1.0.5/Markvacy.apk",
+  "sizeBytes": 136790,
+  "sizeMb": 0.13045,
+  "sha256": "0b453064482529913f84859d8301a59bbd1743756088f8f1686adf5095673883",
   "packageId": "web.id.askstudio.tandaprivasi",
-  "minAndroid": "7.0",
-  "beta": true
+  "minAndroid": "7.0"
 }

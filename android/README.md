@@ -2,19 +2,19 @@
 
 Android wrapper for [watermark.askstudio.web.id](https://watermark.askstudio.web.id), a local privacy-document watermark editor for ID cards, family cards, passports, diplomas, and other personal documents by ASK Studio. Sideload APK without Google Play.
 
-- App name (source): Markvacy Beta (APK 1.0.4-beta.1 masih Tanda Privasi Beta)
-- Package: `web.id.askstudio.tandaprivasi` (separate Beta; does not replace the previous package)
-- Version: 1.0.4-beta.1 (versionCode 4)
+- App name: Markvacy
+- Package: `web.id.askstudio.tandaprivasi` (unchanged from the previous 1.0.4-beta.1 release; preserves app data)
+- Version: 1.0.5 (versionCode 5)
 - Minimum Android: 7.0 (API 24)
 
 The app opens the editor full screen in a native WebView. It supports the Android file picker for JPG, PNG, WebP, and PDF, saves watermark results to the Downloads folder (including blob downloads from the editor, handled by a chunked bridge), and the Android back button navigates inside the app. Files are processed locally by the site inside the WebView, the same as in a browser. The app needs internet to load the site, and site updates on Cloudflare apply automatically without reinstalling.
 
 ## Install (sideload)
 
-1. Send `Tanda-Privasi.apk` to an Android phone.
+1. Send `Markvacy.apk` to an Android phone.
 2. Open the APK file on the phone.
 3. If Android asks, allow installing apps from that source.
-4. Tap Install, then open Tanda Privasi.
+4. Tap Install, then open Markvacy.
 
 ## Build
 
@@ -28,7 +28,7 @@ Requirements: JDK 17 or later, Android SDK platform 34, and Build Tools 36.0.0. 
 
 ## Signing key
 
-The release keystore is stored locally only and is never committed to this repository. Updates must be signed with the same key so a new APK can install over the old one. The former watermark package has a different signing key; this Beta uses a new package to coexist safely. Physical Android device testing remains pending. Do not uninstall the previous app merely to try this Beta.
+The release keystore is stored locally only and is never committed to this repository. Updates must be signed with the same key so a new APK can install over the old one. The former watermark package has a different signing key; Markvacy retains its own signed package to coexist safely. Physical Android device testing remains pending. Install directly over the previous 1.0.4-beta.1 release; do not uninstall first. Existing WebView origin is retained intentionally to keep local documents accessible.
 
 ## Repository contents
 
@@ -40,3 +40,6 @@ The release keystore is stored locally only and is never committed to this repos
 - `stamp-mark-source.svg`: logo source from the website.
 
 Not committed: `release.keystore`, `keystore-password.txt`, built `*.apk` files, and build artifacts. See `.gitignore`.
+
+
+Distribution: the signed APK is hosted directly at https://downloads.askstudio.web.id/markvacy/1.0.5/Markvacy.apk. GitHub stores code and release metadata only.
