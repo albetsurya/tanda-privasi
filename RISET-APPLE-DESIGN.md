@@ -85,3 +85,12 @@ Penerapan ke Tanda Privasi mobile/Android WebView:
 - Tombol utama, state aktif, radio/switch, slider, fokus, indikator scanner, count badge dan CTA landing memakai token warna yang konsisten. Kontras CTA diverifikasi minimal 4.5:1 dalam dua tema.
 - Detent reguler hingga 350 px, expanded hingga 430 px; pada ponsel kecil ukuran disesuaikan viewport. Ketuk chevron/grabber atau tarik naik/turun; tab mempertahankan detent, ketuk tab aktif menutup. Spring tetap bisa diinterupsi. Drag snap menghormati batas preview dan dock, reduced motion, serta layar pendek.
 - Gate scoped Anti-Slop: warna hanya untuk hierarki dan fokus, tidak menambah dekorasi; fungsi input dan ekspor tetap, state aktif terbaca, tidak overflow, pemeriksaan browser pada 320/390/430/768/1440 px dan dark mode, termasuk detent dengan pointer dan keyboard.
+
+## Fokus input tanpa border ganda (31 Des 2026)
+- Input komposit (Folder Baru dan Cari) menampilkan satu outline emerald pada wadah, bukan pada elemen teks internal. Tombol clear tetap punya fokus keyboard sendiri.
+- Field mandiri memakai satu outline emerald yang terlihat tanpa bayangan atau garis kedua. Forced colors tetap memakai Highlight. Tes memastikan child border/outline/shadow nol dan wrapper outline aktif pada empat viewport, termasuk dark mode dan simulasi keyboard.
+
+## Popover tema dan navigasi folder (31 Des 2026)
+- Pemilih Terang/Gelap/Sistem muncul dekat tombol menu atas, memakai popover material 280 px dengan label dan segmented control. Tidak ada backdrop gelap; tutup dari Selesai, sentuhan luar, Escape atau Back. Preferensi tema tetap tersimpan lokal.
+- Buka folder dan selesai membuat folder memakai perpindahan konten ke kiri dari kanan; kembali memakai arah sebaliknya. Topbar actions dan dock tetap stabil; konten asli tidak diduplikasi. Geser dari 44 px tepi kiri untuk kembali; gerakan mengikuti pointer, bisa dibatalkan dengan menggeser balik/drag pendek, dan scroll vertikal tetap dapat dilakukan.
+- Gate scoped: fokus input tunggal; popup tema ter-anchored pada empat viewport, pilihan diterapkan langsung, dismissal keyboard/outside berfungsi. Transisi folder tidak menyentuh data; reduced motion mengikuti preferensi. Pengujian browser menggunakan pointer sintetis, gestur OS fisik Android/iOS belum diuji.

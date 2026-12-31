@@ -555,7 +555,6 @@ body[data-workspace=editor] .actions{display:none}
 #libraryDialog .search-field>svg{width:20px;height:20px;flex:none;color:var(--muted)}
 #libraryDialog #librarySearchInput{min-width:0;flex:1;border:0;border-radius:0;background:transparent;padding:11px 8px;font-size:16px;min-height:44px;outline:none}
 #libraryDialog #librarySearchInput:focus-visible{outline:none}
-#libraryDialog .search-field:focus-within{border-color:color-mix(in srgb,var(--accent) 70%,var(--rule));box-shadow:none}
 #librarySearchInput::-webkit-search-cancel-button{-webkit-appearance:none}
 #clearSearchQuery{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:var(--muted)}
 #clearSearchQuery[hidden]{display:none!important}
@@ -573,7 +572,6 @@ body[data-workspace=editor] .actions{display:none}
 #newFolderTitle{font-size:19px;line-height:1.25;letter-spacing:-.025em;text-align:center;margin:0 0 18px;font-weight:680}
 .folder-field-label{display:block;font-size:13px;font-weight:550;color:var(--muted);margin:0 0 6px;cursor:text}
 .folder-name-field{display:flex;align-items:center;min-height:46px;border:1px solid var(--rule);border-radius:12px;background:var(--surface2);padding-left:11px;overflow:hidden}
-.folder-name-field:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 13%,transparent)}
 #folderName{flex:1;min-width:0;width:100%;padding:11px 0;border:0;background:transparent;outline:none;font-size:16px;line-height:1.35;min-height:44px}
 #folderName:focus-visible{outline:none}
 #clearFolderName{width:44px;min-width:44px;min-height:44px;padding:0;background:transparent;border-radius:0;display:grid;place-items:center;color:var(--muted)}
@@ -733,7 +731,11 @@ h2{font-weight:600;letter-spacing:-.02em}
 .segmented button[aria-pressed=true],.step-tabs button[aria-selected=true],.theme-seg button[aria-pressed=true]{color:var(--accent)}
 #scanDialog .scan-filters button[aria-pressed=true]{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-input[type=text]:focus, input[type=date]:focus, #saveName:focus, #saveNewFolder:focus, select:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 16%,transparent)}
+/* One focus indicator per field. Composite fields own their ring at the wrapper. */
+input[type=text]:focus:not(#folderName):not(#librarySearchInput),input[type=date]:focus,#saveName:focus,#saveNewFolder:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent;box-shadow:none}
+#folderName:focus,#libraryDialog #librarySearchInput:focus{outline:none;box-shadow:none;border:0;background:transparent}
+.folder-name-field:focus-within,#libraryDialog .search-field:focus-within{border-color:var(--accent);outline:1px solid var(--accent);outline-offset:0;box-shadow:none}
+@media(forced-colors:active){.folder-name-field:focus-within,#libraryDialog .search-field:focus-within{outline:2px solid Highlight}}
 .crop-point::after{background:var(--action-fill)}
 @media(max-width:760px){
  .settings .sheet-handle::after{content:"Pengaturan";color:var(--muted)}
@@ -748,10 +750,27 @@ input[type=text]:focus, input[type=date]:focus, #saveName:focus, #saveNewFolder:
  .settings[data-detent=expanded] .date-capital .check{min-height:66px}
 }
 
+
+/* Theme choices are contextual to the top toolbar, not a distant bottom modal. */
+#themeDialog{position:fixed;inset:auto;margin:0;width:280px;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto;border:1px solid color-mix(in srgb,var(--surface) 75%,var(--rule));border-radius:22px;padding:12px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(24px) saturate(1.45);-webkit-backdrop-filter:blur(24px) saturate(1.45);box-shadow:0 8px 28px #0f20262b,0 1px 3px #0002;transform-origin:var(--menu-origin,top right);visibility:hidden;animation:none}
+#themeDialog[open][data-positioned]{visibility:visible;animation:menuAppear .20s var(--ui-motion) both}
+#themeDialog::backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+#themeDialog .dialog-head{display:flex;align-items:center;padding:0 4px 6px;min-height:44px}
+#themeDialog #themeTitle{font-size:16px;font-weight:600}
+#themeDialog #closeTheme{background:transparent;color:var(--accent);font-size:14px;font-weight:600;padding:0 4px;min-width:56px;min-height:44px}
+#themeDialog .theme-seg{border-radius:16px;padding:3px;gap:2px}
+#themeDialog .theme-seg::before{border-radius:13px!important}
+#themeDialog .theme-seg button{display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;width:100%;height:62px;min-height:62px;font-size:12px;line-height:1.15}
+#themeDialog .theme-seg button svg{width:22px;height:22px}
+#themeDialog .note{font-size:12px;margin:8px 4px 0}
+@media(prefers-reduced-motion:reduce){#themeDialog[open][data-positioned]{animation:none!important}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){#themeDialog{background:var(--surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid var(--line)}}
+
+@media(max-width:760px){#libraryDialog[data-level=folder],#libraryDialog[data-level=folder] .saved-list{touch-action:pan-y}}
 </style>
 </head>
 <body data-workspace="empty">
-<header><div class="top"><span class="brand"><span class="brand-icon"><img src="/icons/privio.svg" width="32" height="32" alt="" aria-hidden="true"></span><span class="brand-name">Markvacy</span></span><span class="local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Diproses di perangkat</span><div id="themeHome"><div class="theme-seg" id="themeSeg" role="group" aria-label="Tema tampilan"><button type="button" data-theme-choice="light" aria-pressed="false" aria-label="Tema terang" title="Terang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button type="button" data-theme-choice="dark" aria-pressed="false" aria-label="Tema gelap" title="Gelap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg></button><button type="button" data-theme-choice="system" aria-pressed="true" aria-label="Ikuti tema sistem" title="Ikuti sistem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 1 0-18Z" fill="currentColor" stroke="none"/></svg></button></div></div><button id="myDocs" type="button" aria-label="Dokumen Saya" title="Dokumen Saya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/></svg></button><button id="themeMenu" type="button" class="round-tool" aria-label="Tema tampilan" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor" stroke="none"/></svg></button><button id="mobilePrivacy" type="button" class="mobile-privacy" aria-label="Privasi dan syarat file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span class="privacy-label">Privasi</span></button></div><div id="editorTop"><button type="button" class="nav-round" id="editorBack" aria-label="Kembali ke folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div id="editorPath" aria-label="Lokasi dokumen"><strong id="editorFile" aria-current="page">Dokumen baru</strong><span id="editorLocation"></span><button id="editorRoot" type="button" hidden>Dokumen</button><button id="editorFolder" hidden type="button">Belum disimpan</button></div><button class="nav-round" type="button" id="editorMore" aria-label="Menu editor" aria-haspopup="dialog" aria-controls="editorMenu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><button id="saveEditor" type="button">Simpan</button></div></header>
+<header><div class="top"><span class="brand"><span class="brand-icon"><img src="/icons/privio.svg" width="32" height="32" alt="" aria-hidden="true"></span><span class="brand-name">Markvacy</span></span><span class="local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Diproses di perangkat</span><div id="themeHome"><div class="theme-seg" id="themeSeg" role="group" aria-label="Tema tampilan"><button type="button" data-theme-choice="light" aria-pressed="false" aria-label="Tema terang" title="Terang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="theme-choice-label">Terang</span></button><button type="button" data-theme-choice="dark" aria-pressed="false" aria-label="Tema gelap" title="Gelap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg><span class="theme-choice-label">Gelap</span></button><button type="button" data-theme-choice="system" aria-pressed="true" aria-label="Ikuti tema sistem" title="Ikuti sistem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 1 0-18Z" fill="currentColor" stroke="none"/></svg><span class="theme-choice-label">Sistem</span></button></div></div><button id="myDocs" type="button" aria-label="Dokumen Saya" title="Dokumen Saya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/></svg></button><button id="themeMenu" type="button" class="round-tool" aria-label="Tema tampilan" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor" stroke="none"/></svg></button><button id="mobilePrivacy" type="button" class="mobile-privacy" aria-label="Privasi dan syarat file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span class="privacy-label">Privasi</span></button></div><div id="editorTop"><button type="button" class="nav-round" id="editorBack" aria-label="Kembali ke folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div id="editorPath" aria-label="Lokasi dokumen"><strong id="editorFile" aria-current="page">Dokumen baru</strong><span id="editorLocation"></span><button id="editorRoot" type="button" hidden>Dokumen</button><button id="editorFolder" hidden type="button">Belum disimpan</button></div><button class="nav-round" type="button" id="editorMore" aria-label="Menu editor" aria-haspopup="dialog" aria-controls="editorMenu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><button id="saveEditor" type="button">Simpan</button></div></header>
 <main>
 <div class="intro"><h1>Jaga dokumen privasimu.<br>Tambahkan watermark.</h1><p>Tambahkan tujuan dan tanggal pada salinan dokumen privasi sebelum dibagikan.</p></div>
 <div class="layout">
@@ -1160,9 +1179,9 @@ window.__tandaCloseTop=()=>{const modal=document.querySelector('dialog[open]');i
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))window.__tandaCloseTop()});
 mobile.addEventListener('change',syncMobile);
 window.addEventListener('resize',()=>{if(mobile.matches&&sheetOpen&&!drag)settleSheet(true,{instant:true,velocity:0})});
-$('themeMenu').addEventListener('click',()=>{$('themeDialog').showModal()});
+$('themeMenu').addEventListener('click',()=>showThemePopover($('themeMenu')));
 $('closeTheme').addEventListener('click',()=>$('themeDialog').close());
-$('themeDialog').addEventListener('close',()=>{if(lib.open)$('libraryMore').focus();else $('editorMore').focus()});
+
 const themeSeg=$('themeSeg'),themeButtons=[...themeSeg.querySelectorAll('[data-theme-choice]')],systemDark=matchMedia('(prefers-color-scheme: dark)');
 function effectiveDark(choice){return choice==='dark'||(choice==='system'&&systemDark.matches)}
 function applyTheme(choice,{save=false,animate=false}={}){
@@ -1268,7 +1287,48 @@ const docIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 let collectionCache=null;const folderNames=new Map();let libraryQuery='',listVersion=0,importFolder=null,editorDirty=false,watermarkEdited=false,editorOrigin=null;
 function markDirty(){if(hasImage){editorDirty=true;watermarkEdited=true}}
 function clearSearch(){libraryQuery='';lib.dataset.searching='false';$('clearSearchQuery').hidden=true;$('librarySearchInput').value='';$('librarySearchInput').placeholder='Cari folder atau dokumen';$('librarySearchWrap').hidden=true;$('librarySearch').setAttribute('aria-expanded','false')}
-function setLibLevel(folder){libFolder=folder;clearSearch();libSay('');lib.dataset.level=folder?'folder':'root';$('libraryEmpty').hidden=true;$('savedList').replaceChildren();$('libraryPath').hidden=!folder;$('libraryTitle').textContent=folder?(folderNames.get(folder)||(activePath.folder===folder?activePath.folderName:editorOrigin?.id===folder?editorOrigin.name:'Folder')):'Dokumen Saya';$('libraryFolderName').textContent=$('libraryTitle').textContent;listLibrary()}
+// Spatial folder navigation keeps the dock and background stable; animated content is never cloned.
+let folderMotion=[],folderSwipe=null;
+function folderMotionNodes(){return ['libraryTitle','libraryPath','savedList','libraryEmpty','libraryStatus'].map($).filter(e=>!e.hidden&&e.getClientRects().length)}
+function stopFolderMotion(){for(const a of folderMotion)a.cancel();folderMotion=[]}
+function resetFolderSwipe(){for(const e of folderMotionNodes()){e.style.removeProperty('transform');e.style.removeProperty('opacity')}folderSwipe=null}
+function animateFolder(direction,fromDistance=null){
+ if(reduce.matches||!lib.open)return;
+ stopFolderMotion();
+ const distance=fromDistance??(direction==='forward'?34:-28);
+ for(const e of folderMotionNodes())if(e.animate){const a=e.animate([{transform:'translateX('+distance+'px)',opacity:fromDistance===null?.7:Math.max(.65,1-Math.abs(distance)/innerWidth*.35)},{transform:'translateX(0)',opacity:1}],{duration:fromDistance===null?285:230,easing:'cubic-bezier(.2,.82,.25,1)'});folderMotion.push(a)}
+}
+function setLibLevel(folder){
+ const previous=libFolder,nav=lib.open&&previous!==folder,oldScroll=$('savedList').scrollTop;
+ stopFolderMotion();resetFolderSwipe();
+ libFolder=folder;clearSearch();libSay('');lib.dataset.level=folder?'folder':'root';$('libraryEmpty').hidden=true;$('savedList').replaceChildren();$('libraryPath').hidden=!folder;
+ $('libraryTitle').textContent=folder?(folderNames.get(folder)||(activePath.folder===folder?activePath.folderName:editorOrigin?.id===folder?editorOrigin.name:'Folder')):'Dokumen Saya';
+ $('libraryFolderName').textContent=$('libraryTitle').textContent;listLibrary();
+ $('savedList').scrollTop=nav?0:oldScroll;
+ if(nav){animateFolder(folder?'forward':'back');$('libraryTitle').focus({preventScroll:true})}
+}
+function canSwipeFolder(){return mobile.matches&&lib.open&&!!libFolder&&!libBusy&&$('librarySearchWrap').hidden&&!topOverlay()}
+lib.addEventListener('pointerdown',e=>{
+ if(!canSwipeFolder()||!e.isPrimary||e.button!==0||e.clientX>44||e.target.closest('button,input,select,a'))return;
+ stopFolderMotion();resetFolderSwipe();folderSwipe={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),lastX:e.clientX,lastT:performance.now(),distance:0,active:false};
+});
+lib.addEventListener('pointermove',e=>{
+ const g=folderSwipe;if(!g||g.id!==e.pointerId)return;
+ const dx=e.clientX-g.x,dy=e.clientY-g.y;
+ if(!g.active){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){resetFolderSwipe();return}if(dx<10||dx<Math.abs(dy)*1.3)return;g.active=true;try{lib.setPointerCapture(e.pointerId)}catch{}}
+ e.preventDefault();const now=performance.now();g.velocity=(e.clientX-g.lastX)/Math.max(16,now-g.lastT);g.lastX=e.clientX;g.lastT=now;g.distance=Math.min(innerWidth*.72,Math.max(0,dx));
+ if(!reduce.matches)for(const n of folderMotionNodes()){n.style.transform='translateX('+g.distance+'px)';n.style.opacity=String(Math.max(.65,1-g.distance/innerWidth*.35))}
+});
+function endFolderSwipe(e,cancelled=false){
+ const g=folderSwipe;if(!g||g.id!==e.pointerId)return;
+ const distance=g.distance,active=g.active,velocity=performance.now()-g.lastT<120?(g.velocity||0):0;
+ resetFolderSwipe();if(!active)return;
+ if(!cancelled&&canSwipeFolder()&&(distance>Math.min(100,innerWidth*.26)||(distance>32&&velocity>.45))){setLibLevel(null)}
+ else if(!reduce.matches)animateFolder('back',distance);
+}
+lib.addEventListener('pointerup',e=>endFolderSwipe(e));
+lib.addEventListener('pointercancel',e=>endFolderSwipe(e,true));
+lib.addEventListener('close',()=>{stopFolderMotion();resetFolderSwipe()});
 function renderCollection(records){
   const folders=records.filter(r=>r.kind==='folder').sort((a,b)=>a.name.localeCompare(b.name,'id')),docs=records.filter(r=>r.kind==='doc');
   folders.forEach(f=>folderNames.set(f.id,f.name));let folder=folders.find(f=>f.id===libFolder);if(libFolder&&!folder)libFolder=null;
@@ -1363,7 +1423,7 @@ $('menuDeleteFolder').onclick=()=>{$('libraryMenu').close();deleteCurrentFolder(
 $('newFolderForm').addEventListener('submit',async e=>{e.preventDefault();if(libBusy||folderCreating||!newFolderDialog.open)return;const name=folderNameInput.value.trim();if(!name){syncFolderPrompt();return}folderCreating=true;folderError();syncFolderPrompt();try{const id=crypto.randomUUID(),record={id,kind:'folder',name,created:Date.now()};await dbOp('readwrite','add',record);folderNames.set(id,name);if(collectionCache)collectionCache.push(record);folderCreated=true;newFolderDialog.close();setLibLevel(id);libSay('Folder dibuat.')}catch{folderError('Folder tidak dapat dibuat. Coba lagi.')}finally{folderCreating=false;syncFolderPrompt();if(newFolderDialog.open)folderNameInput.focus({preventScroll:true})}});
 $('libraryMore').onclick=()=>$('libraryMenu').showModal();
 $('closeLibraryMenu').onclick=()=>$('libraryMenu').close();
-$('menuTheme').onclick=()=>{$('libraryMenu').close();$('themeDialog').showModal()};
+$('menuTheme').onclick=()=>{$('libraryMenu').close();showThemePopover($('libraryMore'))};
 $('menuPrivacy').onclick=()=>{$('libraryMenu').close();$('privacyModal').showModal()};
 $('menuSample').onclick=()=>{$('libraryMenu').close();importFolder=libFolder?{id:libFolder,name:$('libraryFolderName').textContent}:null;sample()};
 $('editorMore').onclick=()=>$('editorMenu').showModal();
@@ -1515,7 +1575,16 @@ for(const [menu,trigger] of popovers){
  menu.addEventListener('click',e=>{if(e.target!==menu)return;const r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close()});
  menu.addEventListener('close',()=>{if(menu.open)return;menu.removeAttribute('data-positioned');trigger.setAttribute('aria-expanded','false');if(trigger.offsetParent!==null&&(!topOverlay()||topOverlay()===menu))trigger.focus({preventScroll:true})});
 }
-function repositionMenus(){for(const [menu,trigger] of popovers)if(menu.open)positionPopover(menu,trigger)}
+const themePopover=$('themeDialog');let themeAnchor=null;
+function showThemePopover(anchor){
+ if(themePopover.open)return;
+ themeAnchor=anchor;themePopover.removeAttribute('data-positioned');themePopover.showModal();
+ positionPopover(themePopover,anchor);themePopover.setAttribute('data-positioned','');
+ themePopover.querySelector('[data-theme-choice][aria-pressed=true]')?.focus({preventScroll:true});
+}
+themePopover.addEventListener('click',e=>{if(e.target!==themePopover)return;const r=themePopover.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)themePopover.close()});
+themePopover.addEventListener('close',()=>{themePopover.removeAttribute('data-positioned');if(themeAnchor?.isConnected&&themeAnchor.getClientRects().length&&!topOverlay())themeAnchor.focus({preventScroll:true});themeAnchor=null});
+function repositionMenus(){for(const [menu,trigger] of popovers)if(menu.open)positionPopover(menu,trigger);if(themePopover.open&&themeAnchor)positionPopover(themePopover,themeAnchor)}
 window.addEventListener('resize',repositionMenus);window.visualViewport?.addEventListener('resize',repositionMenus);window.visualViewport?.addEventListener('scroll',repositionMenus);
 function openInlineSearch(){
  if(!$('librarySearchWrap').hidden)return;
