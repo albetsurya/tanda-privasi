@@ -9,6 +9,7 @@ import android.app.PendingIntent;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
@@ -45,6 +46,13 @@ public class MainActivity extends Activity {
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
 
     public class Bridge {
+
+        // Read-only device theme, independent of the Activity's fixed visual theme.
+        @JavascriptInterface
+        public String getSystemTheme() {
+            int night = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            return night == Configuration.UI_MODE_NIGHT_YES ? "dark" : "light";
+        }
 
         // Version-only bridge: no document or device identifiers leave the app.
         @JavascriptInterface
@@ -307,6 +315,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 view.evaluateJavascript(HOOK, null);
+                refreshSystemTheme();
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -357,6 +366,23 @@ public class MainActivity extends Activity {
             web.restoreState(savedInstanceState);
             web.evaluateJavascript(HOOK, null);
         }
+    }
+
+    private void refreshSystemTheme() {
+        if (web != null) web.evaluateJavascript(
+            "if(typeof window.__markvacyRefreshSystemTheme==='function')window.__markvacyRefreshSystemTheme()", null);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        refreshSystemTheme();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshSystemTheme();
     }
 
     @Override

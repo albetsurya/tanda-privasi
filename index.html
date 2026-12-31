@@ -4,8 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" id="themeColor" content="#f5f5f7">
-<script>try{var t=localStorage.getItem('tanda-privasi-theme');if(t==='light'||t==='dark'||t==='system')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>
+(function(){
+ var root=document.documentElement,choice='system';
+ try{var t=localStorage.getItem('tanda-privasi-theme');if(t==='light'||t==='dark'||t==='system')choice=t}catch(e){}
+ var nativeTheme='';try{nativeTheme=window.AndroidBridge?.getSystemTheme?.()}catch(e){}
+ var system=nativeTheme==='dark'||nativeTheme==='light'?nativeTheme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+ root.dataset.theme=choice;root.dataset.effectiveTheme=choice==='system'?system:choice;
+ document.getElementById('themeColor').content=root.dataset.effectiveTheme==='dark'?'#101313':'#f5f5f7';
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Markvacy">
 <link rel="icon" type="image/svg+xml" href="/icons/privio.svg">
@@ -16,8 +26,7 @@
 <meta name="description" content="Watermark untuk dokumen privasi: KTP, KK, paspor, ijazah, dan dokumen pribadi lain. Editor lokal, file tetap di perangkatmu.">
 <style>
 :root{color-scheme:light;--bg:#f5f5f7;--surface:#fff;--surface2:#f5f5f7;--ink:#1d1d1f;--muted:#6e6e73;--line:#d2d2d7;--rule:rgba(60,60,67,.12);--accent:#176f58;--accent-hover:#105c48;--green:#208a68;--red:#ff3b30;--control:rgba(118,118,128,.12);--seg:rgba(118,118,128,.12);--shadow:0 12px 40px rgba(0,0,0,.08),0 2px 10px rgba(0,0,0,.05);--ease:cubic-bezier(.32,.72,0,1);--spring:cubic-bezier(.34,1.3,.64,1);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,sans-serif;font-size:16px}
-:root[data-theme=dark]{color-scheme:dark;--bg:#000;--surface:#1c1c1e;--surface2:#2c2c2e;--ink:#f5f5f7;--muted:#a1a1a6;--line:#48484a;--rule:rgba(84,84,88,.45);--accent:#68d8b6;--accent-hover:#8de5c9;--control:rgba(118,118,128,.24);--seg:rgba(118,118,128,.24);--shadow:0 12px 40px rgba(0,0,0,.5)}
-@media(prefers-color-scheme:dark){:root[data-theme=system]{color-scheme:dark;--bg:#000;--surface:#1c1c1e;--surface2:#2c2c2e;--ink:#f5f5f7;--muted:#a1a1a6;--line:#48484a;--rule:rgba(84,84,88,.45);--accent:#68d8b6;--accent-hover:#8de5c9;--control:rgba(118,118,128,.24);--seg:rgba(118,118,128,.24);--shadow:0 12px 40px rgba(0,0,0,.5)}}
+:root[data-effective-theme=dark]{color-scheme:dark;--bg:#000;--surface:#1c1c1e;--surface2:#2c2c2e;--ink:#f5f5f7;--muted:#a1a1a6;--line:#48484a;--rule:rgba(84,84,88,.45);--accent:#68d8b6;--accent-hover:#8de5c9;--control:rgba(118,118,128,.24);--seg:rgba(118,118,128,.24);--shadow:0 12px 40px rgba(0,0,0,.5)}
 *{box-sizing:border-box}html{scroll-padding-bottom:110px}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.47;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:var(--ink)}button,select,input[type=range],input[type=color],label[for],input[type=checkbox]{cursor:pointer}
 button:disabled,input:disabled,select:disabled{cursor:not-allowed;opacity:.4}
@@ -184,8 +193,7 @@ dialog[open]{animation:sheetIn .45s var(--spring) both}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 /* Markvacy workspace: neutral canvas, floating tool dock and document-first hierarchy. */
 :root{--bg:#f2f5f5;--surface:#fff;--surface2:#f1f3f4;--accent:#176f58;--line:#d8dddd;--glass:color-mix(in srgb,var(--surface) 83%,transparent);--float-shadow:0 12px 32px rgba(25,40,43,.10),0 2px 9px rgba(25,40,43,.06)}
-:root[data-theme=dark]{--bg:#101313;--surface:#202424;--surface2:#2a2f2f;--accent:#68d8b6;--line:#414747}
-@media(prefers-color-scheme:dark){:root[data-theme=system]{--bg:#101313;--surface:#202424;--surface2:#2a2f2f;--accent:#68d8b6;--line:#414747}}
+:root[data-effective-theme=dark]{--bg:#101313;--surface:#202424;--surface2:#2a2f2f;--accent:#68d8b6;--line:#414747}
 button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}button:active:not(:disabled){transition:transform .09s ease-out;transform:scale(.96)}
 .round-tool,.dock-tabs{display:none}.empty-state{display:none}
 body[data-workspace=empty] .intro,body[data-workspace=empty] .settings,body[data-workspace=empty] .download-bar,body[data-workspace=empty] .privacy,body[data-workspace=empty] footer,body[data-workspace=empty] .preview>:not(.empty-state):not(.status){display:none!important}
@@ -370,8 +378,7 @@ input[type=color]{border-radius:13px;overflow:hidden}input[type=color]::-webkit-
  .scan-tools button{min-height:44px}
 }
 #libraryDialog{background:#f2f5f6}
-:root[data-theme=dark] #libraryDialog{background:#121516}
-@media(prefers-color-scheme:dark){:root[data-theme=system] #libraryDialog{background:#121516}}
+:root[data-effective-theme=dark] #libraryDialog{background:#121516}
 #libraryDialog .folder-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 20px;background:transparent;border-radius:0;padding:6px;overflow:visible}
 .folder-card{min-width:0;background:transparent!important;border-radius:20px;padding:0 0 10px;display:flex;flex-direction:column;align-items:center;gap:8px;overflow:hidden}
 .folder-card strong{font-weight:680;font-size:18px;letter-spacing:-.035em;overflow-wrap:anywhere;line-height:1.3}
@@ -470,8 +477,7 @@ body[data-workspace=editor] .stage #expand{display:grid;place-items:center;width
 body[data-workspace=editor] .actions{display:none}
 #editorRoot,#editorFolder{display:none!important}
 #libraryDialog{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:calc(12px + env(safe-area-inset-top,0px)) 18px calc(86px + env(safe-area-inset-bottom,0px));border-radius:0;background:#f2f5f6;overflow:hidden;box-shadow:none}
-:root[data-theme=dark] #libraryDialog{background:#121516}
-@media(prefers-color-scheme:dark){:root[data-theme=system] #libraryDialog{background:#121516}}
+:root[data-effective-theme=dark] #libraryDialog{background:#121516}
 #libraryDialog[open]{display:flex;flex-direction:column;gap:12px;animation:none}
 #libraryDialog>*{width:min(100%,900px);margin-inline:auto}
 #libraryDialog .library-header{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;align-items:center;gap:8px;height:54px;min-height:54px;padding:0;flex:none}
@@ -888,8 +894,7 @@ body[data-workspace=editor] .stage #cropOpen{position:absolute;top:8px;left:8px;
 .confirm-actions button+button{border-left:1px solid var(--rule);font-weight:650}
 .confirm-actions button:active:not(:disabled){transform:none;background:var(--control)}
 #appConfirm[data-danger=true] #confirmAction{color:#b42318}
-:root[data-theme=dark] #appConfirm[data-danger=true] #confirmAction{color:#ff6961}
-@media(prefers-color-scheme:dark){:root[data-theme=system] #appConfirm[data-danger=true] #confirmAction{color:#ff6961}}
+:root[data-effective-theme=dark] #appConfirm[data-danger=true] #confirmAction{color:#ff6961}
 @media(prefers-reduced-motion:reduce){#appConfirm[open] .confirm-content{animation:none!important}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){#appConfirm::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}}
 
@@ -1483,19 +1488,31 @@ $('themeMenu').addEventListener('click',()=>showThemePopover($('themeMenu')));
 $('closeTheme').addEventListener('click',()=>$('themeDialog').close());
 
 const themeSeg=$('themeSeg'),themeButtons=[...themeSeg.querySelectorAll('[data-theme-choice]')],systemDark=matchMedia('(prefers-color-scheme: dark)');
-function effectiveDark(choice){return choice==='dark'||(choice==='system'&&systemDark.matches)}
+function getSystemTheme(){
+ try{const nativeTheme=window.AndroidBridge?.getSystemTheme?.();if(nativeTheme==='light'||nativeTheme==='dark')return nativeTheme}catch(e){}
+ return systemDark.matches?'dark':'light'
+}
+function effectiveTheme(choice){return choice==='system'?getSystemTheme():choice}
 function applyTheme(choice,{save=false,animate=false}={}){
   if(!['light','dark','system'].includes(choice))choice='system';
   const root=document.documentElement;
   if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){root.classList.add('theme-switching');setTimeout(()=>root.classList.remove('theme-switching'),420)}
-  root.dataset.theme=choice;
+  root.dataset.theme=choice;root.dataset.effectiveTheme=effectiveTheme(choice);
   themeSeg.style.setProperty('--index',String(themeButtons.findIndex(b=>b.dataset.themeChoice===choice)));
   themeButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeChoice===choice)));
-  $('themeColor').content=effectiveDark(choice)?'#000000':'#f5f5f7';
+  $('themeColor').content=root.dataset.effectiveTheme==='dark'?'#101313':'#f5f5f7';
   if(save){try{localStorage.setItem('tanda-privasi-theme',choice)}catch(e){}}
 }
 themeButtons.forEach(b=>b.addEventListener('click',()=>applyTheme(b.dataset.themeChoice,{save:true,animate:true})));
-systemDark.addEventListener?.('change',()=>{if(document.documentElement.dataset.theme==='system')applyTheme('system',{animate:true})});
+function refreshSystemTheme(){
+ const root=document.documentElement;
+ if(root.dataset.theme==='system'&&root.dataset.effectiveTheme!==getSystemTheme())applyTheme('system',{animate:true})
+}
+// Android explicitly reports its current UI configuration; normal browsers use the media query.
+window.__markvacyRefreshSystemTheme=refreshSystemTheme;
+if(systemDark.addEventListener)systemDark.addEventListener('change',refreshSystemTheme);else systemDark.addListener?.(refreshSystemTheme);
+window.addEventListener('pageshow',refreshSystemTheme);window.addEventListener('focus',refreshSystemTheme);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSystemTheme()});
 applyTheme(document.documentElement.dataset.theme);
 // Local scanner: four-point projective transform; no network or backend.
 let scanSource=null, scanResult=null, scanMode='start', scanPoints=[], scanPages=[],scanFilter='color',scanBusy=false;
