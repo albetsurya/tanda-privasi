@@ -321,6 +321,16 @@ input[type=color]{border-radius:13px;overflow:hidden}input[type=color]::-webkit-
 .scan-wrap{position:relative;max-width:100%;max-height:100%;touch-action:none;user-select:none}
 #scanCanvas{max-height:none;max-width:100%;width:100%;height:100%;border-radius:4px;box-shadow:none;object-fit:fill}
 #cropOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#cropOverlay[hidden],#scanDialog:not([data-mode="crop"]) #cropOverlay{display:none!important}
+#scanStage{position:relative}
+#scanLoupe{position:absolute;top:12px;width:116px;height:116px;border:3px solid #fff;border-radius:50%;background:#242827;box-shadow:0 4px 16px #0004;pointer-events:none;z-index:5;overflow:hidden}
+#scanLoupe[data-side="left"]{left:12px}
+#scanLoupe[data-side="right"]{right:12px}
+#scanLoupe canvas{width:100%;height:100%;display:block}
+#scanLoupe::before,#scanLoupe::after{position:absolute;content:'';background:white;box-shadow:0 0 2px #000;left:50%;top:50%;transform:translate(-50%,-50%)}
+#scanLoupe::before{width:22px;height:1px}
+#scanLoupe::after{width:1px;height:22px}
+#scanDialog:not([data-mode="crop"]) #scanLoupe{display:none!important}
 .crop-point{position:absolute;width:44px;height:44px;border-radius:50%;background:transparent;transform:translate(-50%,-50%);padding:0;touch-action:none;transition:none;z-index:2}
 .crop-point::after{content:'';position:absolute;width:17px;height:17px;border:3px solid white;border-radius:50%;background:#176f58;inset:50% auto auto 50%;transform:translate(-50%,-50%);box-shadow:0 1px 6px #0008}
 .crop-point:active:not(:disabled){transform:translate(-50%,-50%)}
@@ -372,6 +382,13 @@ input[type=color]{border-radius:13px;overflow:hidden}input[type=color]::-webkit-
 .folder-paper.p1{left:3%;background:#cce1e6;transform:rotate(-7deg)}
 .folder-paper.p2{left:32%;background:#f8e1b5;transform:rotate(2deg)}
 .folder-paper.p3{left:62%;background:#a1c4b8;transform:rotate(7deg)}
+.folder-visual[data-papers="0"] .folder-glass{inset:34% 2% 4%;backdrop-filter:none;-webkit-backdrop-filter:none}
+.folder-visual[data-papers="0"]::before{content:'';position:absolute;top:7%;left:5%;width:32%;height:25%;border-radius:12px 15px 0 0;background:#ffffff6b;border:1px solid #fff8}
+.folder-visual[data-papers="1"] .folder-paper.p1{left:32%;transform:rotate(-3deg)}
+.folder-visual[data-papers="2"] .folder-paper.p1{left:18%;transform:rotate(-7deg)}
+.folder-visual[data-papers="2"] .folder-paper.p2{left:46%;transform:rotate(7deg)}
+.folder-paper{overflow:hidden}
+.folder-paper svg{width:43%;height:43%}
 .folder-glass{position:absolute;inset:42% 2% 4%;display:flex;align-items:center;justify-content:flex-end;padding-right:9px;border:1px solid #fff9;background:linear-gradient(118deg,#d65f6470,#ee8d859f 70%,#b44d5d8c);backdrop-filter:blur(10px) saturate(155%);-webkit-backdrop-filter:blur(10px) saturate(155%);box-shadow:inset 0 2px 3px #fff8,0 4px 9px #a94d492b;border-radius:18px}
 .folder-plus{background:#fff;color:#1b2222;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;font-size:28px;line-height:1}
 .folder-card[data-tone="1"] .folder-visual{background:#e1e5fa}.folder-card[data-tone="1"] .folder-glass{background:linear-gradient(115deg,#767ac577,#9ba9e4a8,#7683cf9b)}
@@ -603,8 +620,21 @@ h2{font-weight:600;letter-spacing:-.02em}
 #libraryDialog .library-header h2{font-size:19px;font-weight:600;letter-spacing:-.025em}
 #libraryDialog .saved-item .lib-name strong{font-size:16px;font-weight:600;line-height:1.35}
 #libraryDialog .saved-item .lib-name small{font-size:13px;line-height:1.4}
+#libraryDialog .saved-item .lib-name{display:flex;align-items:center;gap:11px;padding:0;flex:1;min-width:0}
+#libraryDialog .saved-item .lib-name .lib-text{min-width:0;flex:1}
+#libraryDialog .saved-item .lib-icon{width:60px;height:64px;border-radius:9px;background:var(--surface2);overflow:hidden}
+#libraryDialog .lib-icon img{display:block;width:100%;height:100%;object-fit:contain;background:var(--surface2)}
+#libraryDialog .lib-icon[data-ready="true"] svg{display:none}
+#libraryDialog .lib-icon:not([data-ready="true"]) img{display:none}
+.empty-folder-art{width:194px;height:132px}
+.empty-folder-art i{left:6px;top:23px;width:182px;height:105px;transform:none;border-radius:20px;background:#bcd9cd;border:2px solid #ffffff9c;box-shadow:0 5px 14px #26333c1b}
+.empty-folder-art i::before{content:'';position:absolute;left:10px;top:-15px;width:65px;height:20px;border-radius:10px 12px 0 0;background:#bcd9cd}
+.empty-folder-art i::after{content:'';position:absolute;inset:25% 3% 4%;border:1px solid #fff9;border-radius:16px;background:linear-gradient(125deg,#70aa97b3,#9ccbb7bf);box-shadow:inset 0 2px 3px #fff6}
 #libraryDialog .note{font-size:12px;line-height:1.45}
 #libraryDialog .folder-card strong{font-weight:600}
+#libraryDialog .folder-grid{grid-auto-rows:max-content;align-content:start;overflow-y:auto}
+#libraryDialog .folder-card{height:auto;min-height:max-content;justify-self:center}
+#libraryDialog .folder-visual{flex:none}
 #newFolderTitle{font-weight:600}
 #newFolderDialog .folder-prompt-actions button{font-size:17px}
 #libraryMenu .context-action,#editorMenu .context-action,#editorMenu #clear{font-size:16px}
@@ -940,7 +970,7 @@ body[data-workspace=editor] .download-inner #download{min-height:50px;padding:10
  <div class="dialog-head scan-nav"><button id="closeScan" class="nav-round" type="button" aria-label="Batal scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><h2 id="scanTitle">Scan dokumen</h2><span class="scan-nav-spacer" aria-hidden="true"></span></div>
  <input id="scanCamera" type="file" accept="image/*" capture="environment" hidden><input id="scanGallery" type="file" accept="image/*" hidden>
  <div id="scanIntro" class="scan-intro"><div class="scan-illustration" aria-hidden="true"><svg viewBox="0 0 120 120" fill="none"><rect x="29" y="23" width="62" height="74" rx="9" fill="currentColor" opacity=".09"/><path d="M37 44h46M37 56h37M37 68h46M37 80h24" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M43 13H22a9 9 0 0 0-9 9v21m64-30h21a9 9 0 0 1 9 9v21M13 77v21a9 9 0 0 0 9 9h21m64-30v21a9 9 0 0 1-9 9H77" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></div><h3>Siapkan dokumenmu</h3><p>Foto dari atas, pastikan keempat sudut terlihat. Atur tepi secara manual setelah memilih foto.</p><div class="scan-actions"><button type="button" id="takeScan" class="primary">Ambil foto</button><button type="button" id="chooseScan">Pilih foto</button></div><p class="note">Kamera tersedia jika browser mendukung. Di APK, pilih foto dari galeri.</p></div>
- <div id="scanStage" class="scan-stage" hidden><div id="scanWrap" class="scan-wrap"><canvas id="scanCanvas" role="img" aria-label="Foto untuk koreksi perspektif"></canvas><svg id="cropOverlay" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path id="cropShade" fill="#0007" fill-rule="evenodd"/><polygon id="cropPolygon" fill="none" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><button class="crop-point" type="button" aria-label="Sudut kiri atas" data-corner="0"></button><button class="crop-point" type="button" aria-label="Sudut kanan atas" data-corner="1"></button><button class="crop-point" type="button" aria-label="Sudut kanan bawah" data-corner="2"></button><button class="crop-point" type="button" aria-label="Sudut kiri bawah" data-corner="3"></button></div></div>
+ <div id="scanStage" class="scan-stage" hidden><div id="scanWrap" class="scan-wrap"><canvas id="scanCanvas" role="img" aria-label="Foto untuk koreksi perspektif"></canvas><svg id="cropOverlay" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" hidden><path id="cropShade" fill="#0007" fill-rule="evenodd"/><polygon id="cropPolygon" fill="none" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><button class="crop-point" type="button" aria-label="Sudut kiri atas" data-corner="0"></button><button class="crop-point" type="button" aria-label="Sudut kanan atas" data-corner="1"></button><button class="crop-point" type="button" aria-label="Sudut kanan bawah" data-corner="2"></button><button class="crop-point" type="button" aria-label="Sudut kiri bawah" data-corner="3"></button></div><div id="scanLoupe" hidden aria-hidden="true" data-side="right"><canvas id="scanLoupeCanvas" width="256" height="256"></canvas></div></div>
  <p id="scanHint" role="status" aria-live="polite" hidden>Geser empat sudut sesuai tepi dokumen. Tombol panah juga bisa dipakai.</p>
  <div id="scanTools" class="scan-tools" hidden><button id="scanBack" type="button">Atur sudut</button><button id="scanRotate" type="button">Putar 90°</button><button id="scanReset" type="button">Reset sudut</button></div>
  <div id="scanFilters" class="scan-filters" hidden role="group" aria-label="Filter hasil scan"><button data-scan-filter="color" type="button" aria-pressed="true">Warna</button><button data-scan-filter="clear" type="button" aria-pressed="false">Jelas</button><button data-scan-filter="gray" type="button" aria-pressed="false">Abu-abu</button><button data-scan-filter="bw" type="button" aria-pressed="false">B&amp;W</button></div>
@@ -953,7 +983,7 @@ body[data-workspace=editor] .download-inner #download{min-height:50px;padding:10
  <p class="lib-intro">Simpan asli sekali, buat watermark berbeda kapan saja.</p>
  <nav id="libraryPath" class="path-crumbs" aria-label="Lokasi folder" hidden><button id="folderBack" type="button">Dokumen Saya</button><span class="path-sep" aria-hidden="true">›</span><span id="libraryFolderName" class="path-current" aria-current="page"></span></nav><div class="folder-detail-tools"><span></span><button id="deleteFolder" type="button" hidden>Hapus folder</button></div><div id="libSave" class="lib-save"><input id="libName" type="text" maxlength="80" placeholder="Nama dokumen (mis. KTP)" aria-label="Nama dokumen"><button id="saveLocal" type="button" class="primary">Simpan asli</button></div>
  <p id="libraryStatus" role="status" aria-live="polite"></p><aside id="apkUpdateBanner" class="update-banner" hidden aria-label="Pembaruan aplikasi"><div class="update-copy"><strong id="apkUpdateBannerTitle">Pembaruan tersedia</strong><span id="apkUpdateBannerDetail"></span></div><button type="button" id="apkUpdateBannerButton" class="primary">Update</button></aside>
- <div id="savedList" class="saved-list"></div><div id="libraryEmpty"><div class="empty-folder-art" aria-hidden="true"><i></i><i></i><i></i></div><h3>Mulai dari satu folder.</h3><p>Simpan dokumen penting di perangkatmu.</p><button id="emptyFolderNew" class="primary" type="button">Tambah dokumen</button></div><div class="library-dock"><button id="libraryHome" type="button" aria-label="Semua folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h3m-3 9h3"/></svg></button><button id="libraryEditor" type="button">Editor</button><span class="collection-count" id="collectionCount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/></svg><span id="collectionCountLabel">0 folder</span></span><button id="folderNew" type="button" aria-label="Tambah dokumen atau folder" class="primary-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+ <div id="savedList" class="saved-list"></div><div id="libraryEmpty"><div class="empty-folder-art" aria-hidden="true"><i></i></div><h3>Mulai dari satu folder.</h3><p>Simpan dokumen penting di perangkatmu.</p><button id="emptyFolderNew" class="primary" type="button">Tambah dokumen</button></div><div class="library-dock"><button id="libraryHome" type="button" aria-label="Semua folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h3m-3 9h3"/></svg></button><button id="libraryEditor" type="button">Editor</button><span class="collection-count" id="collectionCount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/></svg><span id="collectionCountLabel">0 folder</span></span><button id="folderNew" type="button" aria-label="Tambah dokumen atau folder" class="primary-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
  <p class="note">Tersimpan lokal di perangkat ini, tanpa sinkronisasi.</p>
 </dialog>
 <dialog id="newFolderDialog" aria-labelledby="newFolderTitle">
@@ -1318,6 +1348,7 @@ systemDark.addEventListener?.('change',()=>{if(document.documentElement.dataset.
 applyTheme(document.documentElement.dataset.theme);
 // Local scanner: four-point projective transform; no network or backend.
 let scanSource=null, scanResult=null, scanMode='start', scanPoints=[], scanPages=[],scanFilter='color',scanBusy=false;
+let scanDrag=null;
 const cornerButtons=[...document.querySelectorAll('.crop-point')], scanDialog=$('scanDialog');
 const initialCorners=()=>[[.04,.04],[.96,.04],[.96,.96],[.04,.96]];
 function scanStatus(t){$('scanHint').textContent=t}
@@ -1331,11 +1362,26 @@ function showCorners(){const points=scanPoints.map(p=>p.map(x=>Math.round(x*1000
  $('cropPolygon').setAttribute('points',polygon);$('cropShade').setAttribute('d','M0 0H1000V1000H0Z M'+points.map(p=>p.join(' ')).join('L')+'Z');
  cornerButtons.forEach((b,i)=>{b.style.left=scanPoints[i][0]*100+'%';b.style.top=scanPoints[i][1]*100+'%'});
 }
+function hideScanLoupe(){scanDrag=null;$('scanLoupe').hidden=true}
+function showScanLoupe(i){
+ if(scanMode!=='crop'||!scanSource)return;
+ const loupe=$('scanLoupe'),canvas=$('scanLoupeCanvas'),wrap=$('scanWrap').getBoundingClientRect(),stage=$('scanStage').getBoundingClientRect(),[px,py]=scanPoints[i];
+ if(!wrap.width||!wrap.height)return;
+ const x=canvas.getContext('2d'),diameter=canvas.width,scale=diameter/110*3*wrap.width/scanSource.width;
+ x.fillStyle='#242827';x.fillRect(0,0,diameter,diameter);
+ x.drawImage(scanSource,diameter/2-px*scanSource.width*scale,diameter/2-py*scanSource.height*scale,scanSource.width*scale,scanSource.height*scale);
+ // The crosshair is centered on the real source pixel, not the crop overlay.
+ loupe.dataset.side=wrap.left+px*wrap.width<stage.left+stage.width/2?'right':'left';
+ loupe.style.top=wrap.top+py*wrap.height<stage.top+stage.height/2?'auto':'12px';
+ loupe.style.bottom=loupe.style.top==='auto'?'12px':'auto';
+ loupe.hidden=false;
+}
 function scanView(mode){
  scanMode=mode;scanDialog.dataset.mode=mode;const start=mode==='start',crop=mode==='crop';$('scanTitle').textContent=start?'Scan dokumen':crop?'Atur sudut':'Tampilan scan';
  $('scanIntro').hidden=!start;$('scanStage').hidden=start;$('scanTools').hidden=start;$('scanHint').hidden=start;$('scanFilters').hidden=mode!=='filter';
  $('scanTransform').hidden=!crop;$('scanAdd').hidden=mode!=='filter';$('scanBack').hidden=mode!=='filter';$('scanRotate').hidden=!crop;$('scanReset').hidden=!crop;
- $('cropOverlay').hidden=!crop;cornerButtons.forEach(b=>b.hidden=!crop);
+ $('cropOverlay').toggleAttribute('hidden',!crop);cornerButtons.forEach(b=>b.hidden=!crop);hideScanLoupe();
+ $('scanCanvas').setAttribute('aria-label',crop?'Foto untuk koreksi perspektif':'Hasil scan');
  $('scanFinish').hidden=!start||!scanPages.length;$('scanFinish').disabled=!scanPages.length||!start||scanBusy;$('takeScan').disabled=scanBusy||scanPages.length>=maxPhotos;$('chooseScan').disabled=scanBusy||scanPages.length>=maxPhotos;$('scanCount').textContent=scanPages.length?scanPages.length+' halaman siap':'Belum ada halaman.';
  if(!start){drawScan();requestAnimationFrame(fitScan)}
 }
@@ -1357,9 +1403,10 @@ function drawScan(){
 function validQuad(p){return p.every((q,i)=>{const a=p[(i+1)%4],b=p[(i+2)%4];return (a[0]-q[0])*(b[1]-a[1])-(a[1]-q[1])*(b[0]-a[0])>.0004})}
 function moveCorner(i,x,y){const p=scanPoints.map(q=>q.slice());p[i]=[Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y))];if(validQuad(p)){scanPoints=p;showCorners()}}
 cornerButtons.forEach((b,i)=>{
- b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);e.preventDefault()});
- b.addEventListener('pointermove',e=>{if(!b.hasPointerCapture(e.pointerId))return;const r=$('scanWrap').getBoundingClientRect();moveCorner(i,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)});
- b.addEventListener('keydown',e=>{const dir={ArrowLeft:[-.01,0],ArrowRight:[.01,0],ArrowUp:[0,-.01],ArrowDown:[0,.01]}[e.key];if(dir){e.preventDefault();moveCorner(i,scanPoints[i][0]+dir[0],scanPoints[i][1]+dir[1])}});
+ b.addEventListener('pointerdown',e=>{if(scanMode!=='crop'||scanDrag||e.button!==0)return;const r=$('scanWrap').getBoundingClientRect();scanDrag={id:e.pointerId,i,dx:scanPoints[i][0]-(e.clientX-r.left)/r.width,dy:scanPoints[i][1]-(e.clientY-r.top)/r.height};b.setPointerCapture(e.pointerId);showScanLoupe(i);e.preventDefault()});
+ b.addEventListener('pointermove',e=>{if(scanDrag?.id!==e.pointerId||scanDrag.i!==i||!b.hasPointerCapture(e.pointerId))return;const r=$('scanWrap').getBoundingClientRect();moveCorner(i,(e.clientX-r.left)/r.width+scanDrag.dx,(e.clientY-r.top)/r.height+scanDrag.dy);showScanLoupe(i)});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,e=>{if(scanDrag?.id===e.pointerId)hideScanLoupe()});
+ b.addEventListener('keydown',e=>{const dir={ArrowLeft:[-.01,0],ArrowRight:[.01,0],ArrowUp:[0,-.01],ArrowDown:[0,.01]}[e.key];if(dir){e.preventDefault();const step=e.shiftKey ? 0.1 : 1;moveCorner(i,scanPoints[i][0]+dir[0]*step,scanPoints[i][1]+dir[1]*step)}});
 });
 function projectScan(source,points){
  if(!validQuad(points))throw Error('Sudut belum valid.');
@@ -1376,7 +1423,7 @@ function projectScan(source,points){
   for(let j=0;j<3;j++)o[at+j]=(src[(y0*sw+x0)*4+j]*(1-tx)+src[(y0*sw+x1)*4+j]*tx)*(1-ty)+(src[(y1*sw+x0)*4+j]*(1-tx)+src[(y1*sw+x1)*4+j]*tx)*ty;o[at+3]=255;
  }}x.putImageData(out,0,0);return dest;
 }
-function releaseScan(){for(const s of [scanSource,scanResult])if(s){s.width=1;s.height=1}scanSource=scanResult=null;$('scanCanvas').width=1;$('scanCanvas').height=1}
+function releaseScan(){hideScanLoupe();$('scanLoupeCanvas').getContext('2d').clearRect(0,0,256,256);for(const s of [scanSource,scanResult])if(s){s.width=1;s.height=1}scanSource=scanResult=null;$('scanCanvas').width=1;$('scanCanvas').height=1}
 function clearScan(){releaseScan();scanPages=[];scanFilter='color';$('scanStored').replaceChildren();scanView('start')}
 function renderScanPages(){const box=$('scanStored');box.replaceChildren();scanPages.forEach((p,i)=>{const item=document.createElement('div');item.className='scan-thumb';const img=document.createElement('img');img.src=p.thumb;img.alt='Halaman '+(i+1);const b=document.createElement('button');b.type='button';b.textContent='×';b.setAttribute('aria-label','Hapus halaman '+(i+1));b.onclick=()=>{if(scanBusy)return;scanPages.splice(i,1);renderScanPages();scanView(scanMode)};item.append(img,b);box.append(item)});}
 async function readScan(input){
@@ -1403,6 +1450,25 @@ function dbOpen(){if(libDb)return Promise.resolve(libDb);return new Promise((res
 async function dbOp(mode,method,arg){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction('records',mode),r=tx.objectStore('records')[method](arg);tx.oncomplete=()=>resolve(r.result);tx.onabort=tx.onerror=()=>reject(tx.error||r.error)})}
 function libSay(t){$('libraryStatus').textContent=t}
 const docIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h5M9 13h6M9 17h6"/></svg>';
+// Derive small previews locally from the saved first page, including older records.
+// Only visible rows are decoded; the bounded cache never stores the full document.
+const thumbnailCache=new Map();let thumbnailQueue=[],thumbnailRunning=false;
+const thumbnailObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){thumbnailObserver.unobserve(entry.target);thumbnailQueue.push(entry.target)}loadDocumentThumbnails()},{root:$('savedList'),rootMargin:'100px'});
+function paintThumbnail(el,url){if(!el.isConnected)return;const img=el.querySelector('img');img.onload=()=>{if(el.isConnected)el.dataset.ready='true'};img.src=url}
+async function loadDocumentThumbnails(){
+ if(thumbnailRunning)return;thumbnailRunning=true;
+ try{while(thumbnailQueue.length){
+  const el=thumbnailQueue.shift(),id=el.dataset.id;if(!el.isConnected||!lib.open)continue;
+  if(thumbnailCache.has(id)){paintThumbnail(el,thumbnailCache.get(id));continue}
+  let source,thumb;
+  try{const record=await dbOp('readonly','get',id);if(!record?.pages?.[0]||!el.isConnected)continue;
+   source=await decodePhoto(record.pages[0]);thumb=document.createElement('canvas');const scale=Math.min(1,192/Math.max(source.width,source.height));
+   thumb.width=Math.max(1,Math.round(source.width*scale));thumb.height=Math.max(1,Math.round(source.height*scale));thumb.getContext('2d').drawImage(source,0,0,thumb.width,thumb.height);
+   if(!el.isConnected)continue;const url=thumb.toDataURL('image/jpeg',.84);if(thumbnailCache.size>=80)thumbnailCache.delete(thumbnailCache.keys().next().value);thumbnailCache.set(id,url);paintThumbnail(el,url);
+  }catch{/* Keep the document icon when its preview cannot be decoded. */}
+  finally{if(source)source.width=source.height=1;if(thumb)thumb.width=thumb.height=1}
+ }}finally{thumbnailRunning=false}
+}
 let collectionCache=null;const folderNames=new Map();let libraryQuery='',listVersion=0,importFolder=null,editorDirty=false,watermarkEdited=false,editorOrigin=null;
 function markDirty(){if(hasImage){editorDirty=true;watermarkEdited=true}}
 function clearSearch(){libraryQuery='';lib.dataset.searching='false';$('clearSearchQuery').hidden=true;$('librarySearchInput').value='';$('librarySearchInput').placeholder='Cari folder atau dokumen';$('librarySearchWrap').hidden=true;$('librarySearch').setAttribute('aria-expanded','false')}
@@ -1447,14 +1513,14 @@ function endFolderSwipe(e,cancelled=false){
 }
 lib.addEventListener('pointerup',e=>endFolderSwipe(e));
 lib.addEventListener('pointercancel',e=>endFolderSwipe(e,true));
-lib.addEventListener('close',()=>{stopFolderMotion();resetFolderSwipe()});
+lib.addEventListener('close',()=>{stopFolderMotion();resetFolderSwipe();thumbnailObserver.disconnect();thumbnailQueue=[]});
 function renderCollection(records){
   const folders=records.filter(r=>r.kind==='folder').sort((a,b)=>a.name.localeCompare(b.name,'id')),docs=records.filter(r=>r.kind==='doc');
   folders.forEach(f=>folderNames.set(f.id,f.name));let folder=folders.find(f=>f.id===libFolder);if(libFolder&&!folder)libFolder=null;
   const q=libraryQuery.trim().toLocaleLowerCase('id-ID'),match=s=>String(s).toLocaleLowerCase('id-ID').includes(q);
   const currentDocs=docs.filter(d=>d.folder===libFolder),visibleDocs=currentDocs.filter(d=>!q||match(d.name));
   const visibleFolders=folders.filter(f=>!q||match(f.name)||docs.some(d=>d.folder===f.id&&match(d.name)));
-  const l=$('savedList');l.replaceChildren();
+  const l=$('savedList');thumbnailObserver.disconnect();thumbnailQueue=[];l.replaceChildren();
   const empty=libFolder?visibleDocs.length===0:visibleFolders.length===0;
   $('libraryEmpty').hidden=!empty;
   $('libraryEmpty').querySelector('h3').textContent=q?'Tidak ditemukan':libFolder?'Folder masih kosong.':'Mulai dari satu folder.';
@@ -1470,13 +1536,13 @@ function renderCollection(records){
   $('librarySearchInput').placeholder=libFolder?'Cari di folder ini':'Cari folder atau dokumen';
   l.classList.toggle('folder-grid',!libFolder);
   if(!libFolder){
-   visibleFolders.forEach(f=>{const count=docs.filter(d=>d.folder===f.id).length;const btn=document.createElement('button');btn.type='button';btn.className='folder-card';btn.dataset.tone=String(folders.indexOf(f)%4);btn.innerHTML='<span class="folder-visual" aria-hidden="true"><span class="folder-paper p1">'+docIcon+'</span><span class="folder-paper p2">'+docIcon+'</span><span class="folder-paper p3">'+docIcon+'</span><span class="folder-glass"><span class="folder-plus">›</span></span></span><strong></strong><small></small>';btn.querySelector('strong').textContent=f.name;btn.querySelector('small').textContent=count+' dokumen';btn.onclick=()=>{setLibLevel(f.id);$('libraryTitle').textContent=f.name;$('libraryFolderName').textContent=f.name;};l.append(btn)});return;
+   visibleFolders.forEach(f=>{const count=docs.filter(d=>d.folder===f.id).length,papers=Math.min(3,count);const btn=document.createElement('button');btn.type='button';btn.className='folder-card';btn.dataset.tone=String(folders.indexOf(f)%4);btn.innerHTML='<span class="folder-visual" data-papers="'+papers+'" aria-hidden="true">'+Array.from({length:papers},(_,i)=>'<span class="folder-paper p'+(i+1)+'">'+docIcon+'</span>').join('')+'<span class="folder-glass"><span class="folder-plus">›</span></span></span><strong></strong><small></small>';btn.querySelector('strong').textContent=f.name;btn.querySelector('small').textContent=count+' dokumen';btn.onclick=()=>{setLibLevel(f.id);$('libraryTitle').textContent=f.name;$('libraryFolderName').textContent=f.name;};l.append(btn)});return;
   }
   visibleDocs.sort((a,b)=>b.created-a.created).forEach(d=>{
-   const row=document.createElement('div');row.className='saved-item';row.innerHTML='<span class="lib-icon" aria-hidden="true">'+docIcon+'</span><button type="button" class="lib-name"><strong></strong><small></small></button><button type="button" class="lib-delete" aria-label="Hapus dokumen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>Hapus</button>';
+   const row=document.createElement('div');row.className='saved-item';row.innerHTML='<button type="button" class="lib-name"><span class="lib-icon" aria-hidden="true">'+docIcon+'<img alt="" width="60" height="64"></span><span class="lib-text"><strong></strong><small></small></span></button><button type="button" class="lib-delete" aria-label="Hapus dokumen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>Hapus</button>';
    row.querySelector('strong').textContent=d.name;row.querySelector('small').textContent=(d.baked?'Salinan':'Asli')+' · '+d.pageCount+' halaman · '+new Date(d.created).toLocaleDateString('id-ID');row.querySelector('.lib-name').onclick=async()=>{try{const record=await dbOp('readonly','get',d.id);if(record)openSaved(record);else{libSay('Dokumen tidak tersedia.');listLibrary()}}catch{libSay('Dokumen tidak dapat dibuka.')}};
-   row.querySelector('.lib-delete').onclick=async()=>{if(libBusy)return;if(!await askConfirmation('Hapus dokumen?','“'+d.name+'” akan dihapus dari penyimpanan lokal.','Hapus',true))return;if(libBusy)return;try{await dbOp('readwrite','delete',d.id);if(collectionCache)collectionCache=collectionCache.filter(r=>r.id!==d.id);if(activePath.id===d.id)setDocumentPath(d.name,null,null,null,!!d.baked);libSay('Dokumen dihapus.');listLibrary()}catch{libSay('Gagal menghapus dokumen.')}};
-   l.append(row)
+   row.querySelector('.lib-delete').onclick=async()=>{if(libBusy)return;if(!await askConfirmation('Hapus dokumen?','“'+d.name+'” akan dihapus dari penyimpanan lokal.','Hapus',true))return;if(libBusy)return;try{await dbOp('readwrite','delete',d.id);thumbnailCache.delete(d.id);if(collectionCache)collectionCache=collectionCache.filter(r=>r.id!==d.id);if(activePath.id===d.id)setDocumentPath(d.name,null,null,null,!!d.baked);libSay('Dokumen dihapus.');listLibrary()}catch{libSay('Gagal menghapus dokumen.')}};
+   l.append(row);const preview=row.querySelector('.lib-icon');preview.dataset.id=d.id;if(thumbnailCache.has(d.id))paintThumbnail(preview,thumbnailCache.get(d.id));else thumbnailObserver.observe(preview)
   });
 }
 function cacheMeta(r){return r.kind==='folder'?r:{id:r.id,kind:r.kind,folder:r.folder,name:r.name,created:r.created,pageCount:r.pages?.length||r.pageCount||1,baked:!!r.baked}}
