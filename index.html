@@ -956,6 +956,19 @@ button[data-work-visible="true"].lib-name>.lib-text{visibility:visible}
 #saveDialog #saveStatus.save-cancelled,#saveDialog #saveStatus[data-working="true"],#folderCreateStatus[data-working="true"]{color:var(--muted)!important}
 #saveProgress,#exportProgress{width:100%;height:4px;accent-color:var(--accent);border:0;border-radius:4px;overflow:hidden;display:block;margin:3px 0}
 #saveProgress[hidden],#exportProgress[hidden],#scanWork[hidden],#exportCancel[hidden]{display:none!important}
+#saveDialog[data-saving=true]{width:min(360px,calc(100% - 32px));inset:auto;left:var(--save-x,50%);top:var(--save-y,50%);transform:translate(-50%,-50%);border-radius:24px;padding-bottom:0}
+#saveDialog[data-saving=true] .save-nav,#saveDialog[data-saving=true] .save-form{display:none}
+#saveWorkPanel[hidden]{display:none!important}
+#saveWorkPanel{padding:22px 20px 16px;display:grid;gap:13px;min-height:0;overflow:auto;overscroll-behavior:contain}
+#saveWorkPanel h2{font-size:19px;font-weight:650;line-height:1.25;margin:0;text-align:center}
+#saveWorkPanel .save-target{font-size:14px;line-height:1.35;color:var(--muted);text-align:center;overflow-wrap:anywhere;margin:0}
+#saveDialog[data-saving=true] #saveStatus{display:block;color:var(--ink)!important;font-size:15px;font-weight:550;margin:0;text-align:center;min-height:22px}
+#saveWorkPanel #saveProgress{height:7px;margin:0}
+#saveProgressDetail{color:var(--muted);font-size:12px;text-align:center;margin:0;font-variant-numeric:tabular-nums}
+#saveCancelWork{min-height:48px;border-radius:999px;background:var(--surface2);font-weight:600;color:var(--accent);font-size:15px;width:100%;margin-top:3px}
+#saveCancelWork:disabled{color:var(--muted)}
+#saveDialog[data-saving=true] #saveWorkPanel{animation:surfaceAppear .18s var(--ui-motion) both}
+@media(prefers-reduced-motion:reduce){#saveDialog[data-saving=true] #saveWorkPanel{animation:none}}
 #saveProgress::-webkit-progress-bar,#exportProgress::-webkit-progress-bar{background:var(--line);border-radius:4px}
 #saveProgress::-webkit-progress-value,#exportProgress::-webkit-progress-value{background:var(--accent);border-radius:4px}
 #scanWork{align-self:center;margin:0;font-size:13px}
@@ -1082,8 +1095,16 @@ button[data-work-visible="true"].lib-name>.lib-text{visibility:visible}
   <div id="saveNewFolderWrap" hidden><label for="saveNewFolder">Nama folder baru</label><input id="saveNewFolder" maxlength="80" autocomplete="off" placeholder="Mis. Identitas"></div>
   <fieldset class="save-types"><legend>Jenis dokumen</legend><div class="save-modes"><label><span>Dokumen asli<small>Tanpa watermark</small></span><input type="radio" name="saveMode" id="saveOriginal" value="original"></label><label><span>Salinan<small>Dengan watermark</small></span><input type="radio" name="saveMode" id="saveCopy" value="copy"></label></div></fieldset>
   <p class="save-help" id="saveHelp">File disimpan lokal di perangkat. Dokumen yang sudah tersimpan tidak akan ditimpa.</p>
-  <p id="saveStatus" role="status" aria-live="polite"></p><progress id="saveProgress" max="1" value="0" aria-label="Progres penyimpanan halaman" hidden></progress>
+  <p id="saveStatus" role="status" aria-live="polite"></p>
  </div>
+ <section id="saveWorkPanel" hidden aria-labelledby="saveWorkTitle">
+  <h2 id="saveWorkTitle">Menyimpan dokumen</h2>
+  <p class="save-target" id="saveWorkTarget"></p>
+  <div id="saveWorkStatusSlot"></div>
+  <progress id="saveProgress" max="1" value="0" aria-label="Progres penyimpanan halaman" hidden></progress>
+  <p id="saveProgressDetail"></p>
+  <button type="button" id="saveCancelWork">Batal</button>
+ </section>
 </dialog>
 <dialog id="libraryMenu" aria-labelledby="libraryMenuTitle"><div class="menu-heading"><h2 id="libraryMenuTitle">Koleksi</h2><button type="button" id="closeLibraryMenu">Tutup</button></div><button class="context-action" type="button" id="menuAppUpdate" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Periksa pembaruan</span></button><button class="context-action" type="button" id="menuTheme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span>Tema tampilan</span></button><button class="context-action" type="button" id="menuLanding"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Halaman Markvacy</span></button><button class="context-action" type="button" id="menuPrivacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Privasi & penyimpanan</span></button><button class="context-action" type="button" id="menuSample"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg><span>Coba dokumen contoh</span></button><button class="context-action danger" type="button" id="menuDeleteFolder" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg><span>Hapus folder kosong</span></button></dialog><dialog id="editorMenu" aria-labelledby="editorMenuTitle"><div class="menu-heading"><h2 id="editorMenuTitle">Dokumen</h2><button type="button" id="closeEditorMenu">Tutup</button></div><button class="context-action" id="menuCrop" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v15h15M3 6h15v15"/></svg><span>Potong foto</span></button><button class="context-action" id="menuFullPreview" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></svg><span>Pratinjau penuh</span></button><button class="context-action" id="menuEditorLanding" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Halaman Markvacy</span></button><button class="context-action" id="menuEditorPrivacy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Privasi dokumen</span></button><div id="editorClearSlot"></div></dialog>
 <script>
@@ -1127,7 +1148,7 @@ let hasImage=false, isSample=true, before=false, busy=false, generation=0;
 // Editing watermark fields requests a watermark; preview comparison is independent.
 let watermarkEnabled=true;
 let activePath={name:'Dokumen baru',folder:null,folderName:null,id:null,baked:false};
-function setDocumentPath(name,folder=null,folderName=null,id=null,baked=false){activePath={name:name||'Dokumen baru',folder,folderName,id,baked};updatePath()}
+function setDocumentPath(name,folder=null,folderName=null,id=null,baked=false){activePath={name:name||'Dokumen baru',sourceName:name||'Dokumen baru',folder,folderName,id,baked,lastCopyPurpose:null};updatePath()}
 function updatePath(){const f=$('editorFolder');f.disabled=!activePath.folder||busy;f.textContent=activePath.folderName||'Belum disimpan';f.title=f.textContent;$('editorFile').textContent=activePath.name;$('editorFile').title=activePath.name;$('editorLocation').textContent='Dokumen › '+(activePath.folderName||'Belum disimpan');$('editorLocation').title=$('editorLocation').textContent;$('editorRoot').disabled=busy;$('saveEditor').disabled=busy||!hasImage}
 let pdfDoc=null,pageNumber=1,pdfLibPromise=null; const maxPages=20;
 let photos=[],photoIndex=0; const maxPhotos=20,maxPhotoTotal=100*1024*1024;
@@ -1785,7 +1806,11 @@ window.addEventListener('resize',placeSaveSheet);
 saveDialog.addEventListener('focusin',()=>requestAnimationFrame(placeSaveSheet));
 saveDialog.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.matches('input:not([type=radio])')&&!$('confirmSave').disabled){e.preventDefault();$('confirmSave').click()}});
 
-function suggestSavedName(copy){const stem=activePath.name.replace(/\.(png|jpe?g|pdf|webp)$/i,'');const suffix=$('purpose').value.trim().slice(0,40);return (copy&&!activePath.baked?stem+' - '+(suffix||'Watermark'):stem).slice(0,80)}
+function suggestSavedName(copy){
+ const source=activePath.sourceName||activePath.name,stem=source.replace(/\.(png|jpe?g|pdf|webp)$/i,'');const purpose=$('purpose').value.trim(),suffix=purpose.slice(0,40);
+ if(copy&&activePath.lastCopyPurpose===purpose)return activePath.name.slice(0,80);
+ return (copy&&!activePath.baked?stem+' - '+(suffix||'Watermark'):stem).slice(0,80)
+}
 function updateSaveMode({rename=false}={}){
  const hasMark=watermarkEnabled&&!!watermarkText();
  $('saveOriginal').disabled=activePath.baked;$('saveCopy').disabled=!hasMark&&!activePath.baked;
@@ -1796,7 +1821,15 @@ function updateSaveMode({rename=false}={}){
  if(photoCrops.size)$('saveHelp').textContent+=' Area crop aktif ikut disimpan.';
 }
 let saveLoadVersion=0,saveCancelState=null;
-function cancelSavePreparation(){const state=saveCancelState;if(!state||state.committing||state.controller.signal.aborted)return;state.controller.abort();$('cancelSave').disabled=true;state.work.update('Membatalkan penyimpanan…')}
+function cancelSavePreparation(){const state=saveCancelState;if(!state||state.committing||state.controller.signal.aborted)return;state.controller.abort();$('cancelSave').disabled=$('saveCancelWork').disabled=true;state.work.update('Membatalkan penyimpanan…')}
+$('saveCancelWork').onclick=cancelSavePreparation;
+function showSaveProgress(name,folder){
+ const panel=$('saveWorkPanel'),status=$('saveStatus');$('saveWorkTarget').textContent=name+' · '+(folder?.name||'Folder tujuan');$('saveProgressDetail').textContent='';$('saveWorkStatusSlot').append(status);status.textContent='Menyiapkan dokumen…';
+ $('saveProgress').hidden=false;$('saveProgress').value=0;$('saveCancelWork').disabled=false;panel.hidden=false;saveDialog.dataset.saving='true';saveDialog.setAttribute('aria-labelledby','saveWorkTitle');placeSaveSheet();$('saveCancelWork').focus({preventScroll:true});
+}
+function restoreSaveForm(){
+ const panel=$('saveWorkPanel');saveDialog.querySelector('.save-form').append($('saveStatus'));panel.hidden=true;delete saveDialog.dataset.saving;saveDialog.setAttribute('aria-labelledby','saveTitle');$('saveProgress').hidden=true;placeSaveSheet()
+}
 function lockSaveFields(locked){for(const id of ['saveName','saveNewFolder'])$(id).readOnly=locked;$('saveFolder').disabled=locked;if(locked){$('saveOriginal').disabled=$('saveCopy').disabled=true}else updateSaveMode();syncThemedFields()}
 $('saveEditor').onclick=async()=>{
  if(busy||!hasImage)return;
@@ -1827,7 +1860,7 @@ async function storeDocument({name,folder,copy=false,applyMark=false,newFolder=f
   const pages=[],count=pdfDoc?pdfDoc.numPages:photos.length||1;let size=0;
   onProgress('Menyiapkan dokumen…',0,count+1);await paintWork();throwIfCancelled(signal);
   for(let i=1;i<=count;i++){
-   throwIfCancelled(signal);onProgress('Menyiapkan halaman '+i+' dari '+count+'…',i-1,count+1);page=await pageSource(i);throwIfCancelled(signal);
+   throwIfCancelled(signal);onProgress('Menyiapkan halaman '+i+' dari '+count+'…',i-1,count+1);await paintWork();throwIfCancelled(signal);page=await pageSource(i);throwIfCancelled(signal);
    let src=page.canvas;
    if(applyMark||cropForPage(i)){output=document.createElement('canvas');draw(output,!applyMark,src,cropForPage(i));src=output}
    const blob=await canvasBlob(src,'image/png');throwIfCancelled(signal);size+=blob.size;
@@ -1848,8 +1881,9 @@ async function storeDocument({name,folder,copy=false,applyMark=false,newFolder=f
    };
   });
   folderNames.set(folder.id,folder.name);if(collectionCache){if(newFolder)collectionCache.push(folder);collectionCache.push({id,kind:'doc',folder:folder.id,name,created:Date.now(),pageCount:pages.length,baked:!!copy})}libFolder=folder.id;editorOrigin={id:folder.id,name:folder.name};editorDirty=!copy&&watermarkEdited&&watermarkEnabled;if(copy)watermarkEdited=false;
-  // Source saves reference the same canvas; generated copies are separate records.
-  if(!copy||activePath.baked&&!applyMark)setDocumentPath(name,folder.id,folder.name,id,!!copy);
+  // The editor title reflects the most recently saved record, while its editable canvas stays unchanged.
+  if(copy&&applyMark){activePath={...activePath,name,folder:folder.id,folderName:folder.name,id,lastCopyPurpose:$('purpose').value.trim()};updatePath()}
+  else setDocumentPath(name,folder.id,folder.name,id,!!copy);
   onProgress('Dokumen tersimpan.',count+1,count+1);return {id,folder,name,copy};
  }catch(e){if(e.name==='QuotaExceededError')throw Error('Ruang penyimpanan browser penuh.');throw e}
  finally{if(page)page.dispose();if(output){output.width=1;output.height=1}libBusy=false;busy=false;controls();$('saveLocal').disabled=false;$('confirmSave').disabled=false}
@@ -1861,9 +1895,12 @@ $('confirmSave').onclick=async()=>{
  const folder=newFolder?{id:crypto.randomUUID(),kind:'folder',name:folderName,created:Date.now()}:pendingFolders.find(f=>f.id===uid);
  const copy=$('saveCopy').checked,applyMark=copy&&watermarkEnabled&&!!watermarkText();
  if(copy&&!activePath.baked&&!applyMark){$('saveStatus').textContent='Isi watermark dulu untuk menyimpan salinan.';return}
- $('saveStatus').classList.remove('save-cancelled');const progress=$('saveProgress'),controller=new AbortController();progress.hidden=true;progress.value=0;const work=beginWork('saveStatus','Menyimpan dokumen…','confirmSave',{kind:'progress',onVisible:()=>progress.hidden=false});saveCancelState={controller,work,committing:false};lockSaveFields(true);$('cancelSave').disabled=false;
- try{const result=await storeDocument({name,folder,copy,applyMark,newFolder,onProgress:(t,done,total)=>{work.update(t);progress.max=total;progress.value=done},signal:controller.signal,onCommit:()=>{saveCancelState.committing=true;$('cancelSave').disabled=true}});saveDialog.close();say((result.copy?'Salinan':'Dokumen')+' disimpan di '+result.folder.name+' · '+result.name+'.');}
- catch(e){$('saveStatus').textContent=e.name==='AbortError'?'Penyimpanan dibatalkan. Dokumen tetap terbuka.':e.message||'Gagal menyimpan.';$('saveStatus').classList.toggle('save-cancelled',e.name==='AbortError')}finally{work.finish();saveCancelState=null;progress.hidden=true;lockSaveFields(false);$('cancelSave').disabled=false}
+ $('saveStatus').classList.remove('save-cancelled');const progress=$('saveProgress'),controller=new AbortController();
+ showSaveProgress(name,folder);const work=beginWork('saveStatus','Menyiapkan dokumen…','confirmSave',{kind:'progress',delay:0});saveCancelState={controller,work,committing:false};lockSaveFields(true);$('cancelSave').disabled=false;let failure=null;
+ try{const result=await storeDocument({name,folder,copy,applyMark,newFolder,onProgress:(t,done,total)=>{work.update(t);progress.max=total;progress.value=done;const pages=total-1;$('saveProgressDetail').textContent=Math.min(done,pages)+' dari '+pages+' halaman siap';},signal:controller.signal,onCommit:()=>{saveCancelState.committing=true;$('cancelSave').disabled=$('saveCancelWork').disabled=true}});saveDialog.close();say((result.copy?'Salinan':'Dokumen')+' disimpan di '+result.folder.name+' · '+result.name+'.');}
+ catch(e){failure=e}finally{work.finish();saveCancelState=null;restoreSaveForm();lockSaveFields(false);$('cancelSave').disabled=false;$('confirmSave').disabled=false;
+ if(failure){$('saveStatus').textContent=failure.name==='AbortError'?'Penyimpanan dibatalkan. Dokumen tetap terbuka.':failure.message||'Gagal menyimpan.';$('saveStatus').classList.toggle('save-cancelled',failure.name==='AbortError');$('confirmSave').focus({preventScroll:true})}
+ }
 };
 
 // Back is hierarchical on the web and through the Android WebView bridge.
