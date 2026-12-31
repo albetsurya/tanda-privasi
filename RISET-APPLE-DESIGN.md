@@ -60,6 +60,6 @@ Penerapan ke Tanda Privasi mobile/Android WebView:
 - Fitur asli dan pratinjau mobile besar tidak berubah.
 
 ## Pilih foto banyak sekaligus (31 Des 2026)
-- Aksi "Pilih foto" terpisah dari "Pilih file": input `accept="image/*" multiple`, di Android membuka galeri/foto. Maksimal 20 foto, 25 MB per foto, total 100 MB, semua divalidasi bisa didecode sebelum mengganti dokumen saat ini, file tetap lokal.
+- Satu aksi "Pilih dokumen" membuka action sheet gaya iOS dengan pilihan File dan Foto (plus Batal), bukan aksi terpisah. Pilihan Foto memakai input `accept="image/*" multiple`, di Android membuka galeri/foto. Maksimal 20 foto, 25 MB per foto, total 100 MB, semua divalidasi bisa didecode sebelum mengganti dokumen saat ini, file tetap lokal.
 - Setiap foto menjadi halaman yang dinavigasi dengan kontrol Foto n dari N yang sama seperti halaman PDF. Foto disimpan sebagai File dan didecode satu per satu saat ditampilkan/diekspor agar memori ringan. Watermark yang sama diterapkan ke semua foto.
 - Unduh JPG/PNG untuk foto yang ditampilkan, PDF semua foto, atau ZIP semua foto sebagai PNG. ZIP ditulis lokal tanpa library (store, CRC32) di perangkat.
