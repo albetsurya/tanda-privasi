@@ -915,25 +915,33 @@ body[data-workspace=editor] .download-inner #download{min-height:50px;padding:10
 }
 
 
-/* Local operations: a compact activity indicator instead of blocking overlays. */
+/* Activity indicators are transient, scoped, and use the same radial glyph. */
 @keyframes operationSpin{to{transform:rotate(360deg)}}
-[data-working="true"]:not(button){display:flex!important;align-items:center;gap:8px;color:var(--muted)!important;line-height:1.4;font-size:13px}
-[data-working="true"]:not(button)::before{content:'';width:16px;height:16px;flex:none;border:2px solid color-mix(in srgb,var(--accent) 23%,transparent);border-top-color:var(--accent);border-radius:50%;animation:operationSpin .78s linear infinite}
-button[data-working="true"]{position:relative;color:transparent!important;opacity:1!important;--work-ink:var(--accent)}
-button[data-working="true"].primary,button[data-working="true"].primary-action{--work-ink:#fff;background:var(--action-fill)!important}
-button[data-working="true"]>svg,button[data-working="true"]>span{visibility:hidden}
-button[data-working="true"]::after{content:'';position:absolute;width:18px;height:18px;left:calc(50% - 9px);top:calc(50% - 9px);border:2px solid color-mix(in srgb,var(--work-ink) 28%,transparent);border-top-color:var(--work-ink);border-radius:50%;animation:operationSpin .78s linear infinite}
-.lib-name[data-working="true"]{color:var(--ink)!important}
-.lib-name[data-working="true"]>.lib-text{visibility:visible}
-.lib-name[data-working="true"]::after{left:21px;top:calc(50% - 9px)}
-#saveDialog #saveStatus[data-working="true"],#folderCreateStatus[data-working="true"]{color:var(--muted)!important}
-#saveProgress{width:100%;height:4px;accent-color:var(--accent);border:0;border-radius:4px;overflow:hidden;display:block;margin:3px 0}
-#saveProgress[hidden],#scanWork[hidden]{display:none!important}
-#saveProgress::-webkit-progress-bar{background:var(--line);border-radius:4px}
-#saveProgress::-webkit-progress-value{background:var(--accent);border-radius:4px}
+:root{--radial-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cline%20x1%3D%2212%22%20y1%3D%222.5%22%20x2%3D%2212%22%20y2%3D%226.4%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.22%22%20transform%3D%22rotate%280%2012%2012%29%22%2F%3E%3Cline%20x1%3D%2212%22%20y1%3D%222.5%22%20x2%3D%2212%22%20y2%3D%226.4%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.29%22%20transform%3D%22rotate%2830%2012%2012%29%22%2F%3E%3Cline%20x1%3D%2212%22%20y1%3D%222.5%22%20x2%3D%2212%22%20y2%3D%226.4%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.36%22%20transform%3D%22rotate%2860%2012%2012%29%22%2F%3E%3Cline%20x1%3D%2212%22%20y1%3D%222.5%22%20x2%3D%2212%22%20y2%3D%226.4%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.43%22%20transform%3D%22rotate%2890%2012%2012%29%22%2F%3E%3Cline%20x1%3D%2212%22%20y1%3D%222.5%22%20x2%3D%2212%22%20y2%3D%226.4%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.50%22%20transform%3D%22rotate%28120%2012%2012%29%22%2F%3E%3Cline%20x1%3D%2212%22%20y1%3D%222.5%22%20x2%3D%2212%22%20y2%3D%226.4%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.57%22%20transform%3D%22rotate%28150%2012%2012%29%22%2F%3E%3Cline%20x1%3D%2212%22%20y1%3D%222.5%22%20x2%3D%2212%22%20y2%3D%226.4%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.64%22%20transform%3D%22rotate%28180%2012%2012%29%22%2F%3E%3Cline%20x1%3D%2212%22%20y1%3D%222.5%22%20x2%3D%2212%22%20y2%3D%226.4%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.71%22%20transform%3D%22rotate%28210%2012%2012%29%22%2F%3E%3Cline%20x1%3D%2212%22%20y1%3D%222.5%22%20x2%3D%2212%22%20y2%3D%226.4%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.78%22%20transform%3D%22rotate%28240%2012%2012%29%22%2F%3E%3Cline%20x1%3D%2212%22%20y1%3D%222.5%22%20x2%3D%2212%22%20y2%3D%226.4%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.85%22%20transform%3D%22rotate%28270%2012%2012%29%22%2F%3E%3Cline%20x1%3D%2212%22%20y1%3D%222.5%22%20x2%3D%2212%22%20y2%3D%226.4%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.92%22%20transform%3D%22rotate%28300%2012%2012%29%22%2F%3E%3Cline%20x1%3D%2212%22%20y1%3D%222.5%22%20x2%3D%2212%22%20y2%3D%226.4%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.99%22%20transform%3D%22rotate%28330%2012%2012%29%22%2F%3E%3C%2Fsvg%3E")}
+.radial-spinner,[data-work-visible="true"][data-work-kind="spinner"]::before{display:block;width:16px;height:16px;flex:none;background:currentColor;mask:var(--radial-glyph) center/contain no-repeat;-webkit-mask:var(--radial-glyph) center/contain no-repeat;animation:operationSpin .85s steps(12,end) infinite}
+[data-work-visible="true"]:not(button){display:flex!important;align-items:center;gap:7px;color:var(--muted)!important;line-height:1.4;font-size:13px}
+[data-work-visible="true"][data-work-kind="spinner"]:not(button)::before{content:'';color:var(--muted)}
+button[data-work-visible="true"]{position:relative;opacity:1!important;--work-ink:var(--accent)}
+button[data-work-visible="true"][data-work-kind="button"]{color:transparent!important}
+button[data-work-visible="true"].primary,button[data-work-visible="true"].primary-action{--work-ink:#fff;background:var(--action-fill)!important}
+button[data-work-visible="true"][data-work-kind="button"]>:not(.work-button-content){visibility:hidden}
+.work-button-content{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:5px;pointer-events:none;color:var(--work-ink);font-size:inherit;line-height:1.1;font-weight:600;white-space:nowrap;overflow:hidden}
+.work-button-content .radial-spinner{width:17px;height:17px}
+button[data-work-visible="true"].lib-name{color:var(--ink)!important}
+button[data-work-visible="true"].lib-name>.lib-text{visibility:visible}
+.lib-name .work-button-content{width:60px;right:auto}
+#saveDialog #saveStatus.save-cancelled,#saveDialog #saveStatus[data-working="true"],#folderCreateStatus[data-working="true"]{color:var(--muted)!important}
+#saveProgress,#exportProgress{width:100%;height:4px;accent-color:var(--accent);border:0;border-radius:4px;overflow:hidden;display:block;margin:3px 0}
+#saveProgress[hidden],#exportProgress[hidden],#scanWork[hidden],#exportCancel[hidden]{display:none!important}
+#saveProgress::-webkit-progress-bar,#exportProgress::-webkit-progress-bar{background:var(--line);border-radius:4px}
+#saveProgress::-webkit-progress-value,#exportProgress::-webkit-progress-value{background:var(--accent);border-radius:4px}
 #scanWork{align-self:center;margin:0;font-size:13px}
 #scanWork[data-working=true]{color:var(--muted)}
-@media(prefers-reduced-motion:reduce){[data-working="true"]::before,button[data-working="true"]::after{animation:none!important}}
+#exportWork{display:flex;align-items:center;gap:6px;flex:none;min-width:0}
+#exportWork #status{flex:1;min-width:0}
+#exportCancel{min-height:44px;padding:0 10px;color:var(--accent);font-size:13px;background:var(--surface);flex:none}
+@media(max-width:760px){#download .work-button-content{flex-direction:column;gap:3px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.radial-spinner,[data-work-visible="true"][data-work-kind="spinner"]::before{animation:none!important}}
 /* Update notice appears only in the library, never over a document in progress. */
 #apkUpdateBanner[hidden],#menuAppUpdate[hidden],#apkUpdateDialog [hidden]{display:none!important}
 .update-banner{display:flex;align-items:center;gap:10px;flex:none;padding:12px 14px;background:var(--surface2);border:1px solid var(--rule);border-radius:20px}
@@ -963,7 +971,7 @@ button[data-working="true"]::after{content:'';position:absolute;width:18px;heigh
 <div class="empty-local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>File tetap di perangkatmu.</span></div></div>
 <div class="stage"><canvas id="preview" width="960" height="600" role="img" aria-label="Pratinjau dokumen dengan watermark"></canvas><button type="button" class="crop-open" id="cropOpen" aria-label="Potong foto" title="Potong foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v15h15M3 6h15v15"/></svg></button><button type="button" class="expand" id="expand" aria-label="Buka pratinjau penuh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
 <div class="segmented" role="group" aria-label="Tampilan pratinjau"><button type="button" id="compare" aria-pressed="false">Sebelum</button><button type="button" id="after" aria-pressed="true">Sesudah</button></div>
-<div class="pdf-pages" id="pdfPages" hidden><button id="pagePrev" type="button" aria-label="Halaman sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><span id="pageLabel" aria-live="polite">Halaman 1 dari 1</span><button id="pageNext" type="button" aria-label="Halaman berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div><p class="status" id="status" role="status" aria-live="polite">Contoh ilustrasi, bukan dokumen asli.</p>
+<div class="pdf-pages" id="pdfPages" hidden><button id="pagePrev" type="button" aria-label="Halaman sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><span id="pageLabel" aria-live="polite">Halaman 1 dari 1</span><button id="pageNext" type="button" aria-label="Halaman berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div><div id="exportWork"><p class="status" id="status" role="status" aria-live="polite">Contoh ilustrasi, bukan dokumen asli.</p><button id="exportCancel" type="button" hidden>Batal</button></div><progress id="exportProgress" max="1" value="0" aria-label="Progres ekspor halaman" hidden></progress>
 <input id="file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" hidden aria-label="Pilih file gambar atau PDF dari perangkat">
 <input id="photos" type="file" accept="image/*" multiple hidden aria-label="Pilih satu atau banyak foto dari galeri">
 <div class="actions"><button type="button" id="choose" class="choose" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg>Pilih dokumen</button><button type="button" id="sample">Contoh</button><button type="button" id="clear" class="danger" aria-label="Hapus dokumen dari editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg><span>Hapus</span></button></div>
@@ -1054,19 +1062,37 @@ button[data-working="true"]::after{content:'';position:absolute;width:18px;heigh
 const $=id=>document.getElementById(id), canvas=$('preview'), ctx=canvas.getContext('2d');
 // Work indicators are owned by each operation; stale completions cannot clear newer work.
 const workingOwners=new WeakMap();
-function beginWork(status,message,button=null){
+function beginWork(status,message,button=null,{kind='spinner',onVisible=()=>{},delay=140}={}){
  const node=typeof status==='string'?$(status):status,b=typeof button==='string'?$(button):button,token={};
  const oldLabel=b?.getAttribute('aria-label'),wasDisabled=b?.disabled;
- if(node){workingOwners.set(node,token);node.hidden=false;node.dataset.working='true';node.textContent=message}
- if(b){workingOwners.set(b,token);b.dataset.working='true';b.setAttribute('aria-busy','true');b.setAttribute('aria-label',message);b.disabled=true}
- let current=message;
- return {update(text){current=text;if(node&&workingOwners.get(node)===token)node.textContent=text},finish(){
-  if(node&&workingOwners.get(node)===token){workingOwners.delete(node);delete node.dataset.working;if(node.textContent===current)node.textContent='';if(node.id==='scanWork'||node.id==='folderCreateStatus'&&!node.textContent)node.hidden=true}
-  if(b&&workingOwners.get(b)===token){workingOwners.delete(b);delete b.dataset.working;b.removeAttribute('aria-busy');if(oldLabel===null)b.removeAttribute('aria-label');else b.setAttribute('aria-label',oldLabel);b.disabled=wasDisabled}
+ const label=b?.id==='createFolder'?'Buat':b?.id==='download'?(matchMedia('(max-width:760px)').matches?'Ekspor':$('downloadLabel').textContent):b?.textContent.trim()||'';
+ let current=message,visible=false,finished=false,overlay=null;
+ const buttonKind=kind==='progress'?'progress':'button';
+ if(node){workingOwners.set(node,token);node.dataset.working='true'}
+ if(b){workingOwners.set(b,token);b.dataset.working='true';b.dataset.workKind=buttonKind;b.setAttribute('aria-busy','true');b.setAttribute('aria-label',message);b.disabled=true}
+ const timer=setTimeout(()=>{
+  if(finished)return;visible=true;
+  const showButton=b&&workingOwners.get(b)===token&&b.getClientRects().length&&kind!=='progress';
+  if(node&&workingOwners.get(node)===token){node.hidden=false;node.dataset.workVisible='true';node.dataset.workKind=kind==='progress'?'progress':showButton?'text':'spinner';node.textContent=current}
+  if(b&&workingOwners.get(b)===token){b.dataset.workVisible='true';if(showButton){
+   overlay=document.createElement('span');overlay.className='work-button-content';overlay.setAttribute('aria-hidden','true');
+   const spinner=document.createElement('span');spinner.className='radial-spinner';overlay.append(spinner);
+   const ctx=document.createElement('canvas').getContext('2d'),css=getComputedStyle(b);ctx.font=css.fontWeight+' '+css.fontSize+' '+css.fontFamily;
+   const fit=b.id==='download'||(!b.classList.contains('lib-name')&&label&&ctx.measureText(label).width+32<=b.clientWidth);
+   if(fit){const t=document.createElement('span');t.textContent=label;overlay.append(t)}
+   b.append(overlay);
+  }}
+  onVisible();
+ },delay);
+ return {update(text){current=text;if(visible&&node&&workingOwners.get(node)===token)node.textContent=text},finish(){
+  finished=true;clearTimeout(timer);
+  if(node&&workingOwners.get(node)===token){workingOwners.delete(node);delete node.dataset.working;delete node.dataset.workVisible;delete node.dataset.workKind;if(visible&&node.textContent===current)node.textContent='';if(node.id==='scanWork'||node.id==='folderCreateStatus'&&!node.textContent)node.hidden=true}
+  if(overlay)overlay.remove();
+  if(b&&workingOwners.get(b)===token){workingOwners.delete(b);delete b.dataset.working;delete b.dataset.workVisible;delete b.dataset.workKind;b.removeAttribute('aria-busy');if(oldLabel===null)b.removeAttribute('aria-label');else b.setAttribute('aria-label',oldLabel);b.disabled=wasDisabled}
  }};
 }
 const paintWork=()=>Promise.race([new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))),new Promise(resolve=>setTimeout(resolve,60))]);
-function editorWork(message,button){return beginWork($('libraryDialog').open?'libraryStatus':'status',message,button)}
+function editorWork(message,button,options){return beginWork($('libraryDialog').open?'libraryStatus':'status',message,button,options)}
 const base=document.createElement('canvas'), bctx=base.getContext('2d');
 let hasImage=false, isSample=true, before=false, busy=false, generation=0;
 // Editing watermark fields requests a watermark; preview comparison is independent.
@@ -1235,30 +1261,37 @@ async function pageSource(n){
   if(photos.length){const c=await decodePhoto(photos[n-1].file);return {canvas:c,width:c.width*.75,height:c.height*.75,dispose:()=>{c.width=1;c.height=1}}}
   return {canvas:base,width:base.width*.75,height:base.height*.75,dispose:()=>{}};
 }
+let exportCancelState=null;
+function throwIfCancelled(signal){if(signal?.aborted)throw new DOMException('Proses dibatalkan.','AbortError')}
+function cancelExport(){const state=exportCancelState;if(!state||state.committing||state.controller.signal.aborted)return;state.controller.abort();$('exportCancel').disabled=true;state.work.update('Membatalkan ekspor…')}
+$('exportCancel').onclick=cancelExport;
 async function exportDocument(original=false){
  if(!hasImage||(!original&&watermarkEnabled&&!watermarkText())||busy||(original&&activePath.baked))return;
  const applyMark=!original&&watermarkEnabled;
  const prefix=applyMark||activePath.baked?'watermark-dokumen':'dokumen-tanpa-watermark';
- busy=true;const work=editorWork('Menyiapkan file di perangkat…',original?'downloadOriginal':'download');controls();const out=document.createElement('canvas'),mime=$('format').value;let page;
+ const mime=$('format').value,multi=mime==='application/pdf'||mime==='application/zip',progress=$('exportProgress'),controller=new AbortController();
+ busy=true;progress.hidden=true;progress.value=0;$('exportCancel').hidden=true;$('exportCancel').disabled=false;
+ const work=editorWork('Menyiapkan file di perangkat…',original?'downloadOriginal':'download',{kind:multi?'progress':'spinner',onVisible:()=>{if(!exportCancelState?.committing){$('exportCancel').hidden=false;if(multi)progress.hidden=false}}});exportCancelState={controller,work,committing:false};controls();const out=document.createElement('canvas');let page;
+ const check=()=>throwIfCancelled(controller.signal),startCommit=()=>{check();exportCancelState.committing=true;$('exportCancel').disabled=true};
  try{
-  await paintWork();const count=pdfDoc?pdfDoc.numPages:photos.length||1;
+  await paintWork();check();const count=pdfDoc?pdfDoc.numPages:photos.length||1;progress.max=count+1;
   if(mime==='application/pdf'||mime==='application/zip'){
    const pages=[],entries=[];let byteTotal=0;
    for(let n=1;n<=count;n++){
-    work.update('Menyiapkan '+(mime==='application/zip'?'ZIP':'PDF')+' · '+n+' dari '+count+(photos.length?' foto':' halaman')+'…');
-    page=await pageSource(n);
+    check();work.update('Menyiapkan '+(mime==='application/zip'?'ZIP':'PDF')+' · '+n+' dari '+count+(photos.length?' foto':' halaman')+'…');
+    page=await pageSource(n);check();
     draw(out,!applyMark,page.canvas,cropForPage(n));
-    const blob=await canvasBlob(out,mime==='application/zip'?'image/png':'image/jpeg',.93),bytes=new Uint8Array(await blob.arrayBuffer());
+    const blob=await canvasBlob(out,mime==='application/zip'?'image/png':'image/jpeg',.93),bytes=new Uint8Array(await blob.arrayBuffer());check();
     byteTotal+=bytes.length;if(byteTotal>80*1024*1024)throw new Error('export-limit');
     if(mime==='application/zip')entries.push({name:prefix+'-'+($('date').value||today())+'-'+String(n).padStart(2,'0')+'.png',bytes});
     else pages.push({bytes,pxw:out.width,pxh:out.height,width:page.width*out.width/page.canvas.width,height:page.height*out.height/page.canvas.height});
-    page.dispose();page=null;out.width=1;out.height=1;
+    page.dispose();page=null;out.width=1;out.height=1;progress.value=n;
    }
-   if(mime==='application/zip')downloadBlob(zipStore(entries),'.zip',prefix);else downloadBlob(rasterPdf(pages),'.pdf',prefix);
-  }else{draw(out,!applyMark);downloadBlob(await canvasBlob(out,mime),mime==='image/jpeg'?'.jpg':'.png',prefix)}
+   work.update('Menyelesaikan file…');await paintWork();startCommit();if(mime==='application/zip')downloadBlob(zipStore(entries),'.zip',prefix);else downloadBlob(rasterPdf(pages),'.pdf',prefix);
+  }else{draw(out,!applyMark);const blob=await canvasBlob(out,mime);check();startCommit();downloadBlob(blob,mime==='image/jpeg'?'.jpg':'.png',prefix)}
   say(applyMark||activePath.baked?'Hasil berwatermark siap diunduh.':'File tanpa watermark siap diunduh.');
- }catch(err){say(err?.message==='export-limit'?'Hasil terlalu besar. Kurangi jumlah foto/halaman atau pilih format lain.':'Gagal membuat file. Coba format lain.',true)}
- finally{if(page)page.dispose();out.width=1;out.height=1;work.finish();busy=false;controls()}
+ }catch(err){if(err?.name==='AbortError')say('Ekspor dibatalkan. Dokumen tetap terbuka.');else say(err?.message==='export-limit'?'Hasil terlalu besar. Kurangi jumlah foto/halaman atau pilih format lain.':'Gagal membuat file. Coba format lain.',true)}
+ finally{if(page)page.dispose();out.width=1;out.height=1;work.finish();exportCancelState=null;progress.hidden=true;$('exportCancel').hidden=true;$('exportCancel').disabled=false;busy=false;controls()}
 }
 $('download').addEventListener('click',()=>exportDocument());
 $('downloadOriginal').addEventListener('click',async()=>{
@@ -1417,7 +1450,7 @@ let scanSource=null, scanResult=null, scanMode='start', scanPoints=[], scanPages
 let scanDrag=null;
 const cornerButtons=[...document.querySelectorAll('.crop-point')], scanDialog=$('scanDialog');
 function startScanWork(message,button=null){
- const work=beginWork('scanWork',message,button),locked=[...scanDialog.querySelectorAll('button:not(.crop-point)')].filter(b=>b!==$(button||'')&&b!==button).map(b=>[b,b.disabled]);
+ const work=beginWork('scanWork',message,button,{delay:scanSource&&scanSource.width*scanSource.height>=2000000?0:140}),locked=[...scanDialog.querySelectorAll('button:not(.crop-point)')].filter(b=>b!==$(button||'')&&b!==button).map(b=>[b,b.disabled]);
  scanBusy=true;for(const [b] of locked)b.disabled=true;$('scanStage').setAttribute('aria-busy','true');
  return {finish(){work.finish();scanBusy=false;for(const [b,disabled] of locked)b.disabled=disabled;$('scanStage').removeAttribute('aria-busy');if(scanDialog.open){$('scanFinish').disabled=scanMode!=='start'||!scanPages.length;$('takeScan').disabled=$('chooseScan').disabled=scanPages.length>=maxPhotos}}};
 }
@@ -1657,7 +1690,7 @@ const newFolderDialog=$('newFolderDialog'),folderNameInput=$('folderName');
 let folderCreating=false,folderCreated=false,folderPromptReturn=null;
 function placeFolderPrompt(){if(!newFolderDialog.open)return;const v=window.visualViewport,w=v?.width||innerWidth,h=v?.height||innerHeight;newFolderDialog.style.setProperty('--folder-center-x',((v?.offsetLeft||0)+w/2)+'px');newFolderDialog.style.setProperty('--folder-center-y',((v?.offsetTop||0)+h/2)+'px');newFolderDialog.style.setProperty('--folder-visible-height',Math.max(120,h-24)+'px')}
 function folderError(message=''){const status=$('folderCreateStatus');status.textContent=message;status.hidden=!message}
-function syncFolderPrompt(){const filled=!!folderNameInput.value.trim();$('createFolder').disabled=folderCreating||!filled;$('cancelNewFolder').disabled=folderCreating;$('clearFolderName').hidden=!folderNameInput.value||folderCreating;folderNameInput.readOnly=folderCreating;$('createFolder').textContent=folderCreating?'Membuat…':'Buat';$('newFolderForm').setAttribute('aria-busy',String(folderCreating))}
+function syncFolderPrompt(){const filled=!!folderNameInput.value.trim();$('createFolder').disabled=folderCreating||!filled;$('cancelNewFolder').disabled=folderCreating;$('clearFolderName').hidden=!folderNameInput.value||folderCreating;folderNameInput.readOnly=folderCreating;$('createFolder').textContent='Buat';$('newFolderForm').setAttribute('aria-busy',String(folderCreating))}
 function showNewFolder(){if(libBusy||folderCreating||newFolderDialog.open)return;clearSearch();folderPromptReturn=sourceReturn;folderCreated=false;folderNameInput.value='';folderError();syncFolderPrompt();newFolderDialog.showModal();placeFolderPrompt();folderNameInput.focus({preventScroll:true})}
 function cancelFolderPrompt(){if(!folderCreating&&newFolderDialog.open){folderNameInput.value='';folderError();syncFolderPrompt();newFolderDialog.close()}}
 $('folderNew').onclick=e=>openSource(e,true);$('emptyFolderNew').onclick=e=>openSource(e,true);
@@ -1731,11 +1764,12 @@ function updateSaveMode({rename=false}={}){
  $('saveHelp').textContent=$('saveCopy').checked?'Salinan baru disimpan lokal dengan watermark. Tidak dienkripsi aplikasi; dokumen sumber tidak ditimpa.':'Simpan salinan sumber tanpa watermark. File tetap di perangkat, tidak dienkripsi aplikasi, dan tidak menimpa dokumen sebelumnya.';
  if(photoCrops.size)$('saveHelp').textContent+=' Area crop aktif ikut disimpan.';
 }
-let saveLoadVersion=0;
+let saveLoadVersion=0,saveCancelState=null;
+function cancelSavePreparation(){const state=saveCancelState;if(!state||state.committing||state.controller.signal.aborted)return;state.controller.abort();$('cancelSave').disabled=true;state.work.update('Membatalkan penyimpanan…')}
 function lockSaveFields(locked){for(const id of ['saveName','saveNewFolder'])$(id).readOnly=locked;$('saveFolder').disabled=locked;if(locked){$('saveOriginal').disabled=$('saveCopy').disabled=true}else updateSaveMode();syncThemedFields()}
 $('saveEditor').onclick=async()=>{
  if(busy||!hasImage)return;
- $('saveStatus').textContent='';$('saveNewFolder').value='';$('saveName').value='';saveDefaultName='';
+ $('saveStatus').classList.remove('save-cancelled');$('saveStatus').textContent='';$('saveNewFolder').value='';$('saveName').value='';saveDefaultName='';
  $('confirmSave').disabled=true;saveDialog.showModal();placeSaveSheet();$('cancelSave').focus({preventScroll:true});const version=++saveLoadVersion;const work=beginWork('saveStatus','Memuat folder tujuan…','confirmSave');lockSaveFields(true);
  try{
   const all=await dbOp('readonly','getAll');if(!saveDialog.open||version!==saveLoadVersion)return;pendingFolders=all.filter(x=>x.kind==='folder').sort((a,b)=>a.name.localeCompare(b.name,'id'));
@@ -1751,25 +1785,25 @@ $('saveEditor').onclick=async()=>{
 };
 $('saveFolder').onchange=()=>{$('saveNewFolderWrap').hidden=$('saveFolder').value!=='__new__';if(!$('saveNewFolderWrap').hidden)$('saveNewFolder').focus()};
 $('saveCopy').onchange=$('saveOriginal').onchange=()=>updateSaveMode({rename:true});
-$('cancelSave').onclick=()=>{if(!libBusy)saveDialog.close()};
-saveDialog.addEventListener('cancel',e=>{if(libBusy)e.preventDefault()});saveDialog.addEventListener('close',()=>{saveLoadVersion++});
-async function storeDocument({name,folder,copy=false,applyMark=false,newFolder=false,onProgress=()=>{}}){
+$('cancelSave').onclick=()=>{if(libBusy)cancelSavePreparation();else saveDialog.close()};
+saveDialog.addEventListener('cancel',e=>{if(libBusy){e.preventDefault();cancelSavePreparation()}});saveDialog.addEventListener('close',()=>{saveLoadVersion++});
+async function storeDocument({name,folder,copy=false,applyMark=false,newFolder=false,onProgress=()=>{},signal,onCommit=()=>{}}){
  if(busy||libBusy||!hasImage)throw Error('Editor sedang memproses dokumen.');
  if(!name||!folder?.id)throw Error('Isi nama dan folder.');
  libBusy=true;busy=true;controls();$('saveLocal').disabled=true;$('confirmSave').disabled=true;
  let page,output;
  try{
   const pages=[],count=pdfDoc?pdfDoc.numPages:photos.length||1;let size=0;
-  onProgress('Menyiapkan dokumen…',0,count+1);await paintWork();
+  onProgress('Menyiapkan dokumen…',0,count+1);await paintWork();throwIfCancelled(signal);
   for(let i=1;i<=count;i++){
-   onProgress('Menyiapkan halaman '+i+' dari '+count+'…',i-1,count+1);page=await pageSource(i);
+   throwIfCancelled(signal);onProgress('Menyiapkan halaman '+i+' dari '+count+'…',i-1,count+1);page=await pageSource(i);throwIfCancelled(signal);
    let src=page.canvas;
    if(applyMark||cropForPage(i)){output=document.createElement('canvas');draw(output,!applyMark,src,cropForPage(i));src=output}
-   const blob=await canvasBlob(src,'image/png');size+=blob.size;
+   const blob=await canvasBlob(src,'image/png');throwIfCancelled(signal);size+=blob.size;
    if(size>maxPhotoTotal)throw Error('Dokumen terlalu besar untuk koleksi lokal.');
    pages.push(blob);page.dispose();page=null;if(output){output.width=1;output.height=1;output=null}
   }
-  onProgress('Menyimpan ke folder…',count,count+1);const db=await dbOpen(),id=crypto.randomUUID();
+  onProgress('Menyiapkan penyimpanan…',count,count+1);const db=await dbOpen(),id=crypto.randomUUID();throwIfCancelled(signal);onCommit();onProgress('Menyimpan ke folder…',count,count+1);
   // Size check and both writes happen in a single read-write transaction.
   await new Promise((resolve,reject)=>{
    const tx=db.transaction('records','readwrite'),st=tx.objectStore('records');let customError;
@@ -1796,9 +1830,9 @@ $('confirmSave').onclick=async()=>{
  const folder=newFolder?{id:crypto.randomUUID(),kind:'folder',name:folderName,created:Date.now()}:pendingFolders.find(f=>f.id===uid);
  const copy=$('saveCopy').checked,applyMark=copy&&watermarkEnabled&&!!watermarkText();
  if(copy&&!activePath.baked&&!applyMark){$('saveStatus').textContent='Isi watermark dulu untuk menyimpan salinan.';return}
- const work=beginWork('saveStatus','Menyimpan dokumen…','confirmSave'),progress=$('saveProgress');progress.hidden=false;progress.value=0;lockSaveFields(true);$('cancelSave').disabled=true;
- try{const result=await storeDocument({name,folder,copy,applyMark,newFolder,onProgress:(t,done,total)=>{work.update(t);progress.max=total;progress.value=done}});saveDialog.close();say((result.copy?'Salinan':'Dokumen')+' disimpan di '+result.folder.name+' · '+result.name+'.');}
- catch(e){$('saveStatus').textContent=e.message||'Gagal menyimpan.'}finally{work.finish();progress.hidden=true;lockSaveFields(false);$('cancelSave').disabled=false}
+ $('saveStatus').classList.remove('save-cancelled');const progress=$('saveProgress'),controller=new AbortController();progress.hidden=true;progress.value=0;const work=beginWork('saveStatus','Menyimpan dokumen…','confirmSave',{kind:'progress',onVisible:()=>progress.hidden=false});saveCancelState={controller,work,committing:false};lockSaveFields(true);$('cancelSave').disabled=false;
+ try{const result=await storeDocument({name,folder,copy,applyMark,newFolder,onProgress:(t,done,total)=>{work.update(t);progress.max=total;progress.value=done},signal:controller.signal,onCommit:()=>{saveCancelState.committing=true;$('cancelSave').disabled=true}});saveDialog.close();say((result.copy?'Salinan':'Dokumen')+' disimpan di '+result.folder.name+' · '+result.name+'.');}
+ catch(e){$('saveStatus').textContent=e.name==='AbortError'?'Penyimpanan dibatalkan. Dokumen tetap terbuka.':e.message||'Gagal menyimpan.';$('saveStatus').classList.toggle('save-cancelled',e.name==='AbortError')}finally{work.finish();saveCancelState=null;progress.hidden=true;lockSaveFields(false);$('cancelSave').disabled=false}
 };
 
 // Back is hierarchical on the web and through the Android WebView bridge.
@@ -1813,7 +1847,7 @@ $('closeScan').onclick=closeScanSafely;
 $('scanDialog').addEventListener('cancel',e=>{e.preventDefault();closeScanSafely()});
 function backAction(){
  const d=topOverlay();
- if(d){if(d.id==='newFolderDialog'){cancelFolderPrompt();return true}if(d.id==='saveDialog'&&libBusy||d.id==='cropDialog'&&cropBusy)return true;if(d.id==='scanDialog'){closeScanSafely();return true}d.close();return true}
+ if(d){if(d.id==='newFolderDialog'){cancelFolderPrompt();return true}if(d.id==='saveDialog'&&libBusy){cancelSavePreparation();return true}if(d.id==='cropDialog'&&cropBusy)return true;if(d.id==='scanDialog'){closeScanSafely();return true}d.close();return true}
  if(lib.open){
   if(libBusy||openingRecord||busy)return true;
   if(!$('librarySearchWrap').hidden){clearSearch();listLibrary();$('librarySearch').focus();return true}
