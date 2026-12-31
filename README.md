@@ -6,7 +6,7 @@ Watermark untuk dokumen privasi: KTP, KK, paspor, ijazah, dan dokumen pribadi la
 
 ## Fitur
 
-Fitur aplikasi tidak berubah oleh desain; gaya UI/UX saja yang mengadopsi style Apple apps (latar bersih, kartu radius besar, tombol pill biru, segmented control, switch, slider, material blur, dark mode mengikuti sistem, animasi spring yang bisa diinterupsi). Tidak ada status bar iPhone, Dynamic Island, bingkai HP, layar koleksi, tab Dokumen/Pengaturan, avatar, atau search/filter, karena itu bukan fitur aplikasi ini. Semua ikon adalah vektor SVG garis dengan stroke seragam dan ujung membulat; logo brand tetap stamp-mark asli.
+Fitur aplikasi tidak berubah oleh desain; gaya UI/UX saja yang mengadopsi style Apple apps (latar bersih, kartu radius besar, tombol pill biru, segmented control, switch, slider, material blur, pilihan tema Terang/Gelap/Ikuti sistem yang tersimpan di perangkat (default ikuti sistem), animasi spring yang bisa diinterupsi). Tidak ada status bar iPhone, Dynamic Island, bingkai HP, layar koleksi, tab Dokumen/Pengaturan, avatar, atau search/filter, karena itu bukan fitur aplikasi ini. Semua ikon adalah vektor SVG garis dengan stroke seragam dan ujung membulat; logo brand tetap stamp-mark asli.
 
 - Unggah JPG, PNG, WebP, dan PDF maks 25 MB, PDF maks 20 halaman, navigasi halaman PDF.
 - Pratinjau sebelum/sesudah dan pratinjau penuh.

@@ -52,3 +52,9 @@ Penerapan ke Tanda Privasi mobile/Android WebView:
 - Fitur asli tidak berubah.
 
 - Pratinjau bukan bottom sheet kecil: di mobile pratinjau mengisi area utama layar sebagai kanvas editor, pengaturan berada di sheet terpisah yang mengintip 62px, ditarik/diketuk untuk membuka di atas pratinjau, lalu ditutup kembali tanpa mengecilkan pratinjau secara permanen. Snap sheet memakai proyeksi momentum dari kecepatan lepas. Download bar tetap melayang di bawah sheet.
+
+## Pilihan tema Terang/Gelap/Ikuti sistem (31 Des 2026)
+- Kontrol segmented gaya iOS di toolbar material blur: ikon matahari (Terang), bulan (Gelap), lingkaran separuh (Ikuti sistem), SVG garis stroke 1.8 standar SF Symbols style, indikator pill meluncur spring, target sentuh 44px, tanpa teks header di mobile.
+- Default Ikuti sistem. Pilihan tersimpan di localStorage perangkat (`tanda-privasi-theme`) dan diterapkan sebelum render pertama agar tidak berkedip. Mode sistem mengikuti perubahan prefers-color-scheme secara langsung.
+- Variabel warna semantik berjenjang untuk terang dan gelap, color-scheme dan theme-color mengikuti tema efektif. Transisi tema halus 350ms, dimatikan saat prefers-reduced-motion.
+- Fitur asli dan pratinjau mobile besar tidak berubah.
