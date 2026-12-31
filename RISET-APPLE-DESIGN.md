@@ -72,3 +72,10 @@ Penerapan ke Tanda Privasi mobile/Android WebView:
 - Scanner memakai topbar terpusat, target 44 px, ilustrasi fungsional, filter segmented. Crop manual, pemrosesan dan penyimpanan lokal tetap sama.
 - Animasi spring tetap dapat dibalik saat bergerak; perpindahan tab tidak mengubah detent, transisi biasa 180–260 ms tanpa pantulan. Reduced motion tetap dihormati.
 - Audit Anti-Slop: tidak ada klaim, testimoni, jaringan upload maupun fitur baru palsu. Bentuk dan aksen dipilih untuk alur dokumen, bukan hiasan; dialog dan input diuji pada mobile terang/gelap, desktop, keyboard virtual simulasi dan reduced motion. Tes regresi scanner, koleksi, ekspor, PDF, navigasi dan state folder melindungi fungsi yang sudah ada. Kamera fisik Android/iOS dan keyboard fisik tidak diuji.
+
+## Live preview watermark dan ekspor (31 Des 2026)
+- Design read tetap utilitas dokumen Apple-inspired, energy 1 / rhythm 2 / motion 2. Fokus tetap kanvas; teks dan alat gaya mengubah kanvas langsung tanpa toggle lintas tab.
+- Scan memulai dengan tujuan kosong dan dapat diekspor tanpa watermark. Saat mengisi tujuan, tanggal, atau mengubah gaya, editor otomatis menampilkan hasil dan pindah ke Sesudah; jika tujuan/tanggal belum lengkap, beri petunjuk dan tahan ekspor watermark utama sampai valid.
+- Hasil hanya mengatur format dan menjelaskan keluaran. Ekspor tanpa watermark menjadi tindakan sekunder eksplisit dengan konfirmasi, tidak mengubah pengaturan preview. Ekspor utama tetap mengambil watermark meskipun pengguna sedang membandingkan Sebelum. Salinan permanen yang sudah berwatermark tidak dapat diklaim sebagai dokumen tanpa watermark.
+- Reset tampilan berada dalam Tampilan; simpan setelah perubahan secara default memilih salinan berwatermark. Dokumen asli tetap tidak ditimpa. Input tujuan/penerima tidak dibawa ke dokumen baru.
+- Gate scoped Anti-Slop: tidak ada kontrol tersembunyi yang wajib diaktifkan, tidak ada ungkapan pemasaran/claim, seluruh aksi diuji dengan dokumen sintetis. Tes memastikan hasil PNG berwatermark dan tanpa watermark cocok piksel dengan preview masing-masing; keyboard, dark mode dan ukuran 320–1440 px tetap didukung.
