@@ -13,7 +13,8 @@
  var nativeTheme='';try{nativeTheme=window.AndroidBridge?.getSystemTheme?.()}catch(e){}
  var system=nativeTheme==='dark'||nativeTheme==='light'?nativeTheme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
  root.dataset.theme=choice;root.dataset.effectiveTheme=choice==='system'?system:choice;
- document.getElementById('themeColor').content=root.dataset.effectiveTheme==='dark'?'#101313':'#f5f5f7';
+ document.getElementById('themeColor').content=root.dataset.effectiveTheme==='dark'?'#121516':'#f2f5f6';
+ try{window.AndroidBridge?.setSystemBarsTheme?.(choice,'collection')}catch(e){}
 })();
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1498,6 +1499,12 @@ function getSystemTheme(){
  return systemDark.matches?'dark':'light'
 }
 function effectiveTheme(choice){return choice==='system'?getSystemTheme():choice}
+function syncNativeBars(){
+ const root=document.documentElement,collection=$('libraryDialog').open&&!['scanDialog','cropDialog','fullPreview'].some(id=>$(id).open);
+ const dark=root.dataset.effectiveTheme==='dark',surface=collection?'collection':'workspace';
+ $('themeColor').content=dark?(collection?'#121516':'#101313'):(collection?'#f2f5f6':'#f2f5f5');
+ try{window.AndroidBridge?.setSystemBarsTheme?.(root.dataset.theme,surface)}catch(e){}
+}
 function applyTheme(choice,{save=false,animate=false}={}){
   if(!['light','dark','system'].includes(choice))choice='system';
   const root=document.documentElement;
@@ -1505,13 +1512,13 @@ function applyTheme(choice,{save=false,animate=false}={}){
   root.dataset.theme=choice;root.dataset.effectiveTheme=effectiveTheme(choice);
   themeSeg.style.setProperty('--index',String(themeButtons.findIndex(b=>b.dataset.themeChoice===choice)));
   themeButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeChoice===choice)));
-  $('themeColor').content=root.dataset.effectiveTheme==='dark'?'#101313':'#f5f5f7';
+  syncNativeBars();
   if(save){try{localStorage.setItem('tanda-privasi-theme',choice)}catch(e){}}
 }
 themeButtons.forEach(b=>b.addEventListener('click',()=>applyTheme(b.dataset.themeChoice,{save:true,animate:true})));
 function refreshSystemTheme(){
  const root=document.documentElement;
- if(root.dataset.theme==='system'&&root.dataset.effectiveTheme!==getSystemTheme())applyTheme('system',{animate:true})
+ if(root.dataset.theme==='system'&&root.dataset.effectiveTheme!==getSystemTheme())applyTheme('system',{animate:true});else syncNativeBars()
 }
 // Android explicitly reports its current UI configuration; normal browsers use the media query.
 window.__markvacyRefreshSystemTheme=refreshSystemTheme;
@@ -1519,6 +1526,8 @@ if(systemDark.addEventListener)systemDark.addEventListener('change',refreshSyste
 window.addEventListener('pageshow',refreshSystemTheme);window.addEventListener('focus',refreshSystemTheme);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSystemTheme()});
 applyTheme(document.documentElement.dataset.theme);
+const systemBarObserver=new MutationObserver(syncNativeBars);
+for(const id of ['libraryDialog','scanDialog','cropDialog','fullPreview'])systemBarObserver.observe($(id),{attributes:true,attributeFilter:['open']});
 // Local scanner: four-point projective transform; no network or backend.
 let scanSource=null, scanResult=null, scanMode='start', scanPoints=[], scanPages=[],scanFilter='color',scanBusy=false;
 let scanDrag=null;

@@ -24,6 +24,11 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsetsController;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -176,13 +181,58 @@ public class MainActivity extends Activity {
         }catch(Exception e){updateError="Tidak dapat membuka pemasang Android. Coba lagi.";updateStatus="error";}
     }
 
+    private String barChoice="system", barSurface="collection";
+    private String systemTheme() {
+        int night=getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return night==Configuration.UI_MODE_NIGHT_YES?"dark":"light";
+    }
+    private String effectiveBarTheme() { return "system".equals(barChoice)?systemTheme():barChoice; }
+    private void applySystemBars() {
+        boolean dark="dark".equals(effectiveBarTheme());
+        boolean collection="collection".equals(barSurface);
+        int color=Color.parseColor(dark?(collection?"#121516":"#101313"):(collection?"#f2f5f6":"#f2f5f5"));
+        Window window=getWindow();
+        window.setBackgroundDrawable(new ColorDrawable(color));
+        window.setStatusBarColor(color);
+        // API 24-25 cannot show dark navigation icons; use the dark neutral fallback there.
+        window.setNavigationBarColor(!dark&&Build.VERSION.SDK_INT<26?Color.parseColor("#101313"):color);
+        if(Build.VERSION.SDK_INT>=28)window.setNavigationBarDividerColor(color);
+        if(Build.VERSION.SDK_INT>=30){
+            WindowInsetsController c=window.getInsetsController();
+            if(c!=null){
+                int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                c.setSystemBarsAppearance(dark?0:mask,mask);
+            }
+        }else{
+            View decor=window.getDecorView();
+            int mask=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if(Build.VERSION.SDK_INT>=26)mask|=View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            int flags=decor.getSystemUiVisibility();
+            decor.setSystemUiVisibility(dark?(flags&~mask):(flags|mask));
+        }
+        if(web!=null)web.setBackgroundColor(color);
+    }
+
     public class Bridge {
+        @JavascriptInterface
+        public void setSystemBarsTheme(String choice,String surface) {
+            if(!("light".equals(choice)||"dark".equals(choice)||"system".equals(choice))||
+                !("collection".equals(surface)||"workspace".equals(surface)))return;
+            runOnUiThread(()->{
+                if(!choice.equals(barChoice)){
+                    barChoice=choice;
+                    getSharedPreferences("markvacy-ui",MODE_PRIVATE).edit().putString("theme",choice).apply();
+                }
+                barSurface=surface;
+                applySystemBars();
+            });
+        }
+
 
         // Read-only device theme, independent of the Activity's fixed visual theme.
         @JavascriptInterface
         public String getSystemTheme() {
-            int night = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-            return night == Configuration.UI_MODE_NIGHT_YES ? "dark" : "light";
+            return systemTheme();
         }
 
         // Version-only bridge: no document or device identifiers leave the app.
@@ -413,6 +463,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        String savedTheme=getSharedPreferences("markvacy-ui",MODE_PRIVATE).getString("theme","system");
+        barChoice="light".equals(savedTheme)||"dark".equals(savedTheme)?savedTheme:"system";
+        applySystemBars();
         if (Build.VERSION.SDK_INT < 29 &&
             checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, STORAGE_PERM);
@@ -423,6 +476,7 @@ public class MainActivity extends Activity {
         }
         web = new WebView(this);
         setContentView(web);
+        applySystemBars();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -518,14 +572,22 @@ public class MainActivity extends Activity {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        applySystemBars();
         refreshSystemTheme();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        applySystemBars();
         refreshSystemTheme();
         if("permission".equals(updateStatus)&&Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls())updateStatus="ready";
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if(hasFocus)applySystemBars();
     }
 
     @Override
