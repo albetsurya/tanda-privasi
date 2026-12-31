@@ -64,3 +64,7 @@ Keeps the guarded startup code from 1.0.10. Adds explicit Android Sharesheet for
 
 ### Scanner candidate 1.0.12
 Inherits 1.0.11 share and backup improvements. Adds optional camera permission, requested only by an HTTPS WebView video-capture request from the exact app origin. Microphone requests are denied. Live camera and auto-capture are tested with synthetic browser MediaStream frames; actual Android camera permission/capture and startup require physical-device confirmation. Metadata in downloads/android-recovery-1.0.12.json; public update remains at 1.0.8 until a device launch/share/camera check succeeds.
+
+
+### Privacy candidate 1.0.13
+Inherits camera and Sharesheet from 1.0.12. Optional strong biometric unlocking uses Android 11+ BiometricPrompt and an authentication-bound AndroidKeyStore AES-GCM key wrapping the document key. Password remains the recovery mechanism. Browser integration and native bridge mocks/static checks passed; the signed APK compiled, but physical startup, camera, sharing and enrollment/unlock are not verified. Public update pointer remains 1.0.8 until device confirmation. Candidate metadata: downloads/android-recovery-1.0.13.json.

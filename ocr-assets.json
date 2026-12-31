@@ -1,0 +1,66 @@
+[
+  {
+    "path": "/vendor/ocr/tesseract.min.js",
+    "source": "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js",
+    "gzip": false,
+    "bytes": 62961,
+    "sha256": "10fff78484067759c43028a02a72d76d0b90eb17302bb23b58a9ec5410bc928b",
+    "type": "application/javascript"
+  },
+  {
+    "path": "/vendor/ocr/worker.min.js",
+    "source": "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js",
+    "gzip": false,
+    "bytes": 111162,
+    "sha256": "38645599043239c0eb6db08a6504a92dcdc292200535f3e9339cd77c4443b842",
+    "type": "application/javascript"
+  },
+  {
+    "path": "/vendor/ocr/tesseract-core-lstm.wasm.js",
+    "source": "https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0/tesseract-core-lstm.wasm.js",
+    "gzip": false,
+    "bytes": 3954181,
+    "sha256": "775a35df6f2ae100e02609443e6bd5cafcd07983dd6175454ca4a432a7730687",
+    "type": "application/javascript"
+  },
+  {
+    "path": "/vendor/ocr/eng.traineddata.gz",
+    "source": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/eng.traineddata",
+    "gzip": true,
+    "bytes": 1984257,
+    "sha256": "4c2eca50c078bff5714711eec96f229a5ee4d1eeae063bb67409a0e214d6e376",
+    "type": "application/octet-stream"
+  },
+  {
+    "path": "/vendor/ocr/ind.traineddata.gz",
+    "source": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/ind.traineddata",
+    "gzip": true,
+    "bytes": 611720,
+    "sha256": "713bae16df562def89e913fd2900d0ba99cdfe511d348d6c91538124f01da7be",
+    "type": "application/octet-stream"
+  },
+  {
+    "path": "/vendor/ocr/LICENSE-tesseract-js.txt",
+    "source": "https://raw.githubusercontent.com/naptha/tesseract.js/v6.0.1/LICENSE.md",
+    "gzip": false,
+    "bytes": 11357,
+    "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+    "type": "text/plain; charset=utf-8"
+  },
+  {
+    "path": "/vendor/ocr/LICENSE-tesseract-core.txt",
+    "source": "https://raw.githubusercontent.com/naptha/tesseract.js-core/v6.0.0/LICENSE",
+    "gzip": false,
+    "bytes": 11358,
+    "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+    "type": "text/plain; charset=utf-8"
+  },
+  {
+    "path": "/vendor/ocr/LICENSE-tessdata.txt",
+    "source": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/LICENSE",
+    "gzip": false,
+    "bytes": 11358,
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "type": "text/plain; charset=utf-8"
+  }
+]

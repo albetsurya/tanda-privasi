@@ -2,6 +2,7 @@
 // Butuh env: CLOUDFLARE_ACCOUNT_ID dan CLOUDFLARE_API_TOKEN (jangan simpan di repo).
 // Ikon PNG dan vendor PDF.js sudah ada di KV dan tidak ditimpa script ini.
 import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 const token = process.env.CLOUDFLARE_API_TOKEN;
@@ -30,6 +31,19 @@ async function put(key, value) {
   if (!res.ok) throw new Error(`KV put ${key} gagal: ${res.status} ${await res.text()}`);
 }
 
+// Stage public OCR models before exposing HTML that references them.
+const ocr = JSON.parse(await readFile(new URL("../ocr-assets.json", import.meta.url), "utf8"));
+for (const asset of ocr) {
+  const bytes = await readFile(new URL(".." + asset.path, import.meta.url));
+  if (bytes.length !== asset.bytes || createHash("sha256").update(bytes).digest("hex") !== asset.sha256)
+    throw new Error("OCR asset integrity mismatch: " + asset.path);
+  // 180,000 raw bytes is divisible by 3, so joined base64 chunks decode exactly.
+  const chunkSize = 180000;
+  const chunks = Math.ceil(bytes.length / chunkSize);
+  for (let i = 0; i < chunks; i++) await put(asset.path + ":" + i, bytes.subarray(i * chunkSize, (i + 1) * chunkSize).toString("base64"));
+  await put(asset.path + ":meta", JSON.stringify({ type: asset.type, chunks }));
+  console.log("deployed OCR", asset.path, bytes.length, "bytes");
+}
 for (const [route, file, type] of assets) {
   const bytes = await readFile(new URL(`../${file}`, import.meta.url));
   await put(`${route}:0`, bytes.toString("base64"));

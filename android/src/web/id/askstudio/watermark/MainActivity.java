@@ -250,7 +250,107 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Envelopes are device-local AES-GCM ciphertext. Only the auth-bound AndroidKeyStore key can unwrap them.
+    // Isolated class keeps API 30+ biometric APIs off the startup path on older Android.
+    private static final class DocBiometrics {
+        private static final Object LOCK = new Object();
+        private static android.os.CancellationSignal signal;
+        private static String result;
+        private static long resultAt;
+        private static boolean running;
+        private static long serial;
+        private static byte[] pendingKey;
+        private static final String PREFIX="markvacy-doc-auth-";
+        static boolean valid(String id){return id!=null&&id.matches("[a-zA-Z0-9_-]{1,80}");}
+        static boolean available(MainActivity a){
+            try{return a.getSystemService(android.hardware.biometrics.BiometricManager.class).canAuthenticate(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG)==android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;}catch(Exception ignored){return false;}
+        }
+        static android.content.SharedPreferences prefs(MainActivity a){return a.getSharedPreferences("markvacy-biometric-envelopes",MODE_PRIVATE);}
+        static java.security.KeyStore keys() throws Exception {java.security.KeyStore k=java.security.KeyStore.getInstance("AndroidKeyStore");k.load(null);return k;}
+        static boolean has(MainActivity a,String id,String salt){
+            if(!valid(id))return false;
+            try{String stored=prefs(a).getString(id,null);if(stored==null)return false;String[] p=stored.split(":",-1);return p.length==3&&(salt.isEmpty()||salt.equals(p[0]))&&keys().containsAlias(PREFIX+id);}catch(Exception ignored){return false;}
+        }
+        static void remove(MainActivity a,String id){
+            if(!valid(id))return;
+            synchronized(LOCK){if(running)return;try{keys().deleteEntry(PREFIX+id);}catch(Exception ignored){}prefs(a).edit().remove(id).apply();}
+        }
+        static boolean begin(MainActivity a,String op,String id,String salt,String encoded){
+            if(!valid(id)||!("enroll".equals(op)||"unlock".equals(op)))return false;
+            byte[] raw=null;
+            try{if(Base64.decode(salt,Base64.NO_WRAP).length!=16)return false;if("enroll".equals(op)){raw=Base64.decode(encoded,Base64.NO_WRAP);if(raw.length!=32){java.util.Arrays.fill(raw,(byte)0);return false;}}else if(!has(a,id,salt))return false;}catch(Exception ignored){if(raw!=null)java.util.Arrays.fill(raw,(byte)0);return false;}
+            synchronized(LOCK){
+                if(running){if(raw!=null)java.util.Arrays.fill(raw,(byte)0);return false;}
+                result=null;pendingKey=raw;running=true;final long seq=++serial;
+                a.runOnUiThread(()->prompt(a,op,id,salt,seq));
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{synchronized(LOCK){if(serial==seq&&running){finish(seq,"error");if(signal!=null)signal.cancel();}}},60000);
+                return true;
+            }
+        }
+        static String take(){synchronized(LOCK){if(result!=null&&android.os.SystemClock.elapsedRealtime()-resultAt>30000)result=null;String r=result;result=null;return r==null?"":r;}}
+        static void finish(long seq,String data){
+            synchronized(LOCK){if(seq!=serial)return;running=false;result=data;resultAt=android.os.SystemClock.elapsedRealtime();
+                final long deadline=resultAt;new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{ synchronized(LOCK){if(resultAt==deadline&&seq==serial)result=null;} },30000);
+                if(pendingKey!=null){java.util.Arrays.fill(pendingKey,(byte)0);pendingKey=null;}}
+        }
+        static void cancel(MainActivity a){
+            synchronized(LOCK){serial++;running=false;result=null;if(pendingKey!=null){java.util.Arrays.fill(pendingKey,(byte)0);pendingKey=null;}final android.os.CancellationSignal old=signal;signal=null;if(old!=null)a.runOnUiThread(old::cancel);}
+        }
+        static void prompt(MainActivity a,String op,String id,String salt,long seq){
+            synchronized(LOCK){
+                if(!running||seq!=serial)return;
+                try{
+                    final java.security.KeyStore k=keys();final String alias=PREFIX+id;final boolean enroll="enroll".equals(op);
+                    javax.crypto.Cipher cipher=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                    if(enroll){
+                        // Existing envelope is replaceable only after the user has verified the document password in the app.
+                        k.deleteEntry(alias);prefs(a).edit().remove(id).commit();
+                        javax.crypto.KeyGenerator generator=javax.crypto.KeyGenerator.getInstance("AES","AndroidKeyStore");
+                        generator.init(new android.security.keystore.KeyGenParameterSpec.Builder(alias,android.security.keystore.KeyProperties.PURPOSE_ENCRYPT|android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+                            .setKeySize(256).setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+                            .setUserAuthenticationRequired(true).setUserAuthenticationParameters(0,android.security.keystore.KeyProperties.AUTH_BIOMETRIC_STRONG).setInvalidatedByBiometricEnrollment(true).build());
+                        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE,generator.generateKey());
+                    }else{
+                        String[] envelope=prefs(a).getString(id,"").split(":",-1);if(envelope.length!=3||!salt.equals(envelope[0]))throw new SecurityException();
+                        cipher.init(javax.crypto.Cipher.DECRYPT_MODE,(javax.crypto.SecretKey)k.getKey(alias,null),new javax.crypto.spec.GCMParameterSpec(128,Base64.decode(envelope[1],Base64.NO_WRAP)));
+                    }
+                    signal=new android.os.CancellationSignal();
+                    android.hardware.biometrics.BiometricPrompt p=new android.hardware.biometrics.BiometricPrompt.Builder(a)
+                        .setTitle(enroll?"Aktifkan biometrik":"Buka dokumen").setSubtitle("Markvacy • verifikasi di perangkat")
+                        .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                        .setNegativeButton("Batal",a.getMainExecutor(),(d,w)->finish(seq,"error")).build();
+                    p.authenticate(new android.hardware.biometrics.BiometricPrompt.CryptoObject(cipher),signal,a.getMainExecutor(),new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback(){
+                        @Override public void onAuthenticationError(int code,CharSequence msg){finish(seq,"error");}
+                        @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult auth){
+                            synchronized(LOCK){
+                                if(!running||seq!=serial)return;
+                                try{
+                                    javax.crypto.Cipher c=auth.getCryptoObject().getCipher();c.updateAAD((id+":"+salt).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                                    if(enroll){
+                                        byte[] encrypted=c.doFinal(pendingKey);
+                                        if(!prefs(a).edit().putString(id,salt+":"+Base64.encodeToString(c.getIV(),Base64.NO_WRAP)+":"+Base64.encodeToString(encrypted,Base64.NO_WRAP)).commit())throw new SecurityException();
+                                        finish(seq,"ok");
+                                    }else{
+                                        String[] envelope=prefs(a).getString(id,"").split(":",-1);byte[] raw=c.doFinal(Base64.decode(envelope[2],Base64.NO_WRAP));
+                                        try{if(raw.length!=32)throw new SecurityException();finish(seq,"key:"+Base64.encodeToString(raw,Base64.NO_WRAP));}finally{java.util.Arrays.fill(raw,(byte)0);}
+                                    }
+                                }catch(Exception ignored){finish(seq,"error");}
+                            }
+                        }
+                    });
+                }catch(Exception ignored){finish(seq,"error");}
+            }
+        }
+    }
+
     public class Bridge {
+        @JavascriptInterface public boolean docBiometricAvailable(){return android.os.Build.VERSION.SDK_INT>=30 && DocBiometrics.available(MainActivity.this);}
+        @JavascriptInterface public boolean hasDocBiometric(String id,String salt){return docBiometricAvailable() && DocBiometrics.has(MainActivity.this,id,salt);}
+        @JavascriptInterface public boolean beginDocBiometric(String operation,String id,String salt,String key){if(!docBiometricAvailable())return false;return DocBiometrics.begin(MainActivity.this,operation,id,salt,key);}
+        @JavascriptInterface public String takeDocBiometricResult(){return android.os.Build.VERSION.SDK_INT>=30?DocBiometrics.take():"error";}
+        @JavascriptInterface public void cancelDocBiometric(){if(android.os.Build.VERSION.SDK_INT>=30)DocBiometrics.cancel(MainActivity.this);}
+        @JavascriptInterface public void removeDocBiometric(String id){if(android.os.Build.VERSION.SDK_INT>=30)DocBiometrics.remove(MainActivity.this,id);}
+
         @JavascriptInterface
         public void setSystemBarsTheme(String choice,String surface) {
             if(!("light".equals(choice)||"dark".equals(choice)||"system".equals(choice))||
@@ -671,6 +771,7 @@ public class MainActivity extends Activity {
     }
     @Override
     protected void onDestroy(){
+        if(android.os.Build.VERSION.SDK_INT>=30)DocBiometrics.cancel(this);
         if(pendingCameraPermission!=null){try{pendingCameraPermission.deny();}catch(RuntimeException ignored){}pendingCameraPermission=null;}
         super.onDestroy();
     }

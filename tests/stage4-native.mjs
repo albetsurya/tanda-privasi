@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const src=readFileSync('android/src/web/id/askstudio/watermark/MainActivity.java','utf8');
+const manifest=readFileSync('android/AndroidManifest.xml','utf8');
+assert.match(src,/SDK_INT>=30 && DocBiometrics\.available/);
+assert.match(src,/setUserAuthenticationRequired\(true\)\.setUserAuthenticationParameters\(0,android\.security\.keystore\.KeyProperties\.AUTH_BIOMETRIC_STRONG\)/);
+assert.match(src,/BiometricPrompt\.CryptoObject\(cipher\)/);
+assert.match(src,/c\.updateAAD\(\(id\+":"\+salt\)/);
+assert.match(src,/putString\(id,salt\+":"\+Base64\.encodeToString\(c\.getIV\(\),Base64\.NO_WRAP\)\+":"\+Base64\.encodeToString\(encrypted/);
+assert.match(src,/java\.util\.Arrays\.fill\(pendingKey,\(byte\)0\)/);
+assert.match(src,/SDK_INT>=30\)DocBiometrics\.cancel\(this\)/);
+assert.match(manifest,/android.permission.USE_BIOMETRIC/);
+console.log('PASS source checks: API-gated optional strong biometric CryptoObject, authenticated wrap, no plaintext in persisted envelope, pending key wiped, cancellation; not a physical Android test.');
