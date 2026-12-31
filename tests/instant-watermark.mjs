@@ -24,7 +24,7 @@ try{for(const [width,height,dark] of [[320,568,false],[390,844,false],[430,932,t
  assert.notEqual(first,orig,'typing immediately paints watermark');assert.equal(await page.locator('#after').getAttribute('aria-pressed'),'true');
  await page.locator('#compare').click();assert.equal(await pixels(),orig);
  await tab(1);if(mobile)await page.locator('[data-style-choice="color"]').click();
- await page.locator('#color').fill('#174cc0');const recolored=await pixels();assert.notEqual(recolored,first);assert.notEqual(recolored,orig);assert.equal(await page.locator('#after').getAttribute('aria-pressed'),'true');
+ await page.locator('#inkOpen').click();await page.locator('#inkDraftHex').fill('#174cc0');await page.locator('#inkApply').click();const recolored=await pixels();assert.notEqual(recolored,first);assert.notEqual(recolored,orig);assert.equal(await page.locator('#after').getAttribute('aria-pressed'),'true');
  if(dir)await page.screenshot({path:join(dir,width+'-watermark-color.png')});
  await tab(2);assert.equal(await page.locator('#withWatermark').count(),0);assert.match(await page.locator('#exportState').textContent(),/dengan watermark/);
  await page.locator('#format').selectOption('image/png');assert.match(await page.locator('#download').getAttribute('aria-label'),/berwatermark/);
