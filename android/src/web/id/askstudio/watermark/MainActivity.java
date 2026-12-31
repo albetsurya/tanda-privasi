@@ -101,6 +101,34 @@ public class MainActivity extends Activity {
         @Override public int delete(Uri u,String s,String[] a){throw new UnsupportedOperationException();}
     }
 
+    // Explicit user sharing uses private, expiring files and read-only URI grants.
+    private static final long SHARE_LIMIT=100L*1024*1024, SHARE_TTL=6L*60*60*1000;
+    private static final class SharePart { File file; OutputStream out; long expected,bytes; String mime; boolean ready; }
+    private static final class ShareBatch { File dir; long expected; final java.util.ArrayList<SharePart> parts=new java.util.ArrayList<>(); }
+    private final Map<String,ShareBatch> shareBatches=new ConcurrentHashMap<>();
+    private File shareRoot(){return new File(getCacheDir(),"markvacy-share");}
+    private static boolean batchId(String id){return id!=null&&id.matches("[0-9a-f-]{36}");}
+    private static void clearShareDir(File dir){File[] files=dir.listFiles();if(files!=null)for(File f:files)if(f.isFile())f.delete();dir.delete();}
+    private void cleanupShares(){File[] dirs=shareRoot().listFiles();if(dirs!=null)for(File d:dirs)if(d.isDirectory()&&batchId(d.getName())&&!shareBatches.containsKey(d.getName())&&System.currentTimeMillis()-d.lastModified()>SHARE_TTL)clearShareDir(d);}
+    public static class ShareProvider extends ContentProvider {
+        @Override public boolean onCreate(){return true;}
+        private File resolve(Uri uri) throws FileNotFoundException {
+            if(uri==null||!"content".equals(uri.getScheme())||!(getContext().getPackageName()+".share").equals(uri.getAuthority())||uri.getQuery()!=null||uri.getFragment()!=null)throw new FileNotFoundException("Invalid share URI");
+            java.util.List<String> p=uri.getPathSegments();
+            if(p.size()!=2||!batchId(p.get(0))||p.get(1).contains("/")||p.get(1).contains("\\")||p.get(1).equals(".")||p.get(1).equals(".."))throw new FileNotFoundException("Invalid share path");
+            File dir=new File(new File(getContext().getCacheDir(),"markvacy-share"),p.get(0)),f=new File(dir,p.get(1));
+            try{if(!f.getCanonicalFile().getParentFile().equals(dir.getCanonicalFile())||!f.isFile()||System.currentTimeMillis()-dir.lastModified()>SHARE_TTL)throw new FileNotFoundException("Share unavailable");}
+            catch(java.io.IOException e){throw new FileNotFoundException("Share unavailable");}
+            return f;
+        }
+        @Override public ParcelFileDescriptor openFile(Uri uri,String mode)throws FileNotFoundException{if(!"r".equals(mode))throw new FileNotFoundException("Read only");return ParcelFileDescriptor.open(resolve(uri),ParcelFileDescriptor.MODE_READ_ONLY);}
+        @Override public String getType(Uri uri){try{String n=resolve(uri).getName();return n.endsWith(".pdf")?"application/pdf":n.endsWith(".jpg")?"image/jpeg":"application/octet-stream";}catch(FileNotFoundException e){return null;}}
+        @Override public Cursor query(Uri uri,String[] projection,String selection,String[] args,String sort){try{File f=resolve(uri);String[] cols=projection==null?new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE}:projection;MatrixCursor c=new MatrixCursor(cols);Object[] row=new Object[cols.length];for(int i=0;i<cols.length;i++){if(OpenableColumns.DISPLAY_NAME.equals(cols[i]))row[i]=f.getName();else if(OpenableColumns.SIZE.equals(cols[i]))row[i]=f.length();}c.addRow(row);return c;}catch(FileNotFoundException e){return null;}}
+        @Override public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}
+        @Override public int update(Uri u,ContentValues v,String s,String[] a){throw new UnsupportedOperationException();}
+        @Override public int delete(Uri u,String s,String[] a){throw new UnsupportedOperationException();}
+    }
+    private void abortShare(String id){ShareBatch b=shareBatches.remove(id);if(b==null)return;synchronized(b){for(SharePart p:b.parts)try{if(p.out!=null)p.out.close();}catch(Exception ignored){}clearShareDir(b.dir);}}
     private static long versionCode(PackageInfo p) {
         return Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;
     }
@@ -289,6 +317,22 @@ public class MainActivity extends Activity {
                 catch (Exception e) { toast("Tidak dapat membuka unduhan pembaruan"); }
             });
             return true;
+        }
+
+        @JavascriptInterface public String beginShareBatch(){
+            try{cleanupShares();if(shareBatches.size()>=2)return "";String id=java.util.UUID.randomUUID().toString();ShareBatch b=new ShareBatch();b.dir=new File(shareRoot(),id);if(!b.dir.mkdirs())return "";shareBatches.put(id,b);return id;}catch(Exception e){return "";}
+        }
+        @JavascriptInterface public boolean beginShareFile(String id,String name,String mime,long size){
+            ShareBatch b=shareBatches.get(id);if(b==null||size<1||size>SHARE_LIMIT||!("application/pdf".equals(mime)||"image/jpeg".equals(mime)))return false;
+            synchronized(b){if(b.parts.size()>=20||b.expected+size>SHARE_LIMIT||(!b.parts.isEmpty()&&!b.parts.get(b.parts.size()-1).ready))return false;try{SharePart p=new SharePart();String n=sanitize(name,mime);n=n.replaceAll("[\\p{Cntrl}]","_");if(n.length()>100)n=n.substring(0,100);String ext="application/pdf".equals(mime)?".pdf":".jpg";if(!n.toLowerCase(java.util.Locale.ROOT).endsWith(ext))n+=ext;p.file=uniqueFile(b.dir,n);p.out=new FileOutputStream(p.file);p.expected=size;p.mime=mime;b.parts.add(p);b.expected+=size;return true;}catch(Exception e){abortShare(id);return false;}}
+        }
+        @JavascriptInterface public boolean appendShareChunk(String id,String data){ShareBatch b=shareBatches.get(id);if(b==null||data==null||data.length()>150000)return false;synchronized(b){try{SharePart p=b.parts.get(b.parts.size()-1);if(p.ready)return false;byte[] bytes=Base64.decode(data,Base64.DEFAULT);if(p.bytes+bytes.length>p.expected)throw new IllegalStateException("limit");p.out.write(bytes);p.bytes+=bytes.length;return true;}catch(Exception e){abortShare(id);return false;}}}
+        @JavascriptInterface public boolean finishShareFile(String id){ShareBatch b=shareBatches.get(id);if(b==null)return false;synchronized(b){try{SharePart p=b.parts.get(b.parts.size()-1);if(p.ready||p.bytes!=p.expected)throw new IllegalStateException("length");p.out.flush();p.out.close();p.out=null;p.ready=true;return true;}catch(Exception e){abortShare(id);return false;}}}
+        @JavascriptInterface public void cancelShareBatch(String id){abortShare(id);}
+        @JavascriptInterface public boolean launchShareBatch(String id){
+            ShareBatch b=shareBatches.get(id);if(b==null)return false;java.util.ArrayList<Uri> uris=new java.util.ArrayList<>();String mime;
+            synchronized(b){if(b.parts.isEmpty())return false;mime=b.parts.get(0).mime;for(SharePart p:b.parts){if(!p.ready||!mime.equals(p.mime))return false;uris.add(new Uri.Builder().scheme("content").authority(getPackageName()+".share").appendPath(id).appendPath(p.file.getName()).build());}b.dir.setLastModified(System.currentTimeMillis());shareBatches.remove(id);}
+            final String kind=mime;runOnUiThread(()->{try{Intent send=new Intent(uris.size()==1?Intent.ACTION_SEND:Intent.ACTION_SEND_MULTIPLE);send.setType(kind);if(uris.size()==1)send.putExtra(Intent.EXTRA_STREAM,uris.get(0));else send.putParcelableArrayListExtra(Intent.EXTRA_STREAM,uris);android.content.ClipData clip=android.content.ClipData.newRawUri("Markvacy",uris.get(0));for(int i=1;i<uris.size();i++)clip.addItem(new android.content.ClipData.Item(uris.get(i)));send.setClipData(clip);send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(send,"Bagikan dokumen"));}catch(Exception e){clearShareDir(b.dir);toast("Tidak dapat membagikan file");}});return true;
         }
 
         @JavascriptInterface
@@ -532,7 +576,8 @@ public class MainActivity extends Activity {
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("*/*");
-                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/jpeg", "image/png", "image/webp", "application/pdf"});
+                boolean backup=false;for(String type:params.getAcceptTypes())if(type!=null&&(type.contains("markvacy")||type.contains("octet-stream")))backup=true;
+                if(!backup)intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/jpeg", "image/png", "image/webp", "application/pdf"});
                 intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 try {
                     startActivityForResult(intent, FILE_CHOOSER);
@@ -589,6 +634,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        try{cleanupShares();}catch(RuntimeException ignored){}
         applySystemBars();
         refreshSystemTheme();
         if("permission".equals(updateStatus)&&Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls())updateStatus="ready";

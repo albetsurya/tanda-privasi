@@ -58,3 +58,6 @@ Tema Android day/night menyediakan latar startup netral sesuai konfigurasi peran
 
 ### Recovery candidate 1.0.10
 1.0.9 received a physical-device startup-crash report. Default public metadata was rolled back to 1.0.8. 1.0.10 removes pre-attachment window calls and focus callback, guards optional styling, retains original Light Activity parent and schedules system bar changes only after WebView attachment. The candidate is signed with the existing certificate and has a higher versionCode so it can replace 1.0.9 without uninstalling. Candidate metadata is in downloads/android-recovery-1.0.10.json; promote only after physical-device launch confirmation. Root cause remains unconfirmed without logcat.
+
+### Share and backup recovery candidate 1.0.11
+Keeps the guarded startup code from 1.0.10. Adds explicit Android Sharesheet for PDF/JPG, using read-only grants to bounded app-private temporary share files, with expiry and cleanup. The file chooser recognizes backup imports. No document bytes are sent to Markvacy servers. Built and signed with the previous certificate; native bridge browser test is a mock, not an on-device launch/share test. Metadata in downloads/android-recovery-1.0.11.json; public update remains 1.0.8 until a physical-device launch and share are verified.
