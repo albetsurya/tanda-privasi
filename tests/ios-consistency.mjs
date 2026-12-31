@@ -19,7 +19,7 @@ try{for(const [w,h,dark] of [[320,568,false],[390,844,false],[430,932,true],[144
  await page.locator('#editorTop').waitFor();
  if(mobile){
   await page.locator('[data-dock-step="0"]').click();
-  const height=await page.locator('#settingsSheet').evaluate(e=>e.getBoundingClientRect().height);
+  const getHeight=()=>page.locator('#settingsSheet').evaluate(e=>e.getBoundingClientRect().height);const height=await getHeight();assert.ok(Math.abs(height-await page.evaluate(()=>targetHeight()))<=1);
   await shot('content');
   for(const id of ['purpose','recipient','datePicker','uppercase']){
    const c=page.locator('#'+id);await c.scrollIntoViewIfNeeded();assert.ok(await c.isVisible());
@@ -29,7 +29,7 @@ try{for(const [w,h,dark] of [[320,568,false],[390,844,false],[430,932,true],[144
   if(w>=390){const values=await page.evaluate(()=>{const i=document.querySelector('.inspector-inner');return [i.scrollHeight,i.clientHeight]});assert.ok(values[0]-values[1]<=8,'normal phone initial content fits');}
   for(const step of [1,2]){
    await page.locator('[data-dock-step="'+step+'"]').click();
-   assert.ok(Math.abs((await page.locator('#settingsSheet').boundingBox()).height-height)<=1,'stable sheet height');
+   assert.ok(Math.abs(await getHeight()-await page.evaluate(()=>targetHeight()))<=1,'adaptive height matches content');
    await shot(step===1?'style':'result');
   }
   await page.locator('[data-dock-step="2"]').click();
@@ -44,5 +44,5 @@ try{for(const [w,h,dark] of [[320,568,false],[390,844,false],[430,932,true],[144
  assert.equal(await page.locator('#scanTitle').textContent(),'Scan dokumen');assert.ok((await page.locator('#closeScan').boundingBox()).width>=44);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
- console.log('PASS stable detent, field reachability, save sheet, keyboard simulation, scanner nav, dark mode',w,h,dark);await page.close();
+ console.log('PASS adaptive detent, field reachability, save sheet, keyboard simulation, scanner nav, dark mode',w,h,dark);await page.close();
 }}finally{await browser.close();await new Promise(r=>server.close(r))}

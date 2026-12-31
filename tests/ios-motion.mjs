@@ -14,16 +14,18 @@ const height=()=>page.locator('#settingsSheet').evaluate(e=>e.getBoundingClientR
 await page.locator('[data-dock-step="0"]').click();await page.waitForFunction(()=>document.querySelector('#settingsSheet').getBoundingClientRect().height>40);const early=await height();
 assert.ok(early>0&&early<350,'continuous spring');
 await page.locator('[data-dock-step="1"]').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('regular'))<1);
-const stable=await height();await page.locator('[data-dock-step="2"]').click();assert.ok(Math.abs(await height()-stable)<2,'no detent jump between tabs');
-await page.locator('[data-dock-step="2"]').click();await page.waitForFunction(()=>document.querySelector('#settingsSheet').getBoundingClientRect().height<230);
+const styleHeight=await height();await page.locator('[data-dock-step="2"]').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('regular'))<1);assert.ok(Math.abs(await height()-styleHeight)<90,'bounded content transition');
+await page.locator('[data-dock-step="2"]').click();await page.waitForFunction(()=>document.querySelector('#settingsSheet').inert);
 await page.locator('[data-dock-step="0"]').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('regular'))<1);
+const stops=await page.evaluate(()=>sheetStops());assert.ok(stops.expanded<=stops.regular+2,'no needless expanded whitespace on tall screen');
+const box=await page.locator('#sheetHandle').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+180,{steps:8});await page.mouse.up();await page.waitForFunction(()=>document.querySelector('#settingsSheet').inert);
+await page.setViewportSize({width:320,height:568});await page.locator('[data-dock-step="0"]').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('regular'))<1);
+const small=await page.evaluate(()=>sheetStops());assert.ok(small.expanded>small.regular+2,'compact screen can expand for overflow');
 await page.locator('#sheetHandle').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('expanded'))<1);
-assert.ok(await height()>stable+60);
-await page.locator('[data-dock-step="1"]').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('expanded'))<1);
-await page.locator('#sheetHandle').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('regular'))<1);
-const box=await page.locator('#sheetHandle').boundingBox();const x=box.x+box.width/2,y=box.y+box.height/2;
-await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-125,{steps:8});await page.mouse.up();
-await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('expanded'))<1);
-await page.locator('[data-dock-step="1"]').click();await page.waitForFunction(()=>document.querySelector('#settingsSheet').inert);
-console.log('PASS continuous spring, interruption, stable regular/expanded height, drag, collapse');
+assert.ok(await page.evaluate(()=>sheetDetent==='expanded'));await page.locator('#sheetHandle').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('regular'))<1);
+const grip=await page.locator('#sheetHandle').boundingBox();await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);await page.mouse.down();await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2-100,{steps:8});await page.mouse.up();
+await page.waitForFunction(()=>sheetDetent==='expanded'&&Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('expanded'))<1);
+await page.locator('[data-dock-step="0"]').click();await page.waitForFunction(()=>document.querySelector('#settingsSheet').inert);
+console.log('PASS continuous spring, interruption, adaptive detents, drag, collapse');
 }finally{await browser.close();await new Promise(r=>server.close(r))}

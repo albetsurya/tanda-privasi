@@ -21,11 +21,11 @@ try{for(const [w,h,dark] of [[320,568,false],[390,844,false],[430,932,true],[144
  await page.locator('#libraryMore').click();await page.locator('#menuSample').click();await page.locator('#editorTop').waitFor();[fg,bg]=await colors('#saveEditor');assert.ok(contrast(fg,bg)>=4.5);
  if(mobile){
   await page.locator('[data-dock-step="0"]').click();const regular=await page.locator('#settingsSheet').boundingBox();
-  if(w>=390)assert.ok(regular.height>=340,'roomier sheet');await page.locator('#sheetHandle').click();const expanded=await page.locator('#settingsSheet').boundingBox();assert.ok(expanded.height>regular.height+50);
+  const stops=await page.evaluate(()=>sheetStops());assert.ok(Math.abs(regular.height-stops.regular)<2);await page.locator('#sheetHandle').click();if(stops.expanded<=stops.regular+2){await page.waitForFunction(()=>document.querySelector('#settingsSheet').inert);await page.locator('[data-dock-step="0"]').click()}const expanded=await page.locator('#settingsSheet').boundingBox();assert.ok(Math.abs(expanded.height-stops.expanded)<2);
   const dock=await page.locator('.download-bar').boundingBox();assert.ok(expanded.y+expanded.height<=dock.y+1);
   await page.locator('#purpose').scrollIntoViewIfNeeded();
   if(dir)await page.screenshot({path:join(dir,w+'-expanded.png')});
-  await page.locator('#sheetHandle').click();assert.ok(Math.abs((await page.locator('#settingsSheet').boundingBox()).height-regular.height)<2);
+  if(stops.expanded>stops.regular+2)await page.locator('#sheetHandle').click();assert.ok(Math.abs((await page.locator('#settingsSheet').boundingBox()).height-regular.height)<2);
  }
  await page.locator('#purpose').focus();const ring=await page.locator('#purpose').evaluate(e=>getComputedStyle(e).outlineColor);const rgb=ring.match(/\d+/g).slice(0,3).map(Number);assert.ok(rgb[1]>rgb[0]&&rgb[1]>rgb[2]);
  if(dir)await page.screenshot({path:join(dir,w+'-focus.png')});

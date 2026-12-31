@@ -719,8 +719,8 @@ h2{font-weight:600;letter-spacing:-.02em}
  .settings .date-capital .check{font-size:14px;min-height:54px;padding:6px 0;gap:8px}
  .settings .style-rail{padding:4px 0 6px;gap:4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}
  .settings .style-rail button{font-size:12px;padding:0 3px;min-width:0;white-space:nowrap}
- .settings #step-style .group-body{padding-top:26px}
- .settings #step-style .row{border-bottom:0;padding:10px 0}
+ .settings #step-style .group-body{padding-top:4px}
+ .settings #step-style .row{border-bottom:0;padding:8px 0 4px}
  .settings .note{font-size:12px;line-height:1.35;margin:6px 3px 0}
  .settings .export-state{font-size:13px;line-height:1.4;padding:8px 0 0}
  .settings #step-result .reset,.settings #step-style .reset{min-height:44px;padding:6px 0;font-size:15px}
@@ -774,10 +774,31 @@ input[type=text]:focus:not(#folderName):not(#librarySearchInput),input[type=date
  .settings .sheet-handle .grabber{width:36px}
 }
 @media(min-width:360px) and (max-width:760px) and (min-height:700px){
- .settings[data-detent=expanded] .inspector-inner{padding:0 12px 12px}
- .settings[data-detent=expanded] .row{padding:9px 0}
- .settings[data-detent=expanded] .row input[type=text],.settings[data-detent=expanded] .row input[type=date],.settings[data-detent=expanded] .row select{min-height:50px}
- .settings[data-detent=expanded] .date-capital .check{min-height:66px}
+ .settings .inspector-inner{padding:0 10px 8px}
+}
+/* Content-sized inspector: one surface, compact grouped controls, no empty detent. */
+.ink-control{display:flex;align-items:center;gap:10px;min-height:44px}
+.ink-control input[type=color]{width:44px;height:44px;flex:none;padding:4px;border-radius:50%;background:var(--surface2)}
+.ink-control input[type=color]::-webkit-color-swatch{border-radius:50%}
+.ink-control input[type=color]::-moz-color-swatch{border-radius:50%}
+.ink-control output{flex:1;min-width:0;font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.ink-presets{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ink-preset{min-width:44px;width:44px;height:44px;min-height:44px;border-radius:50%;padding:6px;background:transparent;display:grid;place-items:center}
+.ink-preset span{width:30px;height:30px;border-radius:50%;background:var(--ink-swatch);border:1px solid #7b868055}
+.ink-preset[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+.ink-preset:disabled{opacity:.45}
+@media(max-width:760px){
+ .settings .sheet-handle::after{content:attr(data-title);left:14px;color:var(--muted)}
+ .settings .style-rail{display:flex;gap:2px;padding:3px;background:var(--seg);border-radius:16px;overflow-x:auto;scrollbar-width:none}
+ .settings .style-rail button{flex:1 0 auto;min-height:44px;padding-inline:6px;border-radius:13px;background:transparent;font-weight:550}
+ .settings .style-rail button[aria-pressed=true]{background:var(--surface);color:var(--accent);box-shadow:0 1px 5px #0001;font-weight:650}
+ .settings #step-style .group-body{padding-top:2px}
+ .settings #step-style .reset,.settings #step-result .reset{font-weight:600;min-height:44px;font-size:14px;padding-block:6px}
+ .settings #step-result .note{margin:4px 4px 0;font-size:12px;line-height:1.4}
+ .settings .ink-control{gap:8px}
+ .settings .ink-presets{gap:2px;flex-wrap:nowrap;overflow:auto;scrollbar-width:none}
+ .settings .ink-presets .ink-preset{flex:none}
+ .settings .ink-control output{font-size:12px}
 }
 
 
@@ -827,7 +848,7 @@ body[data-workspace=editor] .stage #cropOpen{position:absolute;top:8px;left:8px;
 .crop-stage{display:flex;align-items:center;justify-content:center;flex:1;min-height:100px;padding:26px;background:var(--surface2);border-radius:16px;overflow:hidden}.crop-frame{position:relative;flex:none;touch-action:none;user-select:none}.crop-frame canvas{display:block;width:100%;height:100%;max-width:none;max-height:none;border-radius:0;box-shadow:none;object-fit:fill}.crop-mask{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .rect-corner{position:absolute;width:44px;height:44px;min-height:44px;padding:0;transform:translate(-50%,-50%);background:transparent;border:0;border-radius:0;touch-action:none;z-index:1;transition:none}.rect-corner:active:not(:disabled){transform:translate(-50%,-50%)}.rect-corner::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%);border:3px solid white;border-radius:4px;background:var(--action-fill);box-shadow:0 1px 6px #0006}
 #cropSize{text-align:center;font-size:13px;color:var(--muted)}.crop-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}.crop-footer button{color:var(--accent);background:var(--surface);font-size:14px;min-height:44px;padding:0 10px}.crop-footer p{font-size:12px;line-height:1.3;color:var(--muted);text-align:right}
-@media(max-width:760px){#cropDialog{width:100%;height:100dvh;margin:0;border-radius:0;padding:calc(8px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));gap:8px}.settings .sheet-handle::after{content:"Pengaturan"}.settings .sheet-handle{cursor:ns-resize}.settings .date-capital .themed-field{min-width:0;padding:8px 9px}}
+@media(max-width:760px){#cropDialog{width:100%;height:100dvh;margin:0;border-radius:0;padding:calc(8px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));gap:8px}.settings .sheet-handle::after{content:attr(data-title)}.settings .sheet-handle{cursor:ns-resize}.settings .date-capital .themed-field{min-width:0;padding:8px 9px}}
 @media(max-width:350px){#calendarDialog{padding:8px}.calendar-day{min-height:38px;font-size:14px}.themed-field{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.utility-picker[open][data-positioned],#cropDialog[open]{animation:none!important}}
 
@@ -947,9 +968,9 @@ body[data-workspace=editor] .download-inner #download{min-height:50px;padding:10
 <div class="row" data-style-tool="opacity"><label class="range-label" for="opacity">Opasitas <output id="opacityValue">35%</output></label><input id="opacity" type="range" min="15" max="80" value="35"></div>
 <div class="row" data-style-tool="size"><label class="range-label" for="size">Ukuran teks <output id="sizeValue">Normal</output></label><input id="size" type="range" min="2" max="6" step=".25" value="3.25"></div>
 <div class="row" data-style-tool="angle"><label class="range-label" for="angle">Kemiringan <output id="angleValue">−30°</output></label><input id="angle" type="range" min="-60" max="60" step="5" value="-30"></div>
-<div class="row pair"><div data-style-tool="density"><label for="density">Kerapatan</label><select id="density"><option value="dense">Rapat</option><option value="normal" selected>Sedang</option><option value="sparse">Renggang</option></select></div><div data-style-tool="color"><label for="color">Warna tinta</label><input id="color" type="color" value="#b52c34"></div></div>
+<div class="row pair"><div data-style-tool="density"><label for="density">Kerapatan</label><select id="density"><option value="dense">Rapat</option><option value="normal" selected>Sedang</option><option value="sparse">Renggang</option></select></div><div data-style-tool="color"><label for="color">Warna tinta</label><div class="ink-control"><input id="color" type="color" value="#b52c34" aria-label="Pilih warna tinta kustom"><output id="inkHex" for="color">#B52C34</output><span class="small">Kustom</span></div><div class="ink-presets" role="group" aria-label="Warna pilihan"><button type="button" class="ink-preset" data-ink="#b52c34" aria-label="Merah" aria-pressed="true" style="--ink-swatch:#b52c34"><span></span></button><button type="button" class="ink-preset" data-ink="#202426" aria-label="Hitam" aria-pressed="false" style="--ink-swatch:#202426"><span></span></button><button type="button" class="ink-preset" data-ink="#ffffff" aria-label="Putih" aria-pressed="false" style="--ink-swatch:#ffffff"><span></span></button><button type="button" class="ink-preset" data-ink="#146b53" aria-label="Hijau" aria-pressed="false" style="--ink-swatch:#146b53"><span></span></button><button type="button" class="ink-preset" data-ink="#22599b" aria-label="Biru" aria-pressed="false" style="--ink-swatch:#22599b"><span></span></button></div></div></div>
 <button id="reset" type="button" class="reset">Reset tampilan</button></div></div>
-<div class="group step-panel" id="step-result" role="tabpanel" aria-labelledby="tab-result" hidden><h2>Format hasil</h2><div class="group-body"><div class="row"><label for="format">Format file</label><select id="format"><option value="image/png">PNG (lossless)</option><option value="image/jpeg">JPG (lebih kecil)</option><option value="application/pdf">PDF (semua halaman/foto)</option><option value="application/zip">ZIP (semua foto/halaman, PNG)</option></select></div><p id="exportState" class="export-state" aria-live="polite"></p><button id="downloadOriginal" type="button" class="reset">Ekspor tanpa watermark</button></div><p class="note">PDF diratakan menjadi gambar; teks, formulir, dan tanda tangan digital asli tidak dipertahankan. PNG/JPG: halaman aktif. PDF/ZIP: semua halaman.</p></div>
+<div class="group step-panel" id="step-result" role="tabpanel" aria-labelledby="tab-result" hidden><h2>Format hasil</h2><div class="group-body"><div class="row"><label for="format">Format file</label><select id="format"><option value="image/png">PNG (lossless)</option><option value="image/jpeg">JPG (lebih kecil)</option><option value="application/pdf">PDF (semua halaman/foto)</option><option value="application/zip">ZIP (semua foto/halaman, PNG)</option></select></div><p id="exportState" class="export-state" aria-live="polite"></p><button id="downloadOriginal" type="button" class="reset">Ekspor tanpa watermark</button></div><p id="exportNote" class="note">PNG: halaman aktif, kualitas lossless.</p></div>
 <div class="wizard-nav"><button id="prev" type="button" hidden>Kembali</button><button class="primary" id="next" type="button">Lanjutkan</button></div>
 </div></section>
 </div>
@@ -1250,20 +1271,25 @@ full.addEventListener('close',()=>{resetFullZoom();fullCanvas.width=1;fullCanvas
 const sheet=$('settingsSheet'),handle=$('sheetHandle'),dock=$('dockTabs'),inspectorInner=sheet.querySelector('.inspector-inner');
 const mobile=matchMedia('(max-width:760px)'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const previewHeader=document.querySelector('.section-line'),clearHome=document.querySelector('.actions'),expandHome=document.querySelector('.stage');
-let sheetOpen=false,sheetFrame=0,springVelocity=0,inspectorHeight=0,drag=null,sheetDetent='regular';
+let sheetOpen=false,sheetFrame=0,springVelocity=0,inspectorHeight=0,drag=null,sheetDetent='regular',sheetGoal=0;
 let styleChoice='opacity';
 function setStyleChoice(choice){
   if(!['opacity','size','angle','density','color'].includes(choice))return;styleChoice=choice;
   document.querySelectorAll('[data-style-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.styleChoice===choice)));
   document.querySelectorAll('[data-style-tool]').forEach(el=>el.classList.toggle('tool-active',el.dataset.styleTool===choice));
+  if(sheetOpen&&step===1&&!drag)settleSheet(true,{velocity:0});
 }
 document.querySelectorAll('[data-style-choice]').forEach(b=>b.addEventListener('click',()=>{setStyleChoice(b.dataset.styleChoice);b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'instant':'smooth'})}));
+document.querySelectorAll('[data-ink]').forEach(b=>b.addEventListener('click',()=>{const field=$('color');if(field.disabled)return;field.value=b.dataset.ink;field.dispatchEvent(new Event('input',{bubbles:true}))}));
 setStyleChoice('opacity');
 function sheetStops(){
  const room=document.querySelector('.layout').clientHeight;
- // Regular on phones is roomier, but compact screens retain a readable canvas.
- const regular=Math.max(92,Math.min(350,room-(innerHeight<620?248:238)));
- const expanded=Math.max(regular,Math.min(430,room-148));
+ const css=getComputedStyle(inspectorInner);
+ const natural=Math.ceil(handle.offsetHeight+panels[step].offsetHeight+parseFloat(css.paddingBottom)+parseFloat(css.borderTopWidth)+parseFloat(css.borderBottomWidth));
+ // Fit the active controls; expand only when they actually need more room.
+ const regularCap=Math.max(92,Math.min(350,room-(innerHeight<620?228:224)));
+ const expandedCap=Math.max(regularCap,Math.min(430,room-148));
+ const regular=Math.min(natural,regularCap),expanded=Math.min(natural,expandedCap);
  return {regular,expanded};
 }
 function targetHeight(detent=sheetDetent){return sheetStops()[detent]}
@@ -1273,16 +1299,19 @@ function cancelSheet(){if(sheetFrame)cancelAnimationFrame(sheetFrame);sheetFrame
 function settleSheet(open,{velocity=springVelocity,instant=false,gesture=false,detent=sheetDetent}={}){
   if(!mobile.matches)return;
   cancelSheet();sheetOpen=open;sheetDetent=open?detent:'regular';sheet.dataset.detent=sheetDetent;updateDock();
-  handle.setAttribute('aria-expanded',String(open&&sheetDetent==='expanded'));
-  handle.setAttribute('aria-label',sheetDetent==='expanded'?'Perkecil pengaturan watermark':'Perluas pengaturan watermark');
-  handle.title='Tarik pegangan untuk mengubah tinggi panel';
+  handle.dataset.title=['Isi watermark','Tampilan watermark','Format hasil'][step];
   sheet.classList.add('sheet-visible');sheet.classList.toggle('sheet-open',open);sheet.inert=false;panels.forEach(panel=>panel.inert=!open);
-  let target=open?targetHeight():0,h=inspectorHeight,v=velocity,last=performance.now();
+  const stops=sheetStops(),canExpand=stops.expanded>stops.regular+2;
+  if(!canExpand){sheetDetent='regular';sheet.dataset.detent=sheetDetent}
+  handle.setAttribute('aria-expanded',String(open&&(!canExpand||sheetDetent==='expanded')));
+  handle.setAttribute('aria-label',!canExpand?'Tutup pengaturan watermark':sheetDetent==='expanded'?'Perkecil pengaturan watermark':'Perluas pengaturan watermark');
+  handle.title=canExpand?'Tarik pegangan untuk mengubah tinggi panel':'Tarik ke bawah untuk menutup panel';
+  let target=open?stops[sheetDetent]:0,h=inspectorHeight,v=velocity,last=performance.now();sheetGoal=target;
   function finish(){positionSheet(target);springVelocity=0;sheetFrame=0;if(!sheetOpen){sheet.classList.remove('sheet-visible');sheet.inert=true}}
   if(instant||reduce.matches){finish();return}
   const omega=2*Math.PI/.36,damping=gesture ? .84 : 1;
   function frame(now){
-    let dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;target=sheetOpen?targetHeight():0;
+    let dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;
     while(dt>0){const t=Math.min(dt,1/120);v+=(-omega*omega*(h-target)-2*damping*omega*v)*t;h+=v*t;dt-=t}
     springVelocity=v;positionSheet(h);
     if(Math.abs(h-target)<.6&&Math.abs(v)<8)finish();else sheetFrame=requestAnimationFrame(frame);
@@ -1292,7 +1321,7 @@ function settleSheet(open,{velocity=springVelocity,instant=false,gesture=false,d
 function resetEditorSheet(){if(mobile.matches&&!sheetOpen)positionSheet(0)}
 function closeWorkspaceSheet(){if(mobile.matches)settleSheet(false,{instant:true,velocity:0})}
 function syncMobile(){
-  cancelSheet();drag=null;springVelocity=0;sheetOpen=false;inspectorHeight=0;sheetDetent='regular';sheet.dataset.detent=sheetDetent;
+  cancelSheet();drag=null;springVelocity=0;sheetOpen=false;inspectorHeight=0;sheetGoal=0;sheetDetent='regular';sheet.dataset.detent=sheetDetent;
   sheet.classList.remove('sheet-open','sheet-visible');sheet.style.removeProperty('height');sheet.style.removeProperty('transform');sheet.inert=mobile.matches;panels.forEach(panel=>panel.inert=mobile.matches);updateDock();
   handle.setAttribute('aria-expanded','false');handle.setAttribute('aria-label','Perluas pengaturan watermark');
   $('themeSheetSlot').append($('themeSeg'));$('editorClearSlot').append($('clear'));expandHome.append($('expand'));if(mobile.matches)positionSheet(0)
@@ -1301,7 +1330,7 @@ dock.querySelectorAll('[data-dock-step]').forEach(b=>b.addEventListener('click',
   const index=Number(b.dataset.dockStep);if(sheetOpen&&step===index){settleSheet(false);return}
   setStep(index);settleSheet(true);inspectorInner.scrollTop=0;
 }));
-handle.addEventListener('click',()=>{if(handle.dataset.dragged){delete handle.dataset.dragged;return}settleSheet(true,{detent:sheetDetent==='expanded'?'regular':'expanded'})});
+handle.addEventListener('click',()=>{if(handle.dataset.dragged){delete handle.dataset.dragged;return}const stops=sheetStops();if(stops.expanded<=stops.regular+2){settleSheet(false);dock.querySelector('[data-dock-step="'+step+'"]').focus({preventScroll:true});return}settleSheet(true,{detent:sheetDetent==='expanded'?'regular':'expanded'})});
 handle.addEventListener('pointerdown',e=>{
   if(!mobile.matches||e.button!==0)return;cancelSheet();
   const now=performance.now();drag={id:e.pointerId,start:e.clientY,origin:inspectorHeight,history:[{y:e.clientY,t:now}],moved:false,detent:sheetDetent};springVelocity=0;handle.setPointerCapture(e.pointerId);delete handle.dataset.dragged;
@@ -1318,7 +1347,7 @@ function releaseDrag(e,cancelled=false){
   const v=cancelled?0:Math.max(-1600,Math.min(1600,-(e.clientY-first.y)*1000/elapsed));
   if(!d.moved){settleSheet(sheetOpen,{instant:cancelled,velocity:0});return}
   const projected=inspectorHeight+v/1000*.99/(1-.99);
-  const stops=sheetStops(),choices=[{name:'closed',height:0},{name:'regular',height:stops.regular},{name:'expanded',height:stops.expanded}];
+  const stops=sheetStops(),choices=[{name:'closed',height:0},{name:'regular',height:stops.regular}];if(stops.expanded>stops.regular+2)choices.push({name:'expanded',height:stops.expanded});
   const chosen=cancelled?d.detent:choices.reduce((best,x)=>Math.abs(x.height-projected)<Math.abs(best.height-projected)?x:best).name;
   settleSheet(chosen!=='closed',{detent:chosen==='closed'?'regular':chosen,velocity:v,gesture:!cancelled});if(!sheetOpen)dock.querySelector('[data-dock-step="'+step+'"]').focus({preventScroll:true});
 }
@@ -1328,6 +1357,9 @@ window.__tandaCloseTop=()=>{const modal=document.querySelector('dialog[open]');i
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))window.__tandaCloseTop()});
 mobile.addEventListener('change',syncMobile);
 window.addEventListener('resize',()=>{if(mobile.matches&&sheetOpen&&!drag)settleSheet(true,{instant:true,velocity:0})});
+// Dynamic text, format, orientation and accessibility sizing may change the active panel.
+const inspectorSizer=new ResizeObserver(()=>{if(mobile.matches&&sheetOpen&&!drag&&Math.abs(targetHeight()-sheetGoal)>1)settleSheet(true,{velocity:0})});
+panels.forEach(panel=>inspectorSizer.observe(panel));
 $('themeMenu').addEventListener('click',()=>showThemePopover($('themeMenu')));
 $('closeTheme').addEventListener('click',()=>$('themeDialog').close());
 
@@ -1819,6 +1851,9 @@ const pickerCalendar='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const pickerCheck='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>';
 const dateDisplay=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 function syncThemedFields(){
+ const ink=$('color');$('inkHex').textContent=ink.value.toUpperCase();
+ $('exportNote').textContent=({'image/png':'PNG lossless: halaman aktif.','image/jpeg':'JPG lebih kecil: halaman aktif.','application/pdf':'Semua halaman diratakan menjadi gambar. Teks, formulir, dan tanda tangan digital asli tidak dipertahankan.','application/zip':'Semua halaman dalam satu ZIP berisi PNG.'})[$('format').value]||'';
+ document.querySelectorAll('[data-ink]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.ink===ink.value.toLowerCase()));b.disabled=ink.disabled});
  if(!themedFields)return;
  for(const {field,button,text,label} of themedFields){
   let value=field.tagName==='SELECT'?field.selectedOptions[0]?.textContent:'';
