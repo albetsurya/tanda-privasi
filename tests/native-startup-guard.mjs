@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+const root=process.env.TANDA_TEST_SITE||process.cwd();
+const java=readFileSync(join(root,'android/src/web/id/askstudio/watermark/MainActivity.java'),'utf8');
+const create=java.slice(java.indexOf('protected void onCreate(Bundle'),java.indexOf('private void refreshSystemTheme()'));
+const beforeView=create.slice(0,create.indexOf('web = new WebView(this)'));
+assert.ok(!beforeView.includes('applySystemBars()'),'no styling window calls before WebView construction');
+assert.ok(create.indexOf('setContentView(web)')<create.indexOf('applySystemBars()'),'apply after content is set');
+const style=java.slice(java.indexOf('private void applySystemBars()'),java.indexOf('public class Bridge'));
+assert.match(style,/view\.post\(/);assert.match(style,/!view\.isAttachedToWindow\(\)/);assert.match(style,/catch\(RuntimeException\|LinkageError/);assert.ok(!style.includes('getInsetsController()'));
+assert.ok(!java.includes('void onWindowFocusChanged('));
+const night=readFileSync(join(root,'android/res/values-night/styles.xml'),'utf8');assert.match(night,/Theme\.Material\.Light\.NoActionBar/);
+console.log('PASS native startup source guards and compatible Activity theme (not device runtime)');

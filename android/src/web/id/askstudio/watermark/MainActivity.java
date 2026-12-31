@@ -25,10 +25,8 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.view.View;
 import android.view.Window;
-import android.view.WindowInsetsController;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -187,30 +185,38 @@ public class MainActivity extends Activity {
         return night==Configuration.UI_MODE_NIGHT_YES?"dark":"light";
     }
     private String effectiveBarTheme() { return "system".equals(barChoice)?systemTheme():barChoice; }
-    private void applySystemBars() {
+    private int themeBackground() {
         boolean dark="dark".equals(effectiveBarTheme());
         boolean collection="collection".equals(barSurface);
-        int color=Color.parseColor(dark?(collection?"#121516":"#101313"):(collection?"#f2f5f6":"#f2f5f5"));
-        Window window=getWindow();
-        window.setBackgroundDrawable(new ColorDrawable(color));
-        window.setStatusBarColor(color);
-        // API 24-25 cannot show dark navigation icons; use the dark neutral fallback there.
-        window.setNavigationBarColor(!dark&&Build.VERSION.SDK_INT<26?Color.parseColor("#101313"):color);
-        if(Build.VERSION.SDK_INT>=28)window.setNavigationBarDividerColor(color);
-        if(Build.VERSION.SDK_INT>=30){
-            WindowInsetsController c=window.getInsetsController();
-            if(c!=null){
-                int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                c.setSystemBarsAppearance(dark?0:mask,mask);
-            }
-        }else{
-            View decor=window.getDecorView();
-            int mask=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            if(Build.VERSION.SDK_INT>=26)mask|=View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            int flags=decor.getSystemUiVisibility();
-            decor.setSystemUiVisibility(dark?(flags&~mask):(flags|mask));
+        return Color.parseColor(dark?(collection?"#121516":"#101313"):(collection?"#f2f5f6":"#f2f5f5"));
+    }
+    private void applySystemBars() {
+        // A theme enhancement must never block Activity creation or crash the editor.
+        // Use the attached WebView as the scheduling boundary; no window/insets access before attachment.
+        final WebView view=web;
+        if(view==null||isFinishing())return;
+        try {
+            view.setBackgroundColor(themeBackground());
+            view.post(()->{
+                if(web!=view||!view.isAttachedToWindow()||isFinishing()||isDestroyed())return;
+                try {
+                    boolean dark="dark".equals(effectiveBarTheme());
+                    int color=themeBackground();Window window=getWindow();
+                    window.setStatusBarColor(color);
+                    window.setNavigationBarColor(!dark&&Build.VERSION.SDK_INT<26?Color.parseColor("#101313"):color);
+                    if(Build.VERSION.SDK_INT>=28)window.setNavigationBarDividerColor(color);
+                    View decor=window.getDecorView();
+                    int mask=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if(Build.VERSION.SDK_INT>=26)mask|=View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    int flags=decor.getSystemUiVisibility();
+                    decor.setSystemUiVisibility(dark?(flags&~mask):(flags|mask));
+                } catch(RuntimeException|LinkageError e) {
+                    android.util.Log.w("Markvacy","System bar styling skipped",e);
+                }
+            });
+        } catch(RuntimeException|LinkageError e) {
+            android.util.Log.w("Markvacy","Theme styling skipped",e);
         }
-        if(web!=null)web.setBackgroundColor(color);
     }
 
     public class Bridge {
@@ -219,12 +225,14 @@ public class MainActivity extends Activity {
             if(!("light".equals(choice)||"dark".equals(choice)||"system".equals(choice))||
                 !("collection".equals(surface)||"workspace".equals(surface)))return;
             runOnUiThread(()->{
-                if(!choice.equals(barChoice)){
-                    barChoice=choice;
-                    getSharedPreferences("markvacy-ui",MODE_PRIVATE).edit().putString("theme",choice).apply();
-                }
-                barSurface=surface;
-                applySystemBars();
+                try{
+                    if(!choice.equals(barChoice)){
+                        barChoice=choice;
+                        getSharedPreferences("markvacy-ui",MODE_PRIVATE).edit().putString("theme",choice).apply();
+                    }
+                    barSurface=surface;
+                    applySystemBars();
+                }catch(RuntimeException|LinkageError e){android.util.Log.w("Markvacy","Theme preference skipped",e);}
             });
         }
 
@@ -463,9 +471,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        String savedTheme=getSharedPreferences("markvacy-ui",MODE_PRIVATE).getString("theme","system");
-        barChoice="light".equals(savedTheme)||"dark".equals(savedTheme)?savedTheme:"system";
-        applySystemBars();
+        try{
+            String savedTheme=getSharedPreferences("markvacy-ui",MODE_PRIVATE).getString("theme","system");
+            barChoice="light".equals(savedTheme)||"dark".equals(savedTheme)?savedTheme:"system";
+        }catch(RuntimeException e){barChoice="system";}
         if (Build.VERSION.SDK_INT < 29 &&
             checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, STORAGE_PERM);
@@ -475,6 +484,7 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, STORAGE_PERM);
         }
         web = new WebView(this);
+        try{web.setBackgroundColor(themeBackground());}catch(RuntimeException|LinkageError ignored){}
         setContentView(web);
         applySystemBars();
         WebSettings s = web.getSettings();
@@ -582,12 +592,6 @@ public class MainActivity extends Activity {
         applySystemBars();
         refreshSystemTheme();
         if("permission".equals(updateStatus)&&Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls())updateStatus="ready";
-    }
-
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if(hasFocus)applySystemBars();
     }
 
     @Override
