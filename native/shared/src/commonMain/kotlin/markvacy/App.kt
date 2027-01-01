@@ -1237,7 +1237,7 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
     val m=modifier.heightIn(min=48.dp).graphicsLayer{scaleX=scale;scaleY=scale}.clip(RoundedCornerShape(25.dp)).background(if(primary&&enabled)p.primary else if(selected||focused)p.secondary else Color.Transparent)
         .then(if(focused)Modifier.border(2.dp,p.accent,RoundedCornerShape(25.dp))else Modifier)
         .clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick)
-        .semantics{contentDescription=if(enabled)label else "$label (belum tersedia dalam pratinjau)";this.selected=selected}.padding(vertical=5.dp)
+        .semantics{contentDescription=if(enabled)label else "$label (belum tersedia)";this.selected=selected}.padding(vertical=5.dp)
     Column(if(tag==null)m else m.testTag(tag),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
         Glyph(icon,tint,Modifier.size(IconSize))
         val wrap=twoLine&&!LargeType

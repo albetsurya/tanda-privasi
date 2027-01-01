@@ -9,13 +9,13 @@ android {
     compileSdk = 36
     buildToolsVersion = "36.0.0"
     defaultConfig {
-        // Deliberately independent of the installed production application!
+        // Keep the Native application ID unchanged so existing local collections survive updates.
         applicationId = "web.id.askstudio.markvacy.nativepreview.full"
-        manifestPlaceholders["previewLabel"] = "Markvacy Native Preview"
+        manifestPlaceholders["appLabel"] = "Markvacy"
         minSdk = 24
         targetSdk = 35
-        versionCode = 12
-        versionName = "2.0.0-preview.12"
+        versionCode = 13
+        versionName = "2.0.0"
         ndk { abiFilters += "arm64-v8a" }
     }
     packaging { jniLibs { useLegacyPackaging = true } }

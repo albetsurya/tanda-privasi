@@ -222,7 +222,7 @@ class AppUiTest {
     @Test fun compactDarkEditorAndPageGestures()=runDesktopComposeUiTest(width=360,height=720) {
         val store=MemoryStore(Workspace().addSamples().copy(theme=ThemeMode.Dark))
         setContent { MarkvacyApp(store,FakeServices) }
-        onNodeWithContentDescription("Scan (belum tersedia dalam pratinjau)").assertIsNotEnabled()
+        onNodeWithContentDescription("Scan (belum tersedia)").assertIsNotEnabled()
         onNodeWithContentDescription("Alat PDF").assertIsEnabled()
         onNodeWithTag("folder-1").performClick()
         onNodeWithText("Contoh surat").performClick()
@@ -237,7 +237,7 @@ class AppUiTest {
         snapshot(captureToImage(),"12-editor-dark-compact")
         onNodeWithTag("editorStyle").performClick()
         onNodeWithTag("editorInspector").assertDoesNotExist()
-        onNodeWithContentDescription("Ekspor (belum tersedia dalam pratinjau)").assertIsNotEnabled()
+        onNodeWithContentDescription("Ekspor (belum tersedia)").assertIsNotEnabled()
     }
     @Test fun referenceMenusSelectionAndTrash()=runDesktopComposeUiTest(width=411,height=857) {
         val store=MemoryStore(Workspace().addSamples().copy(theme=ThemeMode.Dark))

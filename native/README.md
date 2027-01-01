@@ -1,27 +1,29 @@
-# Markvacy Native 2.0: foundation / isolated preview
+# Markvacy Native 2.0.0
 
-This subproject is deliberately separate from the published WebView app. It is the first milestone of the Android+iOS migration. Android preview package is `web.id.askstudio.markvacy.nativepreview`, not the production package. No access to existing IndexedDB, real documents, uploads, or production signer. The preview has no Internet permission and uses explicitly labelled synthetic document records, persisted only inside the preview.
+Android APK, written with Kotlin and Compose Multiplatform; no WebView. This first native release promotes the accepted preview.12 UI, including app-specific typography. It uses the existing Native package identity and signer so installed Native previews can update in place. The legacy 1.x WebView is a separate application with different storage and remains available; automatic migration of its IndexedDB collection is not implemented. Do not uninstall 1.x before exporting or backing up any important documents.
 
-## Build
-JDK 17, Android SDK 36, Build Tools 36.0.0, Gradle 8.13. Kotlin 2.2.21, Compose Multiplatform 1.9.3 and AGP 8.11.1. Run from `native/`:
+## Android release
+
+- Version 2.0.0, version code 13, Android 7+ (API 24), ARM64.
+- APK: https://downloads.askstudio.web.id/markvacy/native/2.0.0/Markvacy.apk
+- Feed: https://downloads.askstudio.web.id/markvacy/native/update.json
+- Earlier Native previews use their original feed and compatible APK path. The signed bytes are identical.
+- The installer validates package identity, increasing version code, file size, SHA-256, and signer. Android requires install confirmation.
+
+All document processing and collection storage are local. The native updater is the application-controlled network path, and does not upload document data.
+
+## Build and verify
+
+JDK 17, Android SDK 36, Build Tools 36.0.0; from `native/`:
+
 ```sh
-./gradlew :androidApp:assembleDebug :shared:desktopTest
+./gradlew :shared:desktopTest :androidApp:testReleaseUnitTest :androidApp:assembleRelease :androidApp:lintVitalRelease
 ```
-For a small signed non-debug test build use `assembleRelease` and explicitly sign with a separate preview key. Never use the production version code/key or update feed in this milestone.
 
-The shared UI and domain code build for Android, iOS and a desktop test target. iOS source + XcodeGen specification are in iosApp; on a Mac with Xcode and XcodeGen, run `cd iosApp && xcodegen generate`, open the generated project, configure your development team, build. iOS framework targets are present but need validation on Mac.
+Sign with the established Native signing identity. Publish immutable APK bytes, verify CDN download/checksum, then update the dedicated Native feed. Never replace the legacy WebView feed with a different package.
 
 ## Scope
-- Native Compose collection, actual folder create/rename/delete, search, list/grid, multi-select, light/dark/system.
-- Synthetic paper thumbnails and example doc viewer; no document editing or actual import in this milestone.
-- Local preview persistence, schema validation and rollback on write failure.
-- Native Android duration probe; start from menu, exercise actual UI, finish and copy report. Compare against prior WebView trace; this is Android Window frame durations, not directly actual presented FPS.
 
-## Why this change
-A physical Android 16 test handset trace showed 584 Markvacy actual-timeline frames, 139 app deadline misses and 485 late presentations. A frame with native scroll panel draw took 150.5 ms, of which panel draw 1.02 ms and `WebViewFunctor::drawVk` 143.49 ms; RenderThread waited on Chromium sync token 138.84 ms. Native shared UI removes the WebView rendering dependency; this is an architecture decision, not a guarantee of smoothness. Test on physical device before declaring improvement.
+Collection, scanner/photo import, manual crop and perspective correction, page management, local OCR, watermark editor, output PNG/JPG/PDF/ZIP, PDF tools and share, password-based encryption and backup, themes, type sliders, and native frame diagnostics. The owner accepted the preview.12 appearance on Android 16. This release is not evidence of full legacy feature parity or hardware validation on every Android device. Temporary unlock, biometric lock, automatic legacy collection migration and searchable PDF parity remain open. The iOS project requires separate Mac/device validation.
 
-## Release gates before replacing production
-1. Repeat native menu, create sheet, folder navigation on same device; 5–10 repeats, both themes, native FrameMetrics plus Perfetto FrameTimeline if needed. Compare presented jank and p95 with prior trace; no claim from simulated build.
-2. Implement platform adapters: CameraX/AVFoundation, scanning/crop/filters, OCR locally (bundled model), PDF/export/share, encryption/biometrics. Offload costly work from UI, benchmark preview and full export at realistic sizes.
-3. Implement explicit transactional local migration from current origin's IndexedDB in existing app context. Preserve original, files, page order, IDs, presets and lock state; verify checksum and record count before declaring migration complete. Fail closed on disk full/corruption/interruption. Keep old app data and offer backup recovery. Never clear data or require uninstall.
-4. Preserve production application ID, same signer, increment version code, publish to CDN and update manifest atomically only after feature parity, device acceptance, migration test, rollback plan. Keep legacy origin/PWA and landing unchanged until production release.
+Window FrameMetrics reports callback frame durations, not presented FPS. UI fixture tests exercise the Compose desktop target and font scaling, not all Android OEM behavior.

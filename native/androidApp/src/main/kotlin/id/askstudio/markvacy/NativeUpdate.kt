@@ -21,13 +21,13 @@ import java.security.MessageDigest
 internal class NativeUpdate(private val activity:MainActivity){
     companion object {
         private const val HOST="downloads.askstudio.web.id"
-        private const val FEED="https://downloads.askstudio.web.id/markvacy/native-preview/update.json"
+        private const val FEED="https://downloads.askstudio.web.id/markvacy/native/update.json"
         private const val MAX_APK=60*1024*1024
     }
     private val cache=File(activity.cacheDir,"updates").apply{mkdirs()}
     private fun safeUrl(value:String):URL{
         val url=URL(value)
-        require(url.protocol=="https"&&url.host==HOST&&url.port in listOf(-1,443)&&url.userInfo==null&&url.query==null&&url.ref==null&&url.path.startsWith("/markvacy/native-preview/")){"Alamat pembaruan tidak valid."}
+        require(url.protocol=="https"&&url.host==HOST&&url.port in listOf(-1,443)&&url.userInfo==null&&url.query==null&&url.ref==null&&url.path.startsWith("/markvacy/native/")){"Alamat pembaruan tidak valid."}
         return url
     }
     private fun connection(url:String):HttpURLConnection=(safeUrl(url).openConnection() as HttpURLConnection).apply{
@@ -59,7 +59,7 @@ internal class NativeUpdate(private val activity:MainActivity){
             activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+activity.packageName)))
             return false
         }
-        val apk=File(cache,"Markvacy-Native-Preview.apk")
+        val apk=File(cache,"Markvacy.apk")
         val partial=File(cache,"download.part.apk")
         val ready=withContext(Dispatchers.IO){
             val conn=connection(info.url)
