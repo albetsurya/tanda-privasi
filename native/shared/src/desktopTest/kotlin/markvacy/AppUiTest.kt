@@ -1,5 +1,8 @@
 package markvacy
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
@@ -10,6 +13,7 @@ import java.io.File
 import javax.imageio.ImageIO
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.assertEquals
@@ -553,6 +557,99 @@ class AppUiTest {
         waitForIdle()
         assertEquals(bounds,folder.fetchSemanticsNode().boundsInRoot)
         snapshot(captureToImage(),"37-folder-entry-settled")
+    }
+    @Test fun semanticTypographyRolesHaveExplicitLeading(){
+        assertEquals(22.sp,TypeRole.PageTitle.size)
+        assertEquals(28.sp,TypeRole.PageTitle.leading)
+        assertEquals(20.sp,TypeRole.SheetTitle.size)
+        assertEquals(17.sp,TypeRole.Navigation.size)
+        assertEquals(17.sp,TypeRole.Body.size)
+        assertEquals(22.sp,TypeRole.Body.leading)
+        assertEquals(15.sp,TypeRole.Label.size)
+        assertEquals(13.sp,TypeRole.Metadata.size)
+        assertEquals(12.sp,TypeRole.Dock.size)
+        assertEquals(TypeRole.Dock.leading,TypeRole.DockActive.leading)
+        TypeRole.entries.forEach{assertTrue(it.leading.value>it.size.value)}
+    }
+    @Test fun compactTypographyAt130Percent()=runDesktopComposeUiTest(width=360,height=720){
+        val store=MemoryStore(Workspace().addSamples().copy(theme=ThemeMode.Dark))
+        setContent{
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,1.3f)){MarkvacyApp(store,FakeServices)}
+        }
+        val top=onNodeWithTag("topBar").fetchSemanticsNode().boundsInRoot
+        onNodeWithTag("folder-1").performClick()
+        assertEquals(top,onNodeWithTag("topBar").fetchSemanticsNode().boundsInRoot)
+        onNodeWithTag("document-2").performClick()
+        assertEquals(top,onNodeWithTag("topBar").fetchSemanticsNode().boundsInRoot)
+        onNodeWithTag("editorContent").performClick()
+        onNodeWithTag("purpose").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("recipient").performScrollTo().assertIsDisplayed()
+        snapshot(captureToImage(),"38-type-130-editor")
+        onNodeWithTag("editorResult").performClick()
+        onNodeWithText("PDF",substring=false).performScrollTo().assertIsDisplayed()
+        assertTrue(onNodeWithTag("editorCanvas").fetchSemanticsNode().boundsInRoot.height>24f)
+        snapshot(captureToImage(),"39-type-130-result")
+    }
+    @Test fun largeTypographyEditorAndFormsAt200Percent()=runDesktopComposeUiTest(width=411,height=857){
+        val asset=PageAsset("d".repeat(32),1200,1600)
+        val fixture=Workspace().createFolder("Dokumen dengan nama sangat panjang").addDocument(1,ImportedDocument("Dokumen panjang untuk aksesibilitas pengujian",listOf(asset)),"2027-01-01").copy(theme=ThemeMode.Dark)
+        val store=MemoryStore(fixture)
+        val services=object:PlatformServices by FakeServices{
+            override val supportsFiles=true
+            override fun today()="2027-01-01"
+            override suspend fun loadPage(asset:PageAsset,thumbnail:Boolean)=ImageBitmap(300,400)
+        }
+        setContent{
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,2f)){MarkvacyApp(store,services)}
+        }
+        val top=onNodeWithTag("topBar").fetchSemanticsNode().boundsInRoot
+        onNodeWithTag("folder-1").performClick()
+        assertEquals(top,onNodeWithTag("topBar").fetchSemanticsNode().boundsInRoot)
+        onNodeWithTag("document-"+fixture.folders.first().documents.first().id).performClick()
+        assertEquals(top,onNodeWithTag("topBar").fetchSemanticsNode().boundsInRoot)
+        val dock=onNodeWithTag("editorDock").fetchSemanticsNode().boundsInRoot
+        onNodeWithTag("editorContent").performClick()
+        onNodeWithTag("purpose").performScrollTo().performTextInput("Verifikasi")
+        onNodeWithTag("purpose").performImeAction()
+        onNodeWithTag("recipient").performScrollTo().performTextInput("Instansi")
+        onNodeWithTag("recipient").performImeAction()
+        onNodeWithTag("recipient").assertIsNotFocused()
+        assertEquals(dock,onNodeWithTag("editorDock").fetchSemanticsNode().boundsInRoot)
+        assertTrue(onNodeWithTag("editorCanvas").fetchSemanticsNode().boundsInRoot.height>24f)
+        snapshot(captureToImage(),"40-type-200-editor")
+        onNodeWithTag("editorStyle").performClick()
+        onNodeWithText("Font watermark").performScrollTo().assertIsDisplayed()
+        onNodeWithText("Warna",substring=false).performScrollTo().performClick()
+        onNodeWithText("Kustom").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("editorResult").performClick()
+        onNodeWithText("PDF",substring=false).performScrollTo().performClick()
+        assertEquals(dock,onNodeWithTag("editorDock").fetchSemanticsNode().boundsInRoot)
+        snapshot(captureToImage(),"41-type-200-result")
+        onNodeWithTag("saveSample").performClick()
+        onNodeWithTag("saveSample").assertIsNotEnabled()
+        assertEquals("Verifikasi",WorkspaceCodec.decode(store.raw!!).folders.first().documents.first().watermark.purpose)
+    }
+    @Test fun largeTypographyScanAndCreateAt200Percent()=runDesktopComposeUiTest(width=411,height=857){
+        val store=MemoryStore(Workspace().addSamples())
+        val services=object:PlatformServices by FakeServices{override val supportsFiles=true}
+        setContent{
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,2f)){MarkvacyApp(store,services)}
+        }
+        onNodeWithTag("add").performClick()
+        onNodeWithText("Buat folder").performScrollTo().performClick()
+        onNodeWithTag("folderName").performScrollTo().performTextInput("Folder aksesibel")
+        onNodeWithTag("folderName").performImeAction()
+        onNodeWithTag("submitFolder").performScrollTo().assertIsDisplayed()
+        snapshot(captureToImage(),"42-type-200-create")
+        onNodeWithContentDescription("Tutup formulir").performClick()
+        onNodeWithContentDescription("Scan").performScrollTo().performClick()
+        onNodeWithText("Kartu ID (2 sisi)").performScrollTo().performClick()
+        onNodeWithText("Siapkan kartu identitasmu").assertExists()
+        onNodeWithTag("scanCamera").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("scanPhotos").performScrollTo().assertIsDisplayed()
+        snapshot(captureToImage(),"43-type-200-scan")
+        onNodeWithContentDescription("Tutup scan").performClick()
+        onNodeWithTag("scanLanding").assertDoesNotExist()
     }
     @Test fun invalidPersistenceAndDuplicateRecovery()=runDesktopComposeUiTest(width=360,height=720) {
         val store=MemoryStore().apply{raw="invalid"}

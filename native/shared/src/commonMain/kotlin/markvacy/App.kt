@@ -107,15 +107,36 @@ private val LocalPalette=staticCompositionLocalOf { light }
 private val LocalMotion=staticCompositionLocalOf { true }
 private val PageInset=16.dp
 private val NavTop=12.dp
-private val NavHeight=54.dp
+// Every screen shares the same compact navigation geometry; large type gets room for two lines.
+private val NavHeight:Dp
+    @Composable get()=maxOf(54.dp,with(LocalDensity.current){TypeRole.Navigation.leading.toDp()+TypeRole.Metadata.leading.toDp()+8.dp})
+private val LargeType:Boolean
+    @Composable get()=LocalDensity.current.fontScale>=1.35f
+private val DockMinWidth:Dp
+    @Composable get()=maxOf(65.dp,with(LocalDensity.current){(TypeRole.Dock.size*5.6f).toDp()+12.dp})
+private val SaveWidth:Dp
+    @Composable get()=maxOf(72.dp,with(LocalDensity.current){(TypeRole.Action.size*3.4f).toDp()+20.dp})
 private val NavControl=44.dp
 private val NavGap=8.dp
 private val DockInset=12.dp
 private val IconSize=22.dp
 private val MenuIconSize=20.dp
-private val TitleSize=20.sp
-private val BodySize=17.sp
-private val DetailSize=13.sp
+/** Semantic text specifications in sp. UI and document rendering intentionally have separate typography. */
+internal enum class TypeRole(val size:TextUnit,val leading:TextUnit,val weight:FontWeight){
+    PageTitle(22.sp,28.sp,FontWeight.SemiBold),
+    SheetTitle(20.sp,25.sp,FontWeight.SemiBold),
+    Navigation(17.sp,22.sp,FontWeight.SemiBold),
+    Headline(17.sp,22.sp,FontWeight.Medium),
+    Body(17.sp,22.sp,FontWeight.Normal),
+    Description(15.sp,20.sp,FontWeight.Normal),
+    Label(15.sp,20.sp,FontWeight.Medium),
+    Action(15.sp,20.sp,FontWeight.Medium),
+    Metadata(13.sp,18.sp,FontWeight.Normal),
+    Error(13.sp,18.sp,FontWeight.Medium),
+    Data(13.sp,18.sp,FontWeight.Medium),
+    Dock(12.sp,16.sp,FontWeight.Normal),
+    DockActive(12.sp,16.sp,FontWeight.Medium)
+}
 private val LocalUiFont=staticCompositionLocalOf<FontFamily>{FontFamily.SansSerif}
 // Observe taps without consuming them or shifting layout before a button receives its click.
 private class InputTarget(val registry:InputFocus?) {
@@ -157,8 +178,15 @@ private val LocalInputFocus=staticCompositionLocalOf<InputFocus?>{null}
     DisposableEffect(registry,target){onDispose{registry?.let{if(it.active===target)it.active=null}}}
     return target
 }
-@Composable private fun uiStyle(size:TextUnit,line:TextUnit,weight:FontWeight=FontWeight.Normal)=TextStyle(
-    fontFamily=LocalUiFont.current,fontSize=size,lineHeight=line,fontWeight=weight,fontSynthesis=FontSynthesis.None,letterSpacing=0.sp
+@Composable private fun uiType(role:TypeRole)=TextStyle(
+    fontFamily=LocalUiFont.current,fontSize=role.size,lineHeight=role.leading,fontWeight=role.weight,fontSynthesis=FontSynthesis.None,letterSpacing=0.sp
+)
+@Composable private fun markvacyTypography()=Typography(
+    displayLarge=uiType(TypeRole.PageTitle),displayMedium=uiType(TypeRole.PageTitle),displaySmall=uiType(TypeRole.PageTitle),
+    headlineLarge=uiType(TypeRole.PageTitle),headlineMedium=uiType(TypeRole.SheetTitle),headlineSmall=uiType(TypeRole.SheetTitle),
+    titleLarge=uiType(TypeRole.SheetTitle),titleMedium=uiType(TypeRole.Navigation),titleSmall=uiType(TypeRole.Label),
+    bodyLarge=uiType(TypeRole.Body),bodyMedium=uiType(TypeRole.Description),bodySmall=uiType(TypeRole.Metadata),
+    labelLarge=uiType(TypeRole.Action),labelMedium=uiType(TypeRole.Data),labelSmall=uiType(TypeRole.Dock)
 )
 
 private enum class Overlay { None, Menu, Source, Create, Rename, Appearance, Layout, PdfTools, PdfTarget, ImportFolder, SelectionMore, Move, Tag, RenameDocument, Privacy, Order, Backup, Restore, Lock, Unlock, Compress, Ocr, Update, Delete, Probe, Discard, Merge }
@@ -354,7 +382,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     val uiFamily=FontFamily(Font(Res.font.inter_regular,FontWeight.Normal),Font(Res.font.inter_medium,FontWeight.Medium),Font(Res.font.inter_semibold,FontWeight.SemiBold))
     val inputFocus=remember{InputFocus()}
     CompositionLocalProvider(LocalPalette provides p, LocalMotion provides motion, LocalContentColor provides p.text,LocalUiFont provides uiFamily,LocalInputFocus provides inputFocus) {
-        MaterialTheme(typography=Typography(bodyLarge=uiStyle(BodySize,22.sp),bodyMedium=uiStyle(15.sp,20.sp),bodySmall=uiStyle(DetailSize,18.sp),titleLarge=uiStyle(TitleSize,25.sp,FontWeight.SemiBold),titleMedium=uiStyle(BodySize,22.sp,FontWeight.SemiBold),labelLarge=uiStyle(15.sp,20.sp,FontWeight.Medium),labelMedium=uiStyle(13.sp,18.sp,FontWeight.Medium),labelSmall=uiStyle(11.sp,14.sp,FontWeight.Medium)),colorScheme=if(isDark) darkColorScheme(primary=p.accent,onPrimary=Color.White,surface=p.panel,onSurface=p.text,background=p.bg,onBackground=p.text) else lightColorScheme(primary=p.accent,onPrimary=Color.White,surface=p.panel,onSurface=p.text,background=p.bg,onBackground=p.text)) {
+        MaterialTheme(typography=markvacyTypography(),colorScheme=if(isDark) darkColorScheme(primary=p.accent,onPrimary=Color.White,surface=p.panel,onSurface=p.text,background=p.bg,onBackground=p.text) else lightColorScheme(primary=p.accent,onPrimary=Color.White,surface=p.panel,onSurface=p.text,background=p.bg,onBackground=p.text)) {
             Box(Modifier.fillMaxSize().background(p.bg).safeDrawingPadding().outsideInputTap().onPreviewKeyEvent {
                 if(it.type==KeyEventType.KeyDown&&it.key==Key.Escape&&(blocksBackground||scanOpen||choosing||search||route.folder!=null||route.trash)){if(overlay!=Overlay.None||!blocksBackground)back();true}else false
             }) {
@@ -372,7 +400,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                 if(choosing||route.folder!=null||route.trash)CircleControl(if(choosing)"close" else "back",if(choosing)"Batal memilih" else "Kembali",onClick={back()})
                                 else BrandMark()
                             }
-                            if(choosing) Text("${selection.size} dipilih",Modifier.weight(1f),fontSize=19.sp,fontWeight=FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis)
+                            if(choosing) Text("${selection.size} dipilih",Modifier.weight(1f),style=uiType(TypeRole.Navigation),maxLines=1,overflow=TextOverflow.Ellipsis)
                             else AnimatedContent(targetState=route,modifier=Modifier.weight(1f).height(NavHeight).clipToBounds().testTag("navTitle"),contentAlignment=Alignment.Center,transitionSpec={
                                 val forward=targetState.depth>initialState.depth
                                 (slideInHorizontally(spatialSpring(motion,650f)){if(forward)it else -it/4} togetherWith slideOutHorizontally(spatialSpring(motion,650f)){if(forward)-it/4 else it}).apply{targetContentZIndex=if(forward)1f else -1f}.using(SizeTransform(clip=true))
@@ -380,8 +408,8 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                 val f=workspace.folders.find{it.id==r.folder}
                                 val d=f?.documents?.find{it.id==r.document}
                                 Column(Modifier.fillMaxWidth().height(NavHeight).background(p.bg),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
-                                    Text(if(r.trash)"Baru dihapus" else d?.name?:f?.name?:"Dokumen Saya",fontSize=if(d!=null)BodySize else TitleSize,fontWeight=FontWeight.Medium,letterSpacing=(-.35).sp,maxLines=1,overflow=TextOverflow.Ellipsis)
-                                    if(d!=null&&f!=null)Text("Dokumen › ${f.name}",fontSize=12.sp,color=p.muted,maxLines=1,overflow=TextOverflow.Ellipsis)
+                                    Text(if(r.trash)"Baru dihapus" else d?.name?:f?.name?:"Dokumen Saya",style=uiType(TypeRole.Navigation),maxLines=1,overflow=TextOverflow.Ellipsis)
+                                    if(d!=null&&f!=null)Text("Dokumen › ${f.name}",style=uiType(TypeRole.Metadata),color=p.muted,maxLines=1,overflow=TextOverflow.Ellipsis)
                                 }
                             }
                             if(choosing) TextAction(if(selection==selectableIds)"Batal semua" else "Pilih semua",enabled=selectableIds.isNotEmpty(),tag="selectAll",horizontalPadding=4.dp){selection=if(selection==selectableIds)emptySet()else selectableIds}
@@ -391,7 +419,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                 Spacer(Modifier.size(NavControl))
                             } else {
                                 Spacer(Modifier.size(NavControl))
-                                SaveControl(enabled=dirty&&!busy,text=if(busy)"Menyimpan" else "Simpan"){
+                                SaveControl(enabled=dirty&&!busy,text="Simpan",busy=busy){
                                     val doc=selectedDoc
                                     val folder=selectedFolder
                                     if(doc!=null&&folder!=null)change({it.updateSampleWatermark(folder.id,doc.id,editDraft).changeDocuments(setOf(doc.id)){d->d.copy(assets=editAssets,sourceAssets=if(d.assets!=editAssets&&d.sourceAssets.isEmpty())d.assets else d.sourceAssets)}},cleanup=true){showNotice("Perubahan tersimpan.")}
@@ -401,7 +429,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                     }
                     Spacer(Modifier.height(8.dp))
                     if(measuring) Row(Modifier.padding(horizontal=16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.selected).padding(8.dp),verticalAlignment=Alignment.CenterVertically){
-                        Text("Merekam durasi frame",Modifier.weight(1f),fontSize=13.sp,color=p.text)
+                        Text("Merekam durasi frame",Modifier.weight(1f),style=uiType(TypeRole.Metadata),color=p.text)
                         TextAction("Selesai",tag="finishProbe"){report=services.finishFrameProbe();measuring=false;overlay=Overlay.Probe}
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()){
@@ -434,7 +462,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                         if(!choosing)Row(Modifier.fillMaxWidth().padding(horizontal=PageInset).heightIn(min=44.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
                                             TextAction("Dokumen Saya",horizontalPadding=4.dp,tag="breadcrumbHome"){navigate(Route())}
                                             Glyph("next",p.muted,Modifier.size(14.dp))
-                                            Text(folder.name,Modifier.weight(1f),color=p.muted,fontSize=13.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                                            Text(folder.name,Modifier.weight(1f),color=p.muted,style=uiType(TypeRole.Metadata),maxLines=1,overflow=TextOverflow.Ellipsis)
                                         }
                                         Spacer(Modifier.height(8.dp))
                                         if(folder.documents.isEmpty()) StateView("Folder kosong","Folder ini belum berisi dokumen.",null){}
@@ -453,7 +481,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                         }
                                         val visible=remember(workspace.folders,query){workspace.folders.filter{f->f.name.contains(query.trim(),ignoreCase=true)||f.documents.any{it.name.contains(query.trim(),ignoreCase=true)}}.sortedWith(compareBy<Folder>{it.sample}.thenBy{if(it.sample) it.id else -it.id})}
                                         if(visible.isEmpty()) StateView(if(query.isNotBlank())"Folder tidak ditemukan" else "Belum ada folder",if(query.isNotBlank())"Coba nama yang berbeda." else "Buat folder untuk mengatur dokumen.",if(query.isBlank())"Buat folder" else null){openCreate()}
-                                        else if(workspace.layout==CollectionLayout.Grid) LazyVerticalGrid(columns=GridCells.Fixed(2),contentPadding=PaddingValues(16.dp,8.dp,16.dp,20.dp),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+                                        else if(workspace.layout==CollectionLayout.Grid&&!LargeType) LazyVerticalGrid(columns=GridCells.Fixed(2),contentPadding=PaddingValues(16.dp,8.dp,16.dp,20.dp),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
                                             items(visible,key={it.id}){f->FolderCard(f,choosing,f.id in selection,{if(choosing)select(f.id)else navigate(Route(f.id))},{select(f.id)},true,{entry.value})}
                                         } else LazyColumn(contentPadding=PaddingValues(16.dp,8.dp,16.dp,20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                                             items(visible,key={it.id}){f->FolderCard(f,choosing,f.id in selection,{if(choosing)select(f.id)else navigate(Route(f.id))},{select(f.id)},false,{entry.value})}
@@ -463,34 +491,35 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                 }
                     if(doc==null) {
                         if(choosing) Column(Modifier.fillMaxWidth().padding(horizontal=PageInset,vertical=DockInset),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                            Text("Tersimpan lokal di perangkat ini, tanpa sinkronisasi.",fontSize=12.sp,color=p.muted)
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).border(1.dp,p.line,RoundedCornerShape(28.dp)).background(p.panel).padding(4.dp),horizontalArrangement=Arrangement.SpaceEvenly){
+                            Text("Tersimpan lokal di perangkat ini, tanpa sinkronisasi.",style=uiType(TypeRole.Metadata),color=p.muted)
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).border(1.dp,p.line,RoundedCornerShape(28.dp)).background(p.panel).padding(4.dp).then(if(LargeType)Modifier.horizontalScroll(rememberScrollState())else Modifier),horizontalArrangement=Arrangement.SpaceEvenly){
+                                val item=if(LargeType)Modifier.width(DockMinWidth) else Modifier.weight(1f)
                                 if(r.trash){
-                                    DockAction("folder","Pulihkan",Modifier.weight(1f),selection.isNotEmpty()&&workspace.folders.isNotEmpty(),color=p.accent){openMove()}
-                                    DockAction("trash","Hapus tetap",Modifier.weight(1f),selection.isNotEmpty(),color=p.danger,tag="delete"){overlay=Overlay.Delete}
+                                    DockAction("folder","Pulihkan",item,selection.isNotEmpty()&&workspace.folders.isNotEmpty(),color=p.accent){openMove()}
+                                    DockAction("trash","Hapus tetap",item,selection.isNotEmpty(),color=p.danger,tag="delete"){overlay=Overlay.Delete}
                                 }else if(r.folder!=null||r.trash){
-                                    DockAction("share","Bagikan",Modifier.weight(1f),selection.isNotEmpty()&&services.supportsFiles&&selectedDocuments.none{it.isLocked},color=p.accent){runWork("Menyiapkan PDF…"){progress->services.shareDocuments(selectedDocuments,progress)}}
-                                    DockAction("folder","Pindah/Salin",Modifier.weight(1f),selection.isNotEmpty()&&workspace.folders.isNotEmpty(),color=p.accent){openMove()}
-                                    if(selection.size>1)DockAction("merge","Gabung PDF",Modifier.weight(1f),enabled=selectedDocuments.none{it.isLocked}&&selectedDocuments.map{it.isSample}.distinct().size==1,color=p.accent){overlay=Overlay.Merge}
-                                    else DockAction("edit","Ubah nama",Modifier.weight(1f),selection.size==1,color=p.accent){input=selectedDocuments.first().name;overlay=Overlay.RenameDocument}
-                                    DockAction("trash","Hapus",Modifier.weight(1f),selection.isNotEmpty(),color=p.danger,tag="delete"){overlay=Overlay.Delete}
-                                    DockAction("more","Lainnya",Modifier.weight(1f),selection.isNotEmpty(),color=p.accent){overlay=Overlay.SelectionMore}
+                                    DockAction("share","Bagikan",item,selection.isNotEmpty()&&services.supportsFiles&&selectedDocuments.none{it.isLocked},color=p.accent){runWork("Menyiapkan PDF…"){progress->services.shareDocuments(selectedDocuments,progress)}}
+                                    DockAction("folder","Pindah/Salin",item,selection.isNotEmpty()&&workspace.folders.isNotEmpty(),color=p.accent){openMove()}
+                                    if(selection.size>1)DockAction("merge","Gabung PDF",item,enabled=selectedDocuments.none{it.isLocked}&&selectedDocuments.map{it.isSample}.distinct().size==1,color=p.accent){overlay=Overlay.Merge}
+                                    else DockAction("edit","Ubah nama",item,selection.size==1,color=p.accent){input=selectedDocuments.first().name;overlay=Overlay.RenameDocument}
+                                    DockAction("trash","Hapus",item,selection.isNotEmpty(),color=p.danger,tag="delete"){overlay=Overlay.Delete}
+                                    DockAction("more","Lainnya",item,selection.isNotEmpty(),color=p.accent){overlay=Overlay.SelectionMore}
                                 }else{
-                                    DockAction("edit","Ubah nama",Modifier.weight(1f),selection.size==1,tag="rename"){openRename(selection.first())}
-                                    DockAction("trash","Hapus",Modifier.weight(1f),selection.isNotEmpty(),color=p.danger,tag="delete"){overlay=Overlay.Delete}
+                                    DockAction("edit","Ubah nama",item,selection.size==1,tag="rename"){openRename(selection.first())}
+                                    DockAction("trash","Hapus",item,selection.isNotEmpty(),color=p.danger,tag="delete"){overlay=Overlay.Delete}
                                 }
                             }
                         } else Column(Modifier.fillMaxWidth().padding(horizontal=PageInset,vertical=DockInset),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                            Text("Tersimpan lokal di perangkat ini, tanpa sinkronisasi.",fontSize=12.sp,color=p.muted)
+                            Text("Tersimpan lokal di perangkat ini, tanpa sinkronisasi.",style=uiType(TypeRole.Metadata),color=p.muted)
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                                if(folder==null&&!r.trash)Row(Modifier.clip(RoundedCornerShape(28.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(28.dp)).padding(4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
-                                    DockAction("folder","Dokumen",Modifier.width(65.dp),selected=true){endSearch()}
-                                    DockAction("scan","Scan",Modifier.width(58.dp),enabled=services.supportsFiles){openScanner()}
-                                    DockAction("document","Alat PDF",Modifier.width(63.dp)){pdfChoice=0;overlay=Overlay.PdfTools}
+                                if(folder==null&&!r.trash)Row((if(LargeType)Modifier.weight(1f) else Modifier).clip(RoundedCornerShape(28.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(28.dp)).padding(4.dp).then(if(LargeType)Modifier.horizontalScroll(rememberScrollState())else Modifier),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
+                                    DockAction("folder","Dokumen",Modifier.width(if(LargeType)DockMinWidth else 65.dp),selected=true){endSearch()}
+                                    DockAction("scan","Scan",Modifier.width(if(LargeType)DockMinWidth else 58.dp),enabled=services.supportsFiles){openScanner()}
+                                    DockAction("document","Alat PDF",Modifier.width(if(LargeType)DockMinWidth else 63.dp)){pdfChoice=0;overlay=Overlay.PdfTools}
                                 }else Row(Modifier.heightIn(min=50.dp).clip(RoundedCornerShape(28.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(28.dp)).padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)){
-                                    Glyph("folder",p.accent,Modifier.size(18.dp));Text("${if(r.trash)workspace.trash.size else folder?.documents?.size?:0} dokumen",fontSize=13.sp,color=p.accent,fontWeight=FontWeight.Medium)
+                                    Glyph("folder",p.accent,Modifier.size(18.dp));Text("${if(r.trash)workspace.trash.size else folder?.documents?.size?:0} dokumen",style=uiType(TypeRole.Data),color=p.accent)
                                 }
-                                Spacer(Modifier.weight(1f))
+                                if(!LargeType||folder!=null||r.trash)Spacer(Modifier.weight(1f))
                                 if(!r.trash) Spacer(Modifier.size(54.dp))
                             }
                         }
@@ -501,7 +530,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                         if(notice!=null)Surface(Modifier.align(Alignment.TopCenter).padding(horizontal=PageInset,vertical=4.dp).fillMaxWidth(),shape=RoundedCornerShape(16.dp),color=p.panel,shadowElevation=3.dp){
                             Row(Modifier.border(1.dp,p.line,RoundedCornerShape(16.dp)).padding(12.dp).semantics{liveRegion=LiveRegionMode.Polite},verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
                                 Glyph(if(noticeFailed)"pulse" else "check",if(noticeFailed)p.danger else p.accent,Modifier.size(22.dp))
-                                Text(notice!!,Modifier.weight(1f),color=p.text,fontSize=14.sp,fontWeight=FontWeight.Medium)
+                                Text(notice!!,Modifier.weight(1f),color=p.text,style=uiType(TypeRole.Action))
                             }
                         }
                     }
@@ -519,19 +548,19 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                     Box(Modifier.matchParentSize().graphicsLayer{alpha=scrimAlpha}.background(Color.Black))
                     Box(Modifier.matchParentSize().clickable(indication=null,interactionSource=remember{MutableInteractionSource()},onClick={close()}).semantics{contentDescription="Tutup menu atau formulir"})
                 }
-                overlayMotion.AnimatedVisibility(visible={it.isPopover()},modifier=Modifier.align(Alignment.TopEnd).padding(top=NavTop+NavHeight+4.dp,end=if(selectedDoc!=null)PageInset+80.dp else PageInset,start=PageInset),
+                overlayMotion.AnimatedVisibility(visible={it.isPopover()},modifier=Modifier.align(Alignment.TopEnd).padding(top=NavTop+NavHeight+4.dp,end=if(selectedDoc!=null&&!LargeType)PageInset+SaveWidth+NavGap else PageInset,start=PageInset),
                     enter=scaleIn(spatialSpring(motion,760f),initialScale=.84f,transformOrigin=TransformOrigin(.91f,0f)),
                     exit=scaleOut(spatialSpring(motion,900f),targetScale=.84f,transformOrigin=TransformOrigin(.91f,0f))){
-                    Surface(shape=RoundedCornerShape(22.dp),color=p.panel,shadowElevation=7.dp,modifier=Modifier.widthIn(max=if(retainedOverlay==Overlay.Appearance)280.dp else 254.dp).fillMaxWidth().testTag("menu")){
-                        Column(Modifier.animateContentSize(spatialSpring(motion,760f),Alignment.TopEnd).padding(6.dp)){
+                    Surface(shape=RoundedCornerShape(22.dp),color=p.panel,shadowElevation=7.dp,modifier=Modifier.widthIn(max=if(LargeType)360.dp else if(retainedOverlay==Overlay.Appearance)280.dp else 254.dp).fillMaxWidth().testTag("menu")){
+                        Column(Modifier.animateContentSize(spatialSpring(motion,760f),Alignment.TopEnd).verticalScroll(rememberScrollState()).padding(6.dp)){
                             if(retainedOverlay==Overlay.Appearance){
-                                Row(Modifier.fillMaxWidth().padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically){Text("Tema tampilan",Modifier.weight(1f),fontWeight=FontWeight.Medium,fontSize=17.sp);TextAction("Selesai",horizontalPadding=4.dp){close()}}
+                                Row(Modifier.fillMaxWidth().padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically){Text("Tema tampilan",Modifier.weight(1f),style=uiType(TypeRole.Navigation));TextAction("Selesai",horizontalPadding=4.dp){close()}}
                                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.secondary).padding(4.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)){
                                     listOf(ThemeMode.Light,ThemeMode.Dark,ThemeMode.System).forEach{mode->
                                         DockAction(when(mode){ThemeMode.Light->"sun";ThemeMode.Dark->"moon";else->"theme"},when(mode){ThemeMode.Light->"Terang";ThemeMode.Dark->"Gelap";else->"Sistem"},Modifier.weight(1f),enabled=!busy,selected=workspace.theme==mode){change({it.copy(theme=mode)}){}}
                                     }
                                 }
-                                Text("Pilihan tersimpan di perangkat ini.",fontSize=12.sp,color=p.muted,modifier=Modifier.padding(10.dp))
+                                Text("Pilihan tersimpan di perangkat ini.",style=uiType(TypeRole.Metadata),color=p.muted,modifier=Modifier.padding(10.dp))
                             } else {
                                 if(route.document!=null){
                                     MenuRow("Atur halaman","document",enabled=!dirty){beginOrder(selectedDoc!!)}
@@ -585,8 +614,8 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                             }),contentAlignment=Alignment.Center){Box(Modifier.width(34.dp).height(4.dp).clip(CircleShape).background(p.line))}
                             when(retainedOverlay){
                                 Overlay.Source->{
-                                    Text("Pilih dokumen",Modifier.fillMaxWidth(),fontSize=TitleSize,fontWeight=FontWeight.SemiBold,textAlign=TextAlign.Center)
-                                    Text("Pilih file, foto, atau scan.",Modifier.fillMaxWidth(),fontSize=15.sp,color=p.muted,textAlign=TextAlign.Center)
+                                    Text("Pilih dokumen",Modifier.fillMaxWidth(),style=uiType(TypeRole.SheetTitle),textAlign=TextAlign.Center)
+                                    Text("Pilih file, foto, atau scan.",Modifier.fillMaxWidth(),style=uiType(TypeRole.Description),color=p.muted,textAlign=TextAlign.Center)
                                     if(route.folder==null)SourceRow("folder","Buat folder","Kelompokkan dokumen pentingmu"){openCreate()}
                                     SourceRow("scan","Scan dokumen","Ambil foto dokumen",services.supportsFiles){openScanner()}
                                     SourceRow("document","File","JPG, PNG, WebP, atau PDF",services.supportsFiles){pickImport(ImportKind.File)}
@@ -620,7 +649,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                     Column(Modifier.heightIn(max=220.dp).verticalScroll(rememberScrollState())){
                                         workspace.folders.forEach{f->RadioOption(f.name,destination==f.id){destination=f.id;input=""}}
                                     }
-                                    Text("Atau buat folder baru",fontSize=13.sp,color=p.muted)
+                                    Text("Atau buat folder baru",style=uiType(TypeRole.Label),color=p.muted)
                                     CleanField(input,{input=it.take(80);if(it.isNotBlank())destination=null},"Nama folder",Modifier.fillMaxWidth(),"importFolder","clearFolderName")
                                     SheetActions("Lanjutkan",destination!=null||input.isNotBlank(),{close()}){
                                         if(destination!=null)importTo(pendingImport,destination!!) else {
@@ -657,8 +686,8 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                 }
                                 Overlay.Privacy->{
                                     SheetTitle("Privasi & penyimpanan","File diproses dan disimpan lokal di perangkat ini.")
-                                    Text("${workspace.folders.sumOf{it.documents.size}} dokumen · ${workspace.trash.size} baru dihapus",fontSize=14.sp,color=p.muted)
-                                    Text("Impor PDF diraster menjadi halaman gambar; dokumen sumber di luar aplikasi tidak diubah. Cadangan terenkripsi dan kunci menggunakan kata sandi. Pembukaan sementara dan biometrik belum tersedia.",fontSize=13.sp,color=p.muted,lineHeight=18.sp)
+                                    Text("${workspace.folders.sumOf{it.documents.size}} dokumen · ${workspace.trash.size} baru dihapus",style=uiType(TypeRole.Description),color=p.muted)
+                                    Text("Impor PDF diraster menjadi halaman gambar; dokumen sumber di luar aplikasi tidak diubah. Cadangan terenkripsi dan kunci menggunakan kata sandi. Pembukaan sementara dan biometrik belum tersedia.",style=uiType(TypeRole.Description),color=p.muted)
                                     PrimaryButton("Selesai"){close()}
                                 }
                                 Overlay.Backup,Overlay.Restore,Overlay.Lock,Overlay.Unlock->{
@@ -670,15 +699,15 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                         Overlay.Lock->"Halaman dan pengaturan dienkripsi. Kata sandi yang terlupa tidak dapat dipulihkan."
                                         else->"Buka kunci secara permanen untuk mengedit dokumen."
                                     })
-                                    Text("Kata sandi",fontSize=13.sp,color=p.muted)
+                                    Text("Kata sandi",style=uiType(TypeRole.Label),color=p.muted)
                                     val secondFocus=remember{FocusRequester()}
                                     PasswordField(secret,{secret=it.take(256)},"password",nextFocus=if(newPassword||mode==Overlay.Restore)secondFocus else null)
-                                    if(newPassword){Text("Ulangi kata sandi",fontSize=13.sp,color=p.muted);PasswordField(secretAgain,{secretAgain=it.take(256)},"confirmPassword",requester=secondFocus)}
+                                    if(newPassword){Text("Ulangi kata sandi",style=uiType(TypeRole.Label),color=p.muted);PasswordField(secretAgain,{secretAgain=it.take(256)},"confirmPassword",requester=secondFocus)}
                                     if(mode==Overlay.Restore){
-                                        Text("Nama folder hasil",fontSize=13.sp,color=p.muted)
+                                        Text("Nama folder hasil",style=uiType(TypeRole.Label),color=p.muted)
                                         CleanField(input,{input=it.take(80)},"Pulihan Markvacy",Modifier.fillMaxWidth(),"restoreName","clearFolderName",requester=secondFocus)
                                     }
-                                    if(error!=null)Text(error!!,color=p.danger,fontSize=12.sp)
+                                    if(error!=null)Text(error!!,color=p.danger,style=uiType(TypeRole.Error))
                                     val enabled=!busy&&if(newPassword)secret.length>=12&&secret==secretAgain else secret.isNotBlank()&&(mode!=Overlay.Restore||input.isNotBlank())
                                     SheetActions(when(mode){Overlay.Backup->"Unduh cadangan";Overlay.Restore->"Pilih berkas";Overlay.Lock->"Kunci";else->"Buka"},enabled,{close()}){
                                         val password=secret;val folderName=input.trim();val docs=selectedDocuments.toList();val doc=vaultDoc;val folderId=vaultFolder
@@ -708,15 +737,15 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                 Overlay.Update->{
                                     val found=updateInfo
                                     SheetTitle("Pembaruan aplikasi",if(found!=null)"Markvacy ${found.version} tersedia." else "Kamu menggunakan versi terbaru.")
-                                    Text("Versi terpasang: ${services.installedVersion()}",color=p.muted,fontSize=14.sp)
+                                    Text("Versi terpasang: ${services.installedVersion()}",color=p.muted,style=uiType(TypeRole.Description))
                                     if(found!=null){
-                                        Text("APK diperiksa ukuran, checksum, paket dan tanda tangan sebelum instalasi.",fontSize=13.sp,color=p.muted)
+                                        Text("APK diperiksa ukuran, checksum, paket dan tanda tangan sebelum instalasi.",style=uiType(TypeRole.Description),color=p.muted)
                                         SheetActions("Unduh pembaruan",!busy,{close()}){overlay=Overlay.None;runWork("Mengunduh pembaruan…"){progress->if(services.downloadUpdate(found,progress))showNotice("Selesaikan instalasi melalui Android.") else {showNotice("Izinkan instalasi aplikasi ini, lalu coba lagi.",true);overlay=Overlay.Update}}}
                                     }else PrimaryButton("Selesai"){close()}
                                 }
                                 Overlay.Compress->{
                                     SheetTitle("Kompres PDF",orderDoc?.name)
-                                    Text("Dokumen asli tetap disimpan. Ketajaman hasil dapat berkurang.",fontSize=13.sp,color=p.muted)
+                                    Text("Dokumen asli tetap disimpan. Ketajaman hasil dapat berkurang.",style=uiType(TypeRole.Description),color=p.muted)
                                     listOf(200_000,500_000,1_000_000).forEach{n->RadioOption(if(n==1_000_000)"1 MB" else "${n/1000} KB",compressTarget==n){compressTarget=n}}
                                     SheetActions("Kompres",orderDoc!=null&&!busy,{close()}){
                                         val doc=orderDoc!!;val target=compressTarget;overlay=Overlay.None
@@ -725,8 +754,8 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                 }
                                 Overlay.Ocr->{
                                     SheetTitle("Ekstrak teks (OCR)",orderDoc?.name)
-                                    Text("Pemrosesan teks Latin di perangkat. Periksa kembali hasilnya.",fontSize=13.sp,color=p.muted)
-                                    if(ocrText.isNotEmpty())Text(ocrText,Modifier.heightIn(max=240.dp).verticalScroll(rememberScrollState()),fontSize=14.sp)
+                                    Text("Pemrosesan teks Latin di perangkat. Periksa kembali hasilnya.",style=uiType(TypeRole.Description),color=p.muted)
+                                    if(ocrText.isNotEmpty())Text(ocrText,Modifier.heightIn(max=240.dp).verticalScroll(rememberScrollState()),style=uiType(TypeRole.Body))
                                     if(ocrText.isNotEmpty())PrimaryButton("Salin teks"){services.copyText(ocrText);showNotice("Teks disalin.")}
                                     SheetActions("Ekstrak teks",services.supportsOcr&&orderDoc!=null&&!busy,{close()}){
                                         val doc=orderDoc!!;overlay=Overlay.None
@@ -737,7 +766,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                     SheetTitle("Atur halaman",orderDoc?.name)
                                     Column(Modifier.heightIn(max=360.dp).verticalScroll(rememberScrollState())){
                                         order.forEachIndexed{i,n->Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
-                                            Text("Halaman ${n+1}",Modifier.weight(1f))
+                                            Text("Halaman ${n+1}",Modifier.weight(1f),style=uiType(TypeRole.Headline))
                                             CircleControl("up","Naikkan halaman ${n+1}",{order=order.toMutableList().apply{add(i-1,removeAt(i))}},enabled=i>0)
                                             CircleControl("down","Turunkan halaman ${n+1}",{order=order.toMutableList().apply{add(i+1,removeAt(i))}},enabled=i<order.lastIndex)
                                             CircleControl("trash","Hapus halaman ${n+1}",{order=order.filter{it!=n}},enabled=order.size>1)
@@ -750,14 +779,14 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                 }
                                 else->{
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                                Text(if(rename)"Ubah nama folder" else "Folder baru",Modifier.weight(1f),fontSize=20.sp,fontWeight=FontWeight.Medium)
+                                Text(if(rename)"Ubah nama folder" else "Folder baru",Modifier.weight(1f),style=uiType(TypeRole.SheetTitle))
                                 if(rename)CircleControl("close","Tutup formulir",onClick={close()},enabled=!busy)
                             }
                             Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
-                                Text("Nama folder",fontSize=13.sp,color=p.muted,fontWeight=FontWeight.Medium)
+                                Text("Nama folder",style=uiType(TypeRole.Label),color=p.muted)
                                 CleanField(input,{input=it.take(80);error=null},"Mis. Identitas",Modifier.fillMaxWidth(),tag="folderName",clearTag="clearFolderName",enabled=!busy,invalid=error!=null,onDone={keyboard?.hide()})
                             }
-                            if(error!=null)Text(error!!,color=p.danger,fontSize=12.sp)
+                            if(error!=null)Text(error!!,color=p.danger,style=uiType(TypeRole.Error))
                             PrimaryButton(if(busy)"Menyimpan…" else if(rename)"Simpan" else "Buat folder",enabled=!busy&&input.isNotBlank(),tag="submitFolder"){
                                 val old=selection.firstOrNull()
                                 change({if(rename&&old!=null)it.renameFolder(old,input) else it.createFolder(input)}){next->
@@ -774,7 +803,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                 if(floatAdd&&(retainedOverlay==Overlay.None||retainedOverlay==Overlay.Source||retainedOverlay==Overlay.Create||retainedOverlay.isPopover())) Box(Modifier.align(Alignment.BottomEnd).imePadding().padding(horizontal=16.dp,vertical=12.dp)){
                     CircleControl("plus",when{overlay==Overlay.Source||overlay==Overlay.Create->"Tutup formulir";overlay!=Overlay.None->"Tutup menu";else->"Tambah dokumen atau folder"},onClick={if(overlay!=Overlay.None)close() else {pendingRoute=null;overlay=Overlay.Source}},primary=true,big=true,tag="add",rotation={plusAngle},enabled=!busy)
                 }
-                if(floatMore) Box(Modifier.align(Alignment.TopEnd).zIndex(if(retainedOverlay.isForm())-.1f else 1f).padding(end=if(selectedDoc!=null)PageInset+80.dp else PageInset,top=NavTop+(NavHeight-NavControl)/2)){
+                if(floatMore) Box(Modifier.align(Alignment.TopEnd).zIndex(if(retainedOverlay.isForm())-.1f else 1f).padding(end=if(selectedDoc!=null)PageInset+SaveWidth+NavGap else PageInset,top=NavTop+(NavHeight-NavControl)/2)){
                     CircleControl("more",if(overlay.isPopover())"Tutup menu" else "Menu",onClick={if(overlay!=Overlay.None)close()else overlay=Overlay.Menu},tag="more",enabled=!busy)
                 }
                 if(overlay==Overlay.Discard) ConfirmPrompt("Buang perubahan?","Pengaturan contoh yang belum disimpan akan hilang.","Buang",onCancel={close()},onConfirm={close();navigate(route.copy(document=null));runWork("Membersihkan perubahan…"){_->services.cleanupUnreferenced(workspace)}})
@@ -790,14 +819,14 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                 })
                 if(workStatus!=null)Dialog(onDismissRequest={}){
                     Surface(shape=RoundedCornerShape(24.dp),color=p.panel){Column(Modifier.padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
-                        RadialProgress(Modifier.size(28.dp),workStatus!!);Text(workStatus!!,fontSize=16.sp,fontWeight=FontWeight.Medium,textAlign=TextAlign.Center)
+                        RadialProgress(Modifier.size(28.dp),workStatus!!);Text(workStatus!!,style=uiType(TypeRole.Action),textAlign=TextAlign.Center)
                     }}
                 }
                 if(overlay==Overlay.Probe) Dialog(onDismissRequest={close()}){
                     Surface(shape=RoundedCornerShape(26.dp),color=p.panel){
                         Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                            Text("Hasil uji kelancaran",fontWeight=FontWeight.Medium,fontSize=20.sp)
-                            Text(report,Modifier.heightIn(max=300.dp).verticalScroll(rememberScrollState()),fontSize=13.sp,color=p.muted)
+                            Text("Hasil uji kelancaran",style=uiType(TypeRole.SheetTitle))
+                            Text(report,Modifier.heightIn(max=300.dp).verticalScroll(rememberScrollState()),style=uiType(TypeRole.Metadata),color=p.muted)
                             PrimaryButton("Salin hasil",tag="copyReport"){services.copyText(report);close();showNotice("Hasil disalin.")}
                             TextAction("Tutup"){close()}
                         }
@@ -839,16 +868,16 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         Glyph(kind,if(primary)Color.White else if(enabled)p.text else p.muted,Modifier.size(if(big)26.dp else IconSize).graphicsLayer{rotationZ=rotation()})
     }
 }
-@Composable private fun TextAction(text:String,enabled:Boolean=true,color:Color=LocalPalette.current.accent,tag:String?=null,description:String?=null,horizontalPadding:Dp=12.dp,onClick:()->Unit){
+@Composable private fun TextAction(text:String,enabled:Boolean=true,color:Color=LocalPalette.current.accent,tag:String?=null,description:String?=null,horizontalPadding:Dp=12.dp,modifier:Modifier=Modifier,onClick:()->Unit){
     val p=LocalPalette.current
     val source=remember{MutableInteractionSource()}
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
-    val m=Modifier.heightIn(min=44.dp).clip(RoundedCornerShape(12.dp)).background(if(pressed||focused)p.secondary else Color.Transparent)
+    val m=modifier.heightIn(min=44.dp).clip(RoundedCornerShape(12.dp)).background(if(pressed||focused)p.secondary else Color.Transparent)
         .clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick)
         .then(if(description!=null)Modifier.semantics{contentDescription=description}else Modifier)
         .padding(horizontal=horizontalPadding,vertical=8.dp)
-    Box(if(tag==null)m else m.testTag(tag),contentAlignment=Alignment.Center){Text(text,color=if(enabled)color else p.muted.copy(alpha=.65f),fontSize=15.sp,fontWeight=FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis)}
+    Box(if(tag==null)m else m.testTag(tag),contentAlignment=Alignment.Center){Text(text,color=if(enabled)color else p.muted.copy(alpha=.65f),style=uiType(TypeRole.Action),maxLines=if(LargeType)3 else 1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)}
 }
 @Composable private fun PrimaryButton(text:String,enabled:Boolean=true,tag:String?=null,onClick:()->Unit){
     val p=LocalPalette.current
@@ -859,7 +888,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     val m=Modifier.fillMaxWidth().heightIn(min=48.dp).graphicsLayer{scaleX=scale;scaleY=scale}.clip(RoundedCornerShape(24.dp)).background(if(enabled)p.primary else p.secondary)
         .then(if(focused)Modifier.border(2.dp,p.accent,RoundedCornerShape(24.dp))else Modifier)
         .clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick).padding(12.dp)
-    Box(if(tag==null)m else m.testTag(tag),contentAlignment=Alignment.Center){Text(text,color=if(enabled)Color.White else p.muted,fontSize=15.sp,fontWeight=FontWeight.Medium)}
+    Box(if(tag==null)m else m.testTag(tag),contentAlignment=Alignment.Center){Text(text,color=if(enabled)Color.White else p.muted,style=uiType(TypeRole.Action),textAlign=TextAlign.Center)}
 }
 @Composable private fun CleanField(value:String,onValue:(String)->Unit,placeholder:String,modifier:Modifier=Modifier,tag:String,clearTag:String,searchField:Boolean=false,autoFocus:Boolean=false,enabled:Boolean=true,invalid:Boolean=false,onDone:()->Unit={},requester:FocusRequester?=null,nextFocus:FocusRequester?=null){
     val p=LocalPalette.current
@@ -879,9 +908,9 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     Row(modifier.heightIn(min=46.dp).onGloballyPositioned{target.bounds=it.boundsInRoot()}.bringIntoViewRequester(bring).clip(shape).background(p.secondary).border(if(focused||invalid)1.5.dp else 1.dp,borderColor,shape).padding(start=12.dp),
         verticalAlignment=Alignment.CenterVertically){
         if(searchField){Glyph("search",p.muted,Modifier.size(20.dp));Spacer(Modifier.width(8.dp))}
-        BasicTextField(value,onValue,Modifier.weight(1f).focusRequester(focus).onFocusChanged{focused=it.isFocused;target.focus(it.isFocused)}.onPreviewKeyEvent{if(it.type==KeyEventType.KeyDown&&(it.key==Key.Enter||it.key==Key.NumPadEnter)){advance();true}else false}.testTag(tag),enabled=enabled,singleLine=true,textStyle=uiStyle(BodySize,22.sp).copy(color=p.text),cursorBrush=SolidColor(p.accent),
+        BasicTextField(value,onValue,Modifier.weight(1f).focusRequester(focus).onFocusChanged{focused=it.isFocused;target.focus(it.isFocused)}.onPreviewKeyEvent{if(it.type==KeyEventType.KeyDown&&(it.key==Key.Enter||it.key==Key.NumPadEnter)){advance();true}else false}.testTag(tag),enabled=enabled,singleLine=true,textStyle=uiType(TypeRole.Body).copy(color=p.text),cursorBrush=SolidColor(p.accent),
             keyboardOptions=KeyboardOptions(imeAction=if(searchField)ImeAction.Search else if(nextFocus!=null)ImeAction.Next else ImeAction.Done),keyboardActions=KeyboardActions(onSearch={finish()},onDone={finish()},onNext={advance()}),
-            decorationBox={inner->Box(Modifier.heightIn(min=44.dp),contentAlignment=Alignment.CenterStart){if(value.isEmpty())Text(placeholder,color=p.muted,fontSize=BodySize,maxLines=1,overflow=TextOverflow.Ellipsis);inner()}})
+            decorationBox={inner->Box(Modifier.heightIn(min=maxOf(44.dp,with(LocalDensity.current){TypeRole.Body.leading.toDp()+12.dp})),contentAlignment=Alignment.CenterStart){if(value.isEmpty())Text(placeholder,color=p.muted,style=uiType(TypeRole.Body),maxLines=1,overflow=TextOverflow.Ellipsis);inner()}})
         if(value.isNotEmpty())Box(Modifier.size(44.dp).clip(CircleShape).clickable(enabled=enabled,role=Role.Button,onClick={onValue("");focus.requestFocus()}).semantics{contentDescription=when(clearTag){"clearSearch"->"Hapus teks pencarian";"clearPurpose"->"Hapus teks tujuan";"clearRecipient"->"Hapus teks penerima";else->"Hapus teks nama folder"}}.testTag(clearTag),contentAlignment=Alignment.Center){
             Glyph("clear",p.muted,Modifier.size(19.dp))
         }else Spacer(Modifier.width(44.dp))
@@ -894,18 +923,18 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     val focused by source.collectIsFocusedAsState()
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(RoundedCornerShape(12.dp)).background(if(pressed||focused)p.secondary else Color.Transparent).clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick).padding(horizontal=12.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
         if(icon.isNotEmpty())Glyph(icon,if(enabled)color else p.muted,Modifier.size(MenuIconSize))
-        Text(if(enabled)text else "$text · belum tersedia",Modifier.weight(1f),color=if(enabled)color else p.muted,fontSize=BodySize,maxLines=2)
+        Text(if(enabled)text else "$text · belum tersedia",Modifier.weight(1f),color=if(enabled)color else p.muted,style=uiType(TypeRole.Headline),maxLines=if(LargeType)Int.MAX_VALUE else 2)
     }
 }
 @Composable private fun ConfirmPrompt(title:String,description:String,confirm:String,busy:Boolean=false,error:String?=null,tag:String?=null,onCancel:()->Unit,onConfirm:()->Unit){
     val p=LocalPalette.current
     Dialog(onDismissRequest={if(!busy)onCancel()}){
         Surface(shape=RoundedCornerShape(24.dp),color=p.panel,modifier=Modifier.widthIn(max=320.dp)){
-            Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally){
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally){
                 Column(Modifier.padding(horizontal=20.dp,vertical=18.dp),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                    Text(title,fontSize=19.sp,fontWeight=FontWeight.Medium,textAlign=TextAlign.Center)
-                    Text(description,fontSize=14.sp,color=p.muted,textAlign=TextAlign.Center)
-                    if(error!=null)Text(error,fontSize=13.sp,color=p.danger,textAlign=TextAlign.Center)
+                    Text(title,style=uiType(TypeRole.SheetTitle),textAlign=TextAlign.Center)
+                    Text(description,style=uiType(TypeRole.Description),color=p.muted,textAlign=TextAlign.Center)
+                    if(error!=null)Text(error,style=uiType(TypeRole.Error),color=p.danger,textAlign=TextAlign.Center)
                 }
                 HorizontalDivider(color=p.line)
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)){
@@ -940,7 +969,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     val p=LocalPalette.current
     Column(Modifier.fillMaxSize().background(p.bg).testTag("scanLanding")){
         Box(Modifier.fillMaxWidth().padding(horizontal=PageInset).padding(top=NavTop).height(NavHeight),contentAlignment=Alignment.Center){
-            Text("Scan dokumen",fontSize=TitleSize,fontWeight=FontWeight.SemiBold)
+            Text("Scan dokumen",Modifier.padding(horizontal=NavControl+8.dp),style=uiType(TypeRole.Navigation),maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)
             Box(Modifier.align(Alignment.CenterStart)){CircleControl("close","Tutup scan",onClick=onClose)}
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal=24.dp)){
@@ -960,9 +989,9 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                     else {drawRoundRect(p.accent.copy(alpha=.11f),Offset(22*u,16*h),Size(56*u,68*h),CornerRadius(9*u));repeat(4){i->drawLine(p.accent.copy(alpha=.6f),Offset(30*u,(35+i*11)*h),Offset((if(i==3)51 else if(i==1)63 else 71)*u,(35+i*11)*h),strokeWidth=2.7f*u,cap=StrokeCap.Round)}}
                 }
                 Spacer(Modifier.height(28.dp))
-                StableScanText("Siapkan dokumenmu","Siapkan kartu identitasmu",idMode,uiStyle(23.sp,29.sp,FontWeight.SemiBold),p.text)
+                StableScanText("Siapkan dokumenmu","Siapkan kartu identitasmu",idMode,uiType(TypeRole.PageTitle),p.text)
                 Spacer(Modifier.height(12.dp))
-                StableScanText("Foto dari atas dengan keempat sudut terlihat. Markvacy mencoba mengenali tepi; kamu tetap bisa mengoreksi hasilnya.","Ambil foto sisi depan dan belakang. Kedua sisi akan disimpan sebagai dua halaman.",idMode,uiStyle(16.sp,23.sp),p.muted)
+                StableScanText("Foto dari atas dengan keempat sudut terlihat. Markvacy mencoba mengenali tepi; kamu tetap bisa mengoreksi hasilnya.","Ambil foto sisi depan dan belakang. Kedua sisi akan disimpan sebagai dua halaman.",idMode,uiType(TypeRole.Description),p.muted)
                 Spacer(Modifier.height(20.dp))
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(p.secondary).padding(4.dp).testTag("scanModeControl"),horizontalArrangement=Arrangement.spacedBy(3.dp)){
                     SegmentButton("Dokumen",!idMode,Modifier.weight(1f)){onModeChange(false)}
@@ -971,21 +1000,21 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     Box(Modifier.weight(1f)){PrimaryButton("Ambil foto",enabled,tag="scanCamera",onClick=onCamera)}
-                    Box(Modifier.weight(1f).heightIn(min=48.dp).clip(CircleShape).background(p.secondary).clickable(enabled=enabled,role=Role.Button,onClick=onPhotos).testTag("scanPhotos").padding(12.dp),contentAlignment=Alignment.Center){Text("Pilih foto",fontSize=15.sp,fontWeight=FontWeight.Medium,color=if(enabled)p.text else p.muted)}
+                    Box(Modifier.weight(1f).heightIn(min=48.dp).clip(CircleShape).background(p.secondary).clickable(enabled=enabled,role=Role.Button,onClick=onPhotos).testTag("scanPhotos").padding(12.dp),contentAlignment=Alignment.Center){Text("Pilih foto",style=uiType(TypeRole.Action),color=if(enabled)p.text else p.muted)}
                 }
                 Spacer(Modifier.height(12.dp))
-                StableScanText("Kamera langsung jika tersedia. Jika tidak, pilih foto dari perangkat.","Pilih tepat dua foto dari galeri, atau ambil dua foto dengan kamera.",idMode,uiStyle(DetailSize,18.sp),p.muted)
+                StableScanText("Kamera langsung jika tersedia. Jika tidak, pilih foto dari perangkat.","Pilih tepat dua foto dari galeri, atau ambil dua foto dengan kamera.",idMode,uiType(TypeRole.Metadata),p.muted)
             }
         }
-        Text(notice?:"Belum ada halaman.",Modifier.fillMaxWidth().padding(horizontal=PageInset,vertical=16.dp),fontSize=DetailSize,color=p.muted,textAlign=TextAlign.Center)
+        Text(notice?:"Belum ada halaman.",Modifier.fillMaxWidth().padding(horizontal=PageInset,vertical=16.dp),style=uiType(TypeRole.Metadata),color=p.muted,textAlign=TextAlign.Center)
     }
 }
 
 @Composable private fun StateView(title:String,description:String,action:String?,onAction:()->Unit){
     val p=LocalPalette.current
-    Column(Modifier.fillMaxSize().padding(32.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
-        Glyph("folder",p.muted,Modifier.size(50.dp));Spacer(Modifier.height(18.dp));Text(title,fontSize=TitleSize,fontWeight=FontWeight.SemiBold)
-        Text(description,color=p.muted,fontSize=14.sp,textAlign=TextAlign.Center,modifier=Modifier.padding(vertical=10.dp))
+    Column(Modifier.fillMaxSize().padding(32.dp).then(if(LargeType)Modifier.verticalScroll(rememberScrollState())else Modifier),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
+        Glyph("folder",p.muted,Modifier.size(50.dp));Spacer(Modifier.height(18.dp));Text(title,style=uiType(TypeRole.PageTitle),textAlign=TextAlign.Center)
+        Text(description,color=p.muted,style=uiType(TypeRole.Description),textAlign=TextAlign.Center,modifier=Modifier.padding(vertical=10.dp))
         if(action!=null)PrimaryButton(action,onClick=onAction)
     }
 }
@@ -1007,8 +1036,8 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
             if(choosing)Box(Modifier.align(Alignment.BottomEnd).padding(end=if(compact)11.dp else 16.dp,bottom=if(compact)14.dp else 24.dp).size(if(compact)28.dp else 34.dp).clip(CircleShape).background(if(selected)p.primary else Color.White.copy(alpha=.80f)).border(1.5.dp,if(selected)p.primary else Color(0xFF73918A),CircleShape).testTag("folderCheck-${f.id}"),contentAlignment=Alignment.Center){if(selected)Glyph("check",Color.White,Modifier.size(18.dp))}
             else Box(Modifier.align(Alignment.BottomEnd).padding(end=14.dp,bottom=if(compact)13.dp else 24.dp).size(if(compact)30.dp else 36.dp).clip(CircleShape).background(Color.White.copy(alpha=.94f)),contentAlignment=Alignment.Center){Glyph("next",Color(0xFF244039),Modifier.size(18.dp))}
         }
-        Text(f.name,Modifier.padding(horizontal=4.dp),fontSize=if(compact)15.sp else 18.sp,fontWeight=FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis)
-        Text("${f.documents.size} dokumen",fontSize=12.sp,fontWeight=FontWeight.Normal,color=p.muted,modifier=Modifier.padding(top=3.dp,bottom=6.dp))
+        Text(f.name,Modifier.padding(horizontal=4.dp),style=uiType(if(compact)TypeRole.Label else TypeRole.Headline),maxLines=if(LargeType)2 else 1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)
+        Text("${f.documents.size} dokumen",style=uiType(TypeRole.Metadata),color=p.muted,modifier=Modifier.padding(top=3.dp,bottom=6.dp))
     }
 }
 internal fun paperEntryPhase(progress:Float,index:Int)=((progress-index*.10f)/.80f).coerceIn(0f,1f)
@@ -1080,8 +1109,8 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
 
             }
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
-                Text(d.name,fontSize=BodySize,fontWeight=FontWeight.Medium,maxLines=2,overflow=TextOverflow.Ellipsis)
-                Text(listOf(if(d.isLocked)"Terkunci" else if(d.isSample)"Contoh" else if(d.baked||d.watermark.text().isNotBlank())"Watermark" else "Asli","${d.pages} halaman",d.created.takeIf{it.isNotEmpty()},if(d.favorite)"Favorit" else null,d.tag.takeIf{it.isNotEmpty()}).filterNotNull().joinToString(" · "),fontSize=13.sp,color=p.muted,maxLines=2)
+                Text(d.name,style=uiType(TypeRole.Headline),maxLines=if(LargeType)3 else 2,overflow=TextOverflow.Ellipsis)
+                Text(listOf(if(d.isLocked)"Terkunci" else if(d.isSample)"Contoh" else if(d.baked||d.watermark.text().isNotBlank())"Watermark" else "Asli","${d.pages} halaman",d.created.takeIf{it.isNotEmpty()},if(d.favorite)"Favorit" else null,d.tag.takeIf{it.isNotEmpty()}).filterNotNull().joinToString(" · "),style=uiType(TypeRole.Metadata),color=p.muted,maxLines=2)
             }
             // In selection mode every row has the same trailing accessory slot.
             // The entire row toggles selection; the thumbnail remains unobstructed.
@@ -1110,7 +1139,7 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
             val bitmap=result.second
             if(bitmap!=null)Image(bitmap,contentDescription="Halaman dokumen",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
             else if(result.first&&!thumb)RadialProgress(Modifier.size(24.dp),"Memuat pratinjau")
-            else if(!thumb&&!result.first)Text("Pratinjau tidak dapat dimuat.",fontSize=12.sp,color=p.muted,textAlign=TextAlign.Center)
+            else if(!thumb&&!result.first)Text("Pratinjau tidak dapat dimuat.",style=uiType(TypeRole.Error),color=p.muted,textAlign=TextAlign.Center)
             else Glyph("document",p.muted,Modifier.size(24.dp))
         }
     }
@@ -1128,13 +1157,13 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
     val target=rememberInputTarget{finish()}
     LaunchedEffect(focused){if(focused){kotlinx.coroutines.delay(100);bring.bringIntoView()}}
     BasicTextField(value,onValue,Modifier.fillMaxWidth().heightIn(min=46.dp).onGloballyPositioned{target.bounds=it.boundsInRoot()}.bringIntoViewRequester(bring).focusRequester(focus).clip(RoundedCornerShape(12.dp)).background(p.secondary).border(if(focused)1.5.dp else 1.dp,if(focused)p.accent else p.line,RoundedCornerShape(12.dp)).padding(12.dp).onFocusChanged{focused=it.isFocused;target.focus(it.isFocused)}.onPreviewKeyEvent{if(it.type==KeyEventType.KeyDown&&(it.key==Key.Enter||it.key==Key.NumPadEnter)){advance();true}else false}.testTag(tag),
-        textStyle=uiStyle(BodySize,22.sp).copy(color=p.text),singleLine=true,cursorBrush=SolidColor(p.accent),visualTransformation=PasswordVisualTransformation(),
+        textStyle=uiType(TypeRole.Body).copy(color=p.text),singleLine=true,cursorBrush=SolidColor(p.accent),visualTransformation=PasswordVisualTransformation(),
         keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=if(nextFocus!=null)ImeAction.Next else ImeAction.Done),keyboardActions=KeyboardActions(onDone={finish()},onNext={advance()}),
-        decorationBox={inner->Box(contentAlignment=Alignment.CenterStart){if(value.isEmpty())Text("Masukkan kata sandi",color=p.muted,fontSize=15.sp);inner()}})
+        decorationBox={inner->Box(contentAlignment=Alignment.CenterStart){if(value.isEmpty())Text("Masukkan kata sandi",color=p.muted,style=uiType(TypeRole.Body),maxLines=1,overflow=TextOverflow.Ellipsis);inner()}})
 }
 @Composable private fun SheetTitle(title:String,description:String?){
-    val p=LocalPalette.current;Text(title,fontSize=TitleSize,fontWeight=FontWeight.SemiBold)
-    if(description!=null)Text(description,color=p.muted,fontSize=14.sp,lineHeight=20.sp)
+    val p=LocalPalette.current;Text(title,style=uiType(TypeRole.SheetTitle))
+    if(description!=null)Text(description,color=p.muted,style=uiType(TypeRole.Description))
 }
 @Composable private fun SourceRow(icon:String,title:String,subtitle:String,enabled:Boolean=true,onClick:()->Unit){
     val p=LocalPalette.current
@@ -1142,7 +1171,7 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
     Column{
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if(pressed)p.secondary else Color.Transparent).clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick).padding(horizontal=12.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
             Glyph(icon,if(enabled)p.accent else p.muted,Modifier.size(IconSize))
-            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){Text(title,fontSize=BodySize,fontWeight=FontWeight.Medium,color=if(enabled)p.text else p.muted);Text(if(enabled)subtitle else "Belum tersedia",fontSize=13.sp,color=p.muted)}
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){Text(title,style=uiType(TypeRole.Headline),color=if(enabled)p.text else p.muted);Text(if(enabled)subtitle else "Belum tersedia",style=uiType(TypeRole.Metadata),color=p.muted)}
         }
         HorizontalDivider(color=p.line.copy(alpha=.55f))
     }
@@ -1150,27 +1179,31 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
 @Composable private fun RadioOption(label:String,selected:Boolean,enabled:Boolean=true,onClick:()->Unit){
     val p=LocalPalette.current
     Row(Modifier.fillMaxWidth().heightIn(min=46.dp).clip(RoundedCornerShape(12.dp)).background(p.secondary).selectable(selected,enabled=enabled,role=Role.RadioButton,onClick=onClick).padding(horizontal=12.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
-        Text(label,Modifier.weight(1f),fontSize=BodySize,fontWeight=FontWeight.Medium,color=if(enabled)p.text else p.muted)
+        Text(label,Modifier.weight(1f),style=uiType(TypeRole.Headline),color=if(enabled)p.text else p.muted)
         Box(Modifier.size(20.dp).border(1.5.dp,if(selected)p.accent else p.muted,CircleShape),contentAlignment=Alignment.Center){if(selected)Box(Modifier.size(13.dp).background(p.accent,CircleShape))}
     }
 }
 @Composable private fun SegmentButton(label:String,selected:Boolean,modifier:Modifier=Modifier,onClick:()->Unit){
     val p=LocalPalette.current
-    Box(modifier.heightIn(min=44.dp).clip(RoundedCornerShape(14.dp)).background(if(selected)p.panel else p.secondary).selectable(selected,role=Role.Tab,onClick=onClick).padding(horizontal=6.dp),contentAlignment=Alignment.Center){Text(label,color=if(selected)p.accent else p.muted,fontSize=14.sp,fontWeight=FontWeight.Medium,maxLines=1)}
+    Box(modifier.heightIn(min=44.dp).clip(RoundedCornerShape(14.dp)).background(if(selected)p.panel else p.secondary).selectable(selected,role=Role.Tab,onClick=onClick).padding(horizontal=6.dp),contentAlignment=Alignment.Center){Text(label,color=if(selected)p.accent else p.muted,style=uiType(TypeRole.Action),maxLines=if(LargeType)3 else 1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)}
 }
 @Composable private fun SheetActions(action:String,enabled:Boolean,onCancel:()->Unit,onConfirm:()->Unit){
     val p=LocalPalette.current
-    Row(Modifier.fillMaxWidth().padding(top=8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-        Box(Modifier.weight(1f).height(48.dp).clip(CircleShape).background(p.secondary).clickable(role=Role.Button,onClick=onCancel),contentAlignment=Alignment.Center){Text("Batal",fontSize=15.sp,fontWeight=FontWeight.Medium)}
+    val cancel:@Composable (Modifier)->Unit={m->Box(m.heightIn(min=48.dp).clip(CircleShape).background(p.secondary).clickable(role=Role.Button,onClick=onCancel).padding(12.dp),contentAlignment=Alignment.Center){Text("Batal",style=uiType(TypeRole.Action),textAlign=TextAlign.Center)}}
+    if(LargeType)Column(Modifier.fillMaxWidth().padding(top=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        PrimaryButton(action,enabled,onClick=onConfirm)
+        cancel(Modifier.fillMaxWidth())
+    }else Row(Modifier.fillMaxWidth().padding(top=8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
+        cancel(Modifier.weight(1f))
         Box(Modifier.weight(1f)){PrimaryButton(action,enabled,onClick=onConfirm)}
     }
 }
-@Composable private fun SaveControl(enabled:Boolean,text:String,onClick:()->Unit){
+@Composable private fun SaveControl(enabled:Boolean,text:String,busy:Boolean=false,onClick:()->Unit){
     val p=LocalPalette.current
     val source=remember{MutableInteractionSource()};val pressed by source.collectIsPressedAsState();val focused by source.collectIsFocusedAsState()
     val scale by animateFloatAsState(if(pressed&&enabled).96f else 1f,spatialSpring(LocalMotion.current,1000f),label="save press")
-    Box(Modifier.width(72.dp).height(NavControl).graphicsLayer{scaleX=scale;scaleY=scale}.clip(CircleShape).background(if(enabled)p.primary else p.secondary).then(if(focused)Modifier.border(2.dp,p.accent,CircleShape)else Modifier).clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick).testTag("saveSample"),contentAlignment=Alignment.Center){
-        Text(text,fontSize=if(text.length>7)11.sp else 14.sp,color=if(enabled)Color.White else p.muted,fontWeight=FontWeight.Medium,maxLines=1)
+    Box(Modifier.width(SaveWidth).heightIn(min=maxOf(NavControl,with(LocalDensity.current){TypeRole.Action.leading.toDp()+12.dp})).graphicsLayer{scaleX=scale;scaleY=scale}.clip(CircleShape).background(if(enabled)p.primary else p.secondary).then(if(focused)Modifier.border(2.dp,p.accent,CircleShape)else Modifier).clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick).testTag("saveSample"),contentAlignment=Alignment.Center){
+        if(busy)RadialProgress(Modifier.size(20.dp),"Menyimpan") else Text(text,style=uiType(TypeRole.Action),color=if(enabled)Color.White else p.muted,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
 @Composable private fun DockAction(icon:String,label:String,modifier:Modifier=Modifier,enabled:Boolean=true,selected:Boolean=false,color:Color=LocalPalette.current.text,tag:String?=null,primary:Boolean=false,onClick:()->Unit){
@@ -1183,7 +1216,7 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
         .clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick)
         .semantics{contentDescription=if(enabled)label else "$label (belum tersedia dalam pratinjau)";this.selected=selected}.padding(vertical=5.dp)
     Column(if(tag==null)m else m.testTag(tag),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-        Glyph(icon,tint,Modifier.size(IconSize));Text(label,color=tint,fontSize=11.sp,fontWeight=if(selected||primary)FontWeight.Medium else FontWeight.Normal,maxLines=1)
+        Glyph(icon,tint,Modifier.size(IconSize));Text(label,color=tint,style=uiType(if(selected||primary)TypeRole.DockActive else TypeRole.Dock),maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)
     }
 }
 @Composable private fun SamplePreview(d:SampleDocument,draft:SampleWatermark,onChange:(SampleWatermark)->Unit,services:PlatformServices,format:OutputFormat,onFormat:(OutputFormat)->Unit,onPage:(Int)->Unit,onExport:()->Unit,autoCrop:Boolean=false,allowPanelBack:Boolean=true,onCrop:(Int,FloatArray,Int)->Unit){
@@ -1227,7 +1260,7 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
     fun go(page:Int){scope.launch{if(motion)pager.animateScrollToPage(page)else pager.scrollToPage(page)}}
     val canCrop=services.supportsFiles&&!d.isSample
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=PageInset)){
-        val panelHeight=minOf(328.dp,maxHeight*.47f)
+        val panelHeight=if(LargeType)minOf(440.dp,maxHeight*(if(LocalDensity.current.fontScale>=1.7f).36f else .43f))else minOf(338.dp,maxHeight*.47f)
         Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
             Box(Modifier.weight(1f).fillMaxWidth().testTag("editorCanvas").pointerInput(tab){if(tab>=0)detectTapGestures(onTap={dismissInspector()})},contentAlignment=Alignment.Center){
                 HorizontalPager(pager,Modifier.fillMaxSize(),pageSpacing=12.dp){page->
@@ -1246,13 +1279,13 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
                 Box(Modifier.weight(1f),contentAlignment=Alignment.Center){
                     if(d.pages>1)Row(Modifier.clip(RoundedCornerShape(28.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(28.dp)).padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically){
                         CircleControl("back","Sebelumnya",{go((pager.currentPage-1).coerceAtLeast(0))},enabled=pager.currentPage>0)
-                        Text("${pager.currentPage+1} / ${d.pages}",fontSize=13.sp,color=p.muted,modifier=Modifier.padding(horizontal=8.dp))
+                        Text("${pager.currentPage+1} / ${d.pages}",style=uiType(TypeRole.Data),color=p.muted,modifier=Modifier.padding(horizontal=8.dp))
                         CircleControl("next","Berikutnya",{go((pager.currentPage+1).coerceAtMost(d.pages-1))},enabled=pager.currentPage<d.pages-1)
-                    }else Text(hint,color=p.muted,fontSize=12.sp,textAlign=TextAlign.Center)
+                    }else if(!LargeType)Text(hint,color=p.muted,style=uiType(TypeRole.Metadata),textAlign=TextAlign.Center)
                 }
                 CircleControl("expand","Pratinjau layar penuh",onClick={dismissInspector();full=true})
             }
-            if(d.pages>1)Text(hint,color=p.muted,fontSize=12.sp,textAlign=TextAlign.Center)
+            if(d.pages>1||LargeType)Text(hint,color=p.muted,style=uiType(TypeRole.Metadata),textAlign=TextAlign.Center)
             // Keep the slot boundary clipped and animate only its measured height.
             // The progress is read in layout, not by recomposing the photo or the dock each frame.
             Box(Modifier.fillMaxWidth().clipToBounds().layout{measurable,constraints->
@@ -1296,27 +1329,37 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
                             0->WatermarkContent(draft,onChange,services.today())
                             1->WatermarkStyle(draft,onChange)
                             2->{
-                                Text("Format hasil",fontSize=14.sp,color=p.muted,fontWeight=FontWeight.Medium)
+                                Text("Format hasil",style=uiType(TypeRole.Label),color=p.muted)
                                 val labels=listOf("Lossless","Ukuran kecil","Semua halaman","Paket PNG")
                                 OutputFormat.entries.chunked(2).forEach{pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){pair.forEach{f->
-                                    Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(13.dp)).background(if(format==f)p.selected else p.secondary).border(1.dp,if(format==f)p.accent else p.line,RoundedCornerShape(13.dp)).selectable(format==f,role=Role.RadioButton,onClick={onFormat(f)}).padding(10.dp)){
-                                        Column{Text(f.label,fontSize=BodySize,fontWeight=FontWeight.Medium);Text(labels[f.ordinal],fontSize=12.sp,color=p.muted,maxLines=1)}
-                                        if(format==f)Glyph("check",p.accent,Modifier.align(Alignment.TopEnd).size(18.dp))
+                                    Box(Modifier.weight(1f).heightIn(min=64.dp).clip(RoundedCornerShape(13.dp)).background(if(format==f)p.selected else p.secondary).border(1.dp,if(format==f)p.accent else p.line,RoundedCornerShape(13.dp)).selectable(format==f,role=Role.RadioButton,onClick={onFormat(f)}).padding(10.dp)){
+                                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){Column(Modifier.weight(1f)){Text(f.label,style=uiType(TypeRole.Headline));Text(labels[f.ordinal],style=uiType(TypeRole.Metadata),color=p.muted,maxLines=if(LargeType)3 else 2)}
+                                            if(format==f)Glyph("check",p.accent,Modifier.size(18.dp))}
                                     }
                                 }}}
-                                Text(if(draft.text().isBlank())"Hasil tanpa watermark." else "Hasil dengan watermark.",fontSize=13.sp,color=p.muted)
-                                Text(if(format==OutputFormat.PDF||format==OutputFormat.ZIP)"Semua ${d.pages} halaman." else "Hanya halaman aktif.",color=p.muted,fontSize=13.sp)
+                                Text(if(draft.text().isBlank())"Hasil tanpa watermark." else "Hasil dengan watermark.",style=uiType(TypeRole.Metadata),color=p.muted)
+                                Text(if(format==OutputFormat.PDF||format==OutputFormat.ZIP)"Semua ${d.pages} halaman." else "Hanya halaman aktif.",color=p.muted,style=uiType(TypeRole.Metadata))
                             }
                         }
                     }
                 }
               }
             }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(31.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(31.dp)).padding(4.dp).testTag("editorDock"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
+            val dock=Modifier.fillMaxWidth().clip(RoundedCornerShape(31.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(31.dp)).padding(4.dp).testTag("editorDock")
+            if(LargeType)Column(dock,verticalArrangement=Arrangement.spacedBy(4.dp)){
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                    DockAction("text","Isi",Modifier.weight(1f),selected=tab==0,tag="editorContent"){setTab(0)}
+                    DockAction("sliders","Tampilan",Modifier.weight(1f),selected=tab==1,tag="editorStyle"){setTab(1)}
+                }
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                    DockAction("document","Hasil",Modifier.weight(1f),selected=tab==2,tag="editorResult"){setTab(2)}
+                    DockAction("export","Ekspor",Modifier.weight(1f),enabled=services.supportsFiles,primary=true){onExport()}
+                }
+            } else Row(dock,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
                 DockAction("text","Isi",Modifier.weight(1f),selected=tab==0,tag="editorContent"){setTab(0)}
                 DockAction("sliders","Tampilan",Modifier.weight(1f),selected=tab==1,tag="editorStyle"){setTab(1)}
                 DockAction("document","Hasil",Modifier.weight(1f),selected=tab==2,tag="editorResult"){setTab(2)}
-                DockAction("export","Ekspor",Modifier.width(56.dp).height(56.dp),enabled=services.supportsFiles,primary=true){onExport()}
+                DockAction("export","Ekspor",Modifier.width(60.dp).heightIn(min=56.dp),enabled=services.supportsFiles,primary=true){onExport()}
             }
             Spacer(Modifier.height(DockInset-8.dp))
         }
@@ -1352,26 +1395,33 @@ private fun SampleWatermark.ink():Color=if(color==5)Color(customHex.removePrefix
     var preset by remember{mutableStateOf(false)}
     var dateOpen by remember{mutableStateOf(false)}
     val recipientFocus=remember{FocusRequester()}
-    Text("Isi watermark",fontSize=14.sp,lineHeight=18.sp,color=p.muted,fontWeight=FontWeight.Medium)
+    Text("Isi watermark",style=uiType(TypeRole.Label),color=p.muted)
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-        Text("Tujuan penggunaan",Modifier.weight(1f),fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.Normal)
+        Text("Tujuan penggunaan",Modifier.weight(1f),style=uiType(TypeRole.Label))
         Box{TextAction("Preset",horizontalPadding=6.dp){preset=true}
             DropdownMenu(expanded=preset,onDismissRequest={preset=false}){
                 listOf("Lamaran kerja","Verifikasi identitas","Pembukaan rekening","Administrasi","Pengajuan sewa","Pengajuan kredit").forEach{
-                    DropdownMenuItem(text={Text(it)},onClick={onChange(draft.copy(purpose="Hanya untuk "+it.lowercase()));preset=false})
+                    DropdownMenuItem(text={Text(it,style=uiType(TypeRole.Headline))},onClick={onChange(draft.copy(purpose="Hanya untuk "+it.lowercase()));preset=false})
                 }
             }
         }
     }
     CleanField(draft.purpose,{onChange(draft.copy(purpose=it.take(160)))},"Hanya untuk verifikasi pendaftaran",Modifier.fillMaxWidth(),"purpose","clearPurpose",nextFocus=recipientFocus)
     HorizontalDivider(color=p.line.copy(alpha=.5f))
-    Text("Penerima (opsional)",fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.Normal)
+    Text("Penerima (opsional)",style=uiType(TypeRole.Label))
     CleanField(draft.recipient,{onChange(draft.copy(recipient=it.take(80)))},"Nama perusahaan atau instansi",Modifier.fillMaxWidth(),"recipient","clearRecipient",requester=recipientFocus)
     HorizontalDivider(color=p.line.copy(alpha=.5f))
-    Text("Tanggal",fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.Normal)
-    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-        SelectField(if(draft.date.isNotEmpty())displayDate(draft.date)else "Pilih tanggal",Modifier.weight(1f),"calendar"){dateOpen=true}
-        Text("Kapital",fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.Normal)
+    Text("Tanggal",style=uiType(TypeRole.Label))
+    val dateLabel=if(draft.date.isNotEmpty())displayDate(draft.date)else "Pilih tanggal"
+    if(LargeType){
+        SelectField(dateLabel,Modifier.fillMaxWidth(),"calendar"){dateOpen=true}
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+            Text("Kapital",Modifier.weight(1f),style=uiType(TypeRole.Label))
+            Switch(draft.uppercase,{onChange(draft.copy(uppercase=it))},colors=SwitchDefaults.colors(checkedTrackColor=p.primary))
+        }
+    } else Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+        SelectField(dateLabel,Modifier.weight(1f),"calendar"){dateOpen=true}
+        Text("Kapital",style=uiType(TypeRole.Label))
         Switch(draft.uppercase,{onChange(draft.copy(uppercase=it))},colors=SwitchDefaults.colors(checkedTrackColor=p.primary))
     }
     if(dateOpen)DatePickerDialog(draft.date,today,{dateOpen=false},{onChange(draft.copy(date=it));dateOpen=false})
@@ -1380,7 +1430,7 @@ private fun displayDate(date:String):String=if(date.isBlank())"" else date.split
 @Composable private fun SelectField(value:String,modifier:Modifier=Modifier,icon:String="down",onClick:()->Unit){
     val p=LocalPalette.current
     Row(modifier.heightIn(min=46.dp).clip(RoundedCornerShape(12.dp)).background(p.secondary).border(1.dp,p.line,RoundedCornerShape(12.dp)).clickable(role=Role.Button,onClick=onClick).padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically){
-        Text(value,Modifier.weight(1f),fontSize=15.sp,maxLines=1,overflow=TextOverflow.Ellipsis);Glyph(icon,p.muted,Modifier.size(18.dp))
+        Text(value,Modifier.weight(1f),style=uiType(TypeRole.Body),maxLines=1,overflow=TextOverflow.Ellipsis);Glyph(icon,p.muted,Modifier.size(18.dp))
     }
 }
 @Composable private fun DatePickerDialog(initial:String,today:String,onClose:()->Unit,onSelect:(String)->Unit){
@@ -1393,16 +1443,16 @@ private fun displayDate(date:String):String=if(date.isBlank())"" else date.split
     val length=(31 downTo 28).first{iso(it).validDate()}
     val offsets=listOf(0,3,2,5,0,3,5,1,4,6,2,4);val yy=if(month<3)year-1 else year;val start=(yy+yy/4-yy/100+yy/400+offsets[month-1]+1)%7
     Dialog(onDismissRequest=onClose){Surface(shape=RoundedCornerShape(24.dp),color=p.panel){
-        Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Row(verticalAlignment=Alignment.CenterVertically){Text("Pilih tanggal",Modifier.weight(1f),fontSize=18.sp,fontWeight=FontWeight.Medium);TextAction("Tutup",onClick=onClose)}
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Row(verticalAlignment=Alignment.CenterVertically){Text("Pilih tanggal",Modifier.weight(1f),style=uiType(TypeRole.SheetTitle));TextAction("Tutup",onClick=onClose)}
             Row(verticalAlignment=Alignment.CenterVertically){
                 CircleControl("back","Bulan sebelumnya",{if(month==1){month=12;year--}else month--},enabled=year>1900||month>1)
-                Text("${months[month-1]} $year",Modifier.weight(1f),textAlign=TextAlign.Center,fontWeight=FontWeight.Medium)
+                Text("${months[month-1]} $year",Modifier.weight(1f),textAlign=TextAlign.Center,style=uiType(TypeRole.Headline))
                 CircleControl("next","Bulan berikutnya",{if(month==12){month=1;year++}else month++},enabled=year<2200||month<12)
             }
-            Row{listOf("Min","Sen","Sel","Rab","Kam","Jum","Sab").forEach{Text(it,Modifier.weight(1f),fontSize=11.sp,color=p.muted,textAlign=TextAlign.Center)}}
+            Row{val days=listOf("Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu");(if(LargeType)listOf("Mi","Se","Sl","Ra","Ka","Ju","Sa")else listOf("Min","Sen","Sel","Rab","Kam","Jum","Sab")).forEachIndexed{i,label->Text(label,Modifier.weight(1f).semantics{contentDescription=days[i]},style=uiType(TypeRole.Dock),color=p.muted,textAlign=TextAlign.Center)}}
             repeat(6){week->Row{repeat(7){day->val n=week*7+day-start+1
-                Box(Modifier.weight(1f).aspectRatio(1f).clip(CircleShape).background(if(n in 1..length&&iso(n)==initial)p.primary else Color.Transparent).then(if(n in 1..length)Modifier.clickable(role=Role.Button){onSelect(iso(n))}else Modifier),contentAlignment=Alignment.Center){if(n in 1..length)Text("$n",fontSize=14.sp,color=if(iso(n)==initial)Color.White else p.text)}
+                Box(Modifier.weight(1f).aspectRatio(1f).clip(CircleShape).background(if(n in 1..length&&iso(n)==initial)p.primary else Color.Transparent).then(if(n in 1..length)Modifier.clickable(role=Role.Button){onSelect(iso(n))}else Modifier),contentAlignment=Alignment.Center){if(n in 1..length)Text("$n",style=uiType(TypeRole.Description),color=if(iso(n)==initial)Color.White else p.text)}
             }}}
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){TextAction("Hapus tanggal"){onSelect("")};TextAction("Hari ini",today.isNotBlank()){onSelect(today)}}
         }
@@ -1414,35 +1464,41 @@ private fun displayDate(date:String):String=if(date.isBlank())"" else date.split
     var fontMenu by remember{mutableStateOf(false)}
     var densityMenu by remember{mutableStateOf(false)}
     var custom by remember{mutableStateOf(false)}
-    Text("Tampilan watermark",fontSize=14.sp,color=p.muted,fontWeight=FontWeight.Medium)
+    Text("Tampilan watermark",style=uiType(TypeRole.Label),color=p.muted)
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.secondary).padding(3.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)){
         listOf("Teks","Pola","Warna").forEachIndexed{i,label->SegmentButton(label,tool==i,Modifier.weight(1f)){tool=i}}
     }
     val fonts=listOf("Sans serif","Serif","Monospace");val density=listOf("Sangat renggang","Renggang","Sedang","Rapat","Sangat rapat")
     when(tool){
         0->{
-            Text("Font watermark",fontSize=14.sp,fontWeight=FontWeight.Medium)
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
-                Box(Modifier.weight(1.35f)){SelectField(fonts[draft.font],Modifier.fillMaxWidth()){fontMenu=true}
-                    DropdownMenu(fontMenu,{fontMenu=false}){fonts.forEachIndexed{i,label->DropdownMenuItem(text={Text(label)},onClick={onChange(draft.copy(font=i));fontMenu=false})}}
-                }
-                Row(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(p.secondary).padding(3.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)){
-                    listOf(Triple("B",draft.bold,"Tebal"),Triple("I",draft.italic,"Miring"),Triple("U",draft.underline,"Garis bawah")).forEachIndexed{i,(label,active,desc)->Box(Modifier.weight(1f).heightIn(min=44.dp).clip(RoundedCornerShape(10.dp)).background(if(active)p.panel else p.secondary).selectable(active,role=Role.Checkbox,onClick={onChange(when(i){0->draft.copy(bold=!active);1->draft.copy(italic=!active);else->draft.copy(underline=!active)})}).semantics{contentDescription=desc},contentAlignment=Alignment.Center){Text(label,fontSize=17.sp,fontWeight=if(i==0)FontWeight.Bold else FontWeight.Normal,fontStyle=if(i==1)FontStyle.Italic else FontStyle.Normal,textDecoration=if(i==2)TextDecoration.Underline else TextDecoration.None,color=if(active)p.accent else p.text)}}
-                }
+            Text("Font watermark",style=uiType(TypeRole.Label))
+            val fontSelector:@Composable (Modifier)->Unit={m->Box(m){SelectField(fonts[draft.font],Modifier.fillMaxWidth()){fontMenu=true}
+                DropdownMenu(fontMenu,{fontMenu=false}){fonts.forEachIndexed{i,label->DropdownMenuItem(text={Text(label,style=uiType(TypeRole.Headline))},onClick={onChange(draft.copy(font=i));fontMenu=false})}}
+            }}
+            val formatOptions:@Composable (Modifier)->Unit={m->Row(m.clip(RoundedCornerShape(13.dp)).background(p.secondary).padding(3.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)){
+                    listOf(Triple("B",draft.bold,"Tebal"),Triple("I",draft.italic,"Miring"),Triple("U",draft.underline,"Garis bawah")).forEachIndexed{i,(label,active,desc)->Box(Modifier.weight(1f).heightIn(min=44.dp).clip(RoundedCornerShape(10.dp)).background(if(active)p.panel else p.secondary).selectable(active,role=Role.Checkbox,onClick={onChange(when(i){0->draft.copy(bold=!active);1->draft.copy(italic=!active);else->draft.copy(underline=!active)})}).semantics{contentDescription=desc},contentAlignment=Alignment.Center){Text(label,style=uiType(TypeRole.Body),fontWeight=if(i==0)FontWeight.Bold else FontWeight.Normal,fontStyle=if(i==1)FontStyle.Italic else FontStyle.Normal,textDecoration=if(i==2)TextDecoration.Underline else TextDecoration.None,color=if(active)p.accent else p.text)}}
+            }}
+            if(LargeType)Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                fontSelector(Modifier.fillMaxWidth())
+                formatOptions(Modifier.fillMaxWidth())
+            }else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
+                fontSelector(Modifier.weight(1.35f))
+                formatOptions(Modifier.weight(1f))
             }
             StyleSlider("Ukuran teks","${((draft.size/4)*100).roundToInt()/100.0}%".replace('.',','),draft.size,10f..26f){onChange(draft.copy(size=it))}
         }
         1->{
             StyleSlider("Kemiringan","${draft.angle.roundToInt()}°",draft.angle,-60f..0f){onChange(draft.copy(angle=it))}
-            Text("Kerapatan",fontSize=14.sp,fontWeight=FontWeight.Medium)
-            Box{SelectField(density[draft.density-1],Modifier.fillMaxWidth()){densityMenu=true};DropdownMenu(densityMenu,{densityMenu=false}){density.forEachIndexed{i,label->DropdownMenuItem(text={Text(label)},onClick={onChange(draft.copy(density=i+1));densityMenu=false})}}}
+            Text("Kerapatan",style=uiType(TypeRole.Label))
+            Box{SelectField(density[draft.density-1],Modifier.fillMaxWidth()){densityMenu=true};DropdownMenu(densityMenu,{densityMenu=false}){density.forEachIndexed{i,label->DropdownMenuItem(text={Text(label,style=uiType(TypeRole.Headline))},onClick={onChange(draft.copy(density=i+1));densityMenu=false})}}}
         }
         2->{
-            Row(verticalAlignment=Alignment.CenterVertically){Text("Warna tinta",Modifier.weight(1f),fontSize=14.sp,fontWeight=FontWeight.Medium);Text(if(draft.color==5)draft.customHex.uppercase()else inkCodes[draft.color],fontSize=12.sp,color=p.muted)}
+            Row(verticalAlignment=Alignment.CenterVertically){Text("Warna tinta",Modifier.weight(1f),style=uiType(TypeRole.Label));Text(if(draft.color==5)draft.customHex.uppercase()else inkCodes[draft.color],style=uiType(TypeRole.Metadata),color=p.muted,textAlign=TextAlign.End)}
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.CenterVertically){
                 inkColors.forEachIndexed{i,c->Box(Modifier.weight(1f).aspectRatio(1f).border(if(i==draft.color)2.dp else 1.dp,if(i==draft.color)p.accent else p.line,CircleShape).clip(CircleShape).selectable(i==draft.color,role=Role.RadioButton,onClick={onChange(draft.copy(color=i))}).semantics{contentDescription=listOf("Merah","Hitam","Putih","Hijau","Biru")[i]}.padding(5.dp),contentAlignment=Alignment.Center){Box(Modifier.fillMaxSize().clip(CircleShape).background(c))}}
-                TextAction("Kustom",horizontalPadding=4.dp){custom=true}
+                if(!LargeType)TextAction("Kustom",horizontalPadding=4.dp){custom=true}
             }
+            if(LargeType)TextAction("Kustom",horizontalPadding=4.dp){custom=true}
             StyleSlider("Opasitas","${(draft.opacity*100).roundToInt()}%",draft.opacity,.1f..1f){onChange(draft.copy(opacity=it))}
         }
     }
@@ -1450,8 +1506,8 @@ private fun displayDate(date:String):String=if(date.isBlank())"" else date.split
     if(custom){
         var hex by remember{mutableStateOf(if(draft.color==5)draft.customHex else inkCodes[draft.color])}
         val valid=hex.matches(Regex("#[0-9A-Fa-f]{6}"))
-        Dialog(onDismissRequest={custom=false}){Surface(shape=RoundedCornerShape(24.dp),color=p.panel){Column(Modifier.outsideInputTap().padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            Text("Warna kustom",fontSize=19.sp,fontWeight=FontWeight.Medium)
+        Dialog(onDismissRequest={custom=false}){Surface(shape=RoundedCornerShape(24.dp),color=p.panel){Column(Modifier.outsideInputTap().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            Text("Warna kustom",style=uiType(TypeRole.SheetTitle))
             Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(12.dp)).background(if(valid)Color(hex.removePrefix("#").toLong(16) or 0xff000000L)else p.secondary))
             CleanField(hex,{hex=it.take(7)},"#B52C34",Modifier.fillMaxWidth(),"customHex","clearHex",invalid=!valid)
             SheetActions("Terapkan",valid,{custom=false}){onChange(draft.copy(color=5,customHex=hex.uppercase()));custom=false}
@@ -1461,7 +1517,7 @@ private fun displayDate(date:String):String=if(date.isBlank())"" else date.split
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun StyleSlider(label:String,display:String,value:Float,range:ClosedFloatingPointRange<Float>,onValue:(Float)->Unit){
     val p=LocalPalette.current
-    Row(Modifier.fillMaxWidth()){Text(label,Modifier.weight(1f),fontSize=14.sp,fontWeight=FontWeight.Medium);Text(display,color=p.accent,fontSize=14.sp,fontWeight=FontWeight.Medium)}
+    Row(Modifier.fillMaxWidth()){Text(label,Modifier.weight(1f),style=uiType(TypeRole.Label));Text(display,color=p.accent,style=uiType(TypeRole.Label))}
     Slider(value,onValue,valueRange=range,colors=SliderDefaults.colors(thumbColor=Color.White,activeTrackColor=p.accent,inactiveTrackColor=p.line),
         thumb={Box(Modifier.size(26.dp).background(Color.White,CircleShape).border(1.dp,p.line,CircleShape))},
         track={SliderDefaults.Track(it,Modifier.height(5.dp),colors=SliderDefaults.colors(activeTrackColor=p.accent,inactiveTrackColor=p.line),thumbTrackGapSize=0.dp,trackInsideCornerSize=0.dp)})
@@ -1474,7 +1530,7 @@ private fun displayDate(date:String):String=if(date.isBlank())"" else date.split
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)){
         Column(Modifier.fillMaxSize().background(p.bg).safeDrawingPadding().padding(PageInset),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Row(Modifier.height(NavHeight).fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                Text("Pratinjau penuh",Modifier.weight(1f),fontSize=19.sp,fontWeight=FontWeight.Medium)
+                Text("Pratinjau penuh",Modifier.weight(1f),style=uiType(TypeRole.Navigation),maxLines=2,overflow=TextOverflow.Ellipsis)
                 TextAction(if(zoom>1) "1×" else "2×"){zoom=if(zoom>1)1f else 2f;pan=Offset.Zero}
                 TextAction("Tutup",onClick=onClose)
             }
@@ -1484,7 +1540,7 @@ private fun displayDate(date:String):String=if(date.isBlank())"" else date.split
             }
             if(d.pages>1)Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
                 CircleControl("back","Halaman sebelumnya",{current--;onPage(current);zoom=1f;pan=Offset.Zero},enabled=current>0)
-                Text("${current+1} / ${d.pages}",Modifier.padding(horizontal=14.dp),color=p.muted)
+                Text("${current+1} / ${d.pages}",Modifier.padding(horizontal=14.dp),color=p.muted,style=uiType(TypeRole.Data))
                 CircleControl("next","Halaman berikutnya",{current++;onPage(current);zoom=1f;pan=Offset.Zero},enabled=current<d.pages-1)
             }
         }
@@ -1504,7 +1560,7 @@ private fun displayDate(date:String):String=if(date.isBlank())"" else date.split
     fun valid()=(0..3).all{i->val a=corners[i];val b=corners[(i+1)%4];val c=corners[(i+2)%4];(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x)>.002f}
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)){
         Column(Modifier.fillMaxSize().background(p.bg).safeDrawingPadding().padding(PageInset),verticalArrangement=Arrangement.spacedBy(10.dp)){
-            Row(Modifier.height(NavHeight).fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){CircleControl("close","Tutup potong",onClick=onClose);Text("Atur sudut",Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=19.sp,fontWeight=FontWeight.Medium);Spacer(Modifier.size(44.dp))}
+            Row(Modifier.height(NavHeight).fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){CircleControl("close","Tutup potong",onClick=onClose);Text("Atur sudut",Modifier.weight(1f),textAlign=TextAlign.Center,style=uiType(TypeRole.Navigation),maxLines=2,overflow=TextOverflow.Ellipsis);Spacer(Modifier.size(44.dp))}
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center){
                 val ratio=asset.width.toFloat()/asset.height;val w=minOf(maxWidth,maxHeight*ratio)
                 Box(Modifier.width(w).aspectRatio(ratio)){
@@ -1534,13 +1590,13 @@ private fun displayDate(date:String):String=if(date.isBlank())"" else date.split
                     }
                 }
             }
-            Text(if(valid())"Geser empat sudut sesuai tepi dokumen." else "Sudut tidak boleh saling bersilangan.",color=if(valid())p.muted else p.danger,fontSize=13.sp,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth())
+            Text(if(valid())"Geser empat sudut sesuai tepi dokumen." else "Sudut tidak boleh saling bersilangan.",color=if(valid())p.muted else p.danger,style=uiType(TypeRole.Metadata),textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth())
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){TextAction(if(detecting)"Mendeteksi…" else "Potong otomatis",enabled=!detecting){detect()};TextAction("Reset sudut"){corners=initial}}
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)){
                 listOf("Warna","Jelas","Abu-abu","B&W").forEachIndexed{i,label->
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if(filter==i)p.selected else p.secondary).border(1.dp,if(filter==i)p.accent else p.line,RoundedCornerShape(10.dp)).selectable(filter==i,role=Role.RadioButton,onClick={filter=i}).padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         if(bitmap!=null)Image(bitmap!!,label,Modifier.fillMaxWidth().height(45.dp).clip(RoundedCornerShape(5.dp)),contentScale=ContentScale.Crop,colorFilter=scanColor(i))
-                        Text(label,fontSize=11.sp,color=if(filter==i)p.accent else p.text)
+                        Text(label,style=uiType(if(filter==i)TypeRole.DockActive else TypeRole.Dock),color=if(filter==i)p.accent else p.text)
                     }
                 }
             }
