@@ -428,7 +428,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                         }
                     }
                 }
-                AnimatedVisibility(visible=scanOpen,modifier=Modifier.fillMaxSize(),
+                AnimatedVisibility(visible=scanOpen,modifier=Modifier.fillMaxSize().then(if(blocksBackground)Modifier.clearAndSetSemantics{} else Modifier),
                     enter=slideInHorizontally(spatialSpring(motion,600f)){it},
                     exit=slideOutHorizontally(spatialSpring(motion,760f)){it}){
                     ScanLanding(idMode=scanIdMode,notice=notice,onModeChange={scanIdMode=it},onClose={scanOpen=false},
@@ -888,7 +888,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
 @Composable private fun StateView(title:String,description:String,action:String?,onAction:()->Unit){
     val p=LocalPalette.current
     Column(Modifier.fillMaxSize().padding(32.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
-        Glyph("folder",p.muted,Modifier.size(50.dp));Spacer(Modifier.height(18.dp));Text(title,fontSize=20.sp,fontWeight=FontWeight.SemiBold)
+        Glyph("folder",p.muted,Modifier.size(50.dp));Spacer(Modifier.height(18.dp));Text(title,fontSize=TitleSize,fontWeight=FontWeight.SemiBold)
         Text(description,color=p.muted,fontSize=14.sp,textAlign=TextAlign.Center,modifier=Modifier.padding(vertical=10.dp))
         if(action!=null)PrimaryButton(action,onClick=onAction)
     }
@@ -907,7 +907,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         .semantics{this.selected=selected;contentDescription="${f.name}, ${f.documents.size} dokumen"}
         .testTag("folder-${f.id}"),horizontalAlignment=Alignment.CenterHorizontally){
         Box(Modifier.padding(if(compact)3.dp else 8.dp).fillMaxWidth().aspectRatio(if(compact)1.7f else 2.08f)) {
-            FolderArt(f.tone,f.documents.size,Modifier.matchParentSize(),selected)
+            FolderArt(f.tone,f.documents.size,Modifier.matchParentSize(),selected,pressed)
             if(choosing)Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).clip(CircleShape).background(if(selected)p.primary else p.panel).border(1.dp,p.line,CircleShape),contentAlignment=Alignment.Center){if(selected)Glyph("check",Color.White,Modifier.size(18.dp))}
             else Box(Modifier.align(Alignment.BottomEnd).padding(14.dp).size(if(compact)30.dp else 36.dp).clip(CircleShape).background(Color.White.copy(alpha=.94f)),contentAlignment=Alignment.Center){Glyph("next",Color(0xFF244039),Modifier.size(18.dp))}
         }
@@ -915,12 +915,12 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         Text("${f.documents.size} dokumen",fontSize=12.sp,color=p.muted,modifier=Modifier.padding(top=3.dp,bottom=6.dp))
     }
 }
-@Composable private fun FolderArt(tone:Int,count:Int,modifier:Modifier,selected:Boolean){
+@Composable private fun FolderArt(tone:Int,count:Int,modifier:Modifier,selected:Boolean,pressed:Boolean){
     val palette=LocalPalette.current
     val pocket=when(tone){0->Color(0xFFF2B4B6);1->Color(0xFFB6C6F1);else->Color(0xFFAFD9CB)}
     val depth=when(tone){0->Color(0xFFCB8490);1->Color(0xFF8195CD);else->Color(0xFF77AC9C)}
     val motion=LocalMotion.current
-    val lift by animateFloatAsState(if(selected).045f else 0f,spatialSpring(motion,650f),label="paper lift")
+    val lift by animateFloatAsState(if(selected).045f else if(pressed).025f else 0f,spatialSpring(motion,650f),label="paper lift")
     Canvas(modifier){
         val w=size.width;val h=size.height
         val radius=h*.17f
@@ -968,7 +968,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
             else if(asset==null)PaperPreview(Modifier.size(62.dp,64.dp))
             else LocalPage(asset,services,Modifier.size(62.dp,64.dp).clip(RoundedCornerShape(10.dp)).background(p.secondary),true)
             Column(Modifier.weight(1f)){
-                Text(d.name,fontSize=16.sp,fontWeight=FontWeight.SemiBold,maxLines=3,overflow=TextOverflow.Ellipsis)
+                Text(d.name,fontSize=BodySize,fontWeight=FontWeight.SemiBold,maxLines=3,overflow=TextOverflow.Ellipsis)
                 Text(listOf(if(d.isLocked)"Terkunci" else if(d.isSample)"Contoh" else if(d.baked||d.watermark.text().isNotBlank())"Watermark" else "Asli","${d.pages} halaman",d.created.takeIf{it.isNotEmpty()},if(d.favorite)"Favorit" else null,d.tag.takeIf{it.isNotEmpty()}).filterNotNull().joinToString(" · "),fontSize=13.sp,color=p.muted,maxLines=2)
             }
             if(choosing)Box(Modifier.size(24.dp).clip(CircleShape).border(1.5.dp,if(selected)p.primary else p.muted,CircleShape).background(if(selected)p.primary else Color.Transparent),contentAlignment=Alignment.Center){
@@ -987,12 +987,12 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     val p=LocalPalette.current
     var focused by remember{mutableStateOf(false)}
     BasicTextField(value,onValue,Modifier.fillMaxWidth().heightIn(min=46.dp).clip(RoundedCornerShape(12.dp)).background(p.secondary).border(if(focused)1.5.dp else 1.dp,if(focused)p.accent else p.line,RoundedCornerShape(12.dp)).padding(12.dp).onFocusChanged{focused=it.isFocused}.testTag(tag),
-        textStyle=TextStyle(color=p.text,fontSize=16.sp),singleLine=true,cursorBrush=SolidColor(p.accent),visualTransformation=PasswordVisualTransformation(),
+        textStyle=uiStyle(BodySize,22.sp).copy(color=p.text),singleLine=true,cursorBrush=SolidColor(p.accent),visualTransformation=PasswordVisualTransformation(),
         keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Done),
         decorationBox={inner->Box(contentAlignment=Alignment.CenterStart){if(value.isEmpty())Text("Masukkan kata sandi",color=p.muted,fontSize=15.sp);inner()}})
 }
 @Composable private fun SheetTitle(title:String,description:String?){
-    val p=LocalPalette.current;Text(title,fontSize=20.sp,fontWeight=FontWeight.SemiBold)
+    val p=LocalPalette.current;Text(title,fontSize=TitleSize,fontWeight=FontWeight.SemiBold)
     if(description!=null)Text(description,color=p.muted,fontSize=14.sp,lineHeight=20.sp)
 }
 @Composable private fun SourceRow(icon:String,title:String,subtitle:String,enabled:Boolean=true,onClick:()->Unit){
@@ -1009,7 +1009,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
 @Composable private fun RadioOption(label:String,selected:Boolean,enabled:Boolean=true,onClick:()->Unit){
     val p=LocalPalette.current
     Row(Modifier.fillMaxWidth().heightIn(min=46.dp).clip(RoundedCornerShape(12.dp)).background(p.secondary).selectable(selected,enabled=enabled,role=Role.RadioButton,onClick=onClick).padding(horizontal=12.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
-        Text(label,Modifier.weight(1f),fontSize=15.sp,fontWeight=FontWeight.Medium,color=if(enabled)p.text else p.muted)
+        Text(label,Modifier.weight(1f),fontSize=BodySize,fontWeight=FontWeight.Medium,color=if(enabled)p.text else p.muted)
         Box(Modifier.size(20.dp).border(1.5.dp,if(selected)p.accent else p.muted,CircleShape),contentAlignment=Alignment.Center){if(selected)Box(Modifier.size(13.dp).background(p.accent,CircleShape))}
     }
 }
@@ -1100,7 +1100,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                 val labels=listOf("Lossless","Ukuran kecil","Semua halaman","Paket PNG")
                                 OutputFormat.entries.chunked(2).forEach{pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){pair.forEach{f->
                                     Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(13.dp)).background(if(format==f)p.selected else p.secondary).border(1.dp,if(format==f)p.accent else p.line,RoundedCornerShape(13.dp)).selectable(format==f,role=Role.RadioButton,onClick={onFormat(f)}).padding(10.dp)){
-                                        Column{Text(f.label,fontSize=16.sp,fontWeight=FontWeight.Bold);Text(labels[f.ordinal],fontSize=12.sp,color=p.muted,maxLines=1)}
+                                        Column{Text(f.label,fontSize=BodySize,fontWeight=FontWeight.SemiBold);Text(labels[f.ordinal],fontSize=12.sp,color=p.muted,maxLines=1)}
                                         if(format==f)Glyph("check",p.accent,Modifier.align(Alignment.TopEnd).size(18.dp))
                                     }
                                 }}}
