@@ -12,6 +12,7 @@ kotlin {
         compileSdk = 36
         minSdk = 24
         buildToolsVersion = "36.0.0"
+        androidResources.enable = true
     }
     jvm("desktop")
     // Xcode frameworks can only be compiled and linked on macOS.
@@ -29,6 +30,7 @@ kotlin {
             implementation(compose.foundation)
             implementation(compose.material3)
             implementation(compose.ui)
+            implementation(compose.components.resources)
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
         }
@@ -42,3 +44,5 @@ kotlin {
     }
 }
 compose.desktop { application { mainClass = "markvacy.DesktopMainKt" } }
+
+compose.resources { packageOfResClass = "markvacy.resources" }

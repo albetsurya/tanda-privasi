@@ -361,9 +361,13 @@ class AppUiTest {
         onNodeWithContentDescription("Scan").performClick()
         onNodeWithTag("scanLanding").assertExists()
         onNodeWithText("Siapkan dokumenmu").assertExists()
+        val modeBounds=onNodeWithTag("scanModeControl").fetchSemanticsNode().boundsInRoot
+        val cameraBounds=onNodeWithTag("scanCamera").fetchSemanticsNode().boundsInRoot
         snapshot(captureToImage(),"30-scan-landing")
         onNodeWithText("Kartu ID (2 sisi)").performClick()
         onNodeWithText("Siapkan kartu identitasmu").assertExists()
+        assertEquals(modeBounds,onNodeWithTag("scanModeControl").fetchSemanticsNode().boundsInRoot)
+        assertEquals(cameraBounds,onNodeWithTag("scanCamera").fetchSemanticsNode().boundsInRoot)
         snapshot(captureToImage(),"31-scan-id")
         onNodeWithTag("scanPhotos").performClick()
         onNodeWithText("Lanjutkan").performClick()
@@ -378,6 +382,49 @@ class AppUiTest {
         onNodeWithText("Lanjutkan").performClick()
         assertEquals(listOf(ImportKind.ScanIdPhoto,ImportKind.Scan),seen)
         onNodeWithTag("scanLanding").assertExists()
+    }
+    @Test fun editorInspectorDismissalKeepsDraftAndViewport()=runDesktopComposeUiTest(width=411,height=857) {
+        val store=MemoryStore(Workspace().addSamples().copy(theme=ThemeMode.Dark))
+        setContent{MarkvacyApp(store,FakeServices)}
+        onNodeWithTag("folder-1").performClick()
+        val viewport=onNodeWithTag("routeViewport").fetchSemanticsNode().boundsInRoot
+        onNodeWithText("Contoh surat").performClick()
+        assertEquals(viewport,onNodeWithTag("routeViewport").fetchSemanticsNode().boundsInRoot)
+        onNodeWithTag("editorContent").performClick()
+        onNodeWithTag("purpose").performTextClearance()
+        onNodeWithTag("purpose").performTextInput("DRAFT UJI")
+        onNodeWithTag("editorHandle").performTouchInput{swipe(center,center+Offset(0f,140f),durationMillis=300)}
+        onNodeWithTag("editorInspector").assertDoesNotExist()
+        onNodeWithTag("saveSample").assertIsEnabled()
+        onNodeWithTag("editorContent").performClick()
+        onNodeWithTag("purpose").assertTextContains("DRAFT UJI")
+        onNodeWithTag("editorCanvas").performTouchInput{click(center)}
+        onNodeWithTag("editorInspector").assertDoesNotExist()
+        onNodeWithTag("editorContent").performClick()
+        onNodeWithTag("purpose").assertTextContains("DRAFT UJI")
+        snapshot(captureToImage(),"32-editor-dismiss")
+    }
+    @Test fun selectionBadgesStayOnFolderAndThumbnail()=runDesktopComposeUiTest(width=411,height=857){
+        val fixture=Workspace().addSamples().copy(theme=ThemeMode.Dark)
+        val store=MemoryStore(fixture)
+        setContent{MarkvacyApp(store,FakeServices)}
+        onNodeWithTag("folder-1").performTouchInput{longClick()}
+        val f=onNodeWithTag("folder-1").fetchSemanticsNode().boundsInRoot
+        val check=onNodeWithTag("folderCheck-1",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
+        assertTrue(check.center.y>f.center.y-f.height*.12f)
+        snapshot(captureToImage(),"33-folder-selected")
+        onNodeWithContentDescription("Batal memilih").performClick()
+        onNodeWithTag("folder-1").performClick()
+        val d=fixture.folders.first().documents.first()
+        onNodeWithTag("document-${d.id}").performTouchInput{longClick()}
+        val row=onNodeWithTag("document-${d.id}").fetchSemanticsNode().boundsInRoot
+        val thumb=onNodeWithTag("documentThumb-${d.id}",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
+        val badge=onNodeWithTag("documentCheck-${d.id}",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
+        assertTrue(row.left<2f&&row.right>409f)
+        assertTrue(badge.center.x>thumb.center.x&&badge.center.x<thumb.right+5)
+        assertTrue(badge.center.y>thumb.center.y&&badge.center.y<thumb.bottom+5)
+        onNodeWithTag("selectAll").performClick()
+        snapshot(captureToImage(),"34-documents-selected")
     }
     @Test fun invalidPersistenceAndDuplicateRecovery()=runDesktopComposeUiTest(width=360,height=720) {
         val store=MemoryStore().apply{raw="invalid"}
