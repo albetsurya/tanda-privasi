@@ -542,6 +542,8 @@ class AppUiTest {
         val folder=onNodeWithTag("folder-1")
         val bounds=folder.fetchSemanticsNode().boundsInRoot
         folder.performClick()
+        onNodeWithContentDescription("Kembali").assertExists()
+        waitForIdle()
         mainClock.autoAdvance=false
         onNodeWithContentDescription("Kembali").performClick()
         mainClock.advanceTimeBy(250)

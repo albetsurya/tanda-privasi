@@ -790,7 +790,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                 })
                 if(workStatus!=null)Dialog(onDismissRequest={}){
                     Surface(shape=RoundedCornerShape(24.dp),color=p.panel){Column(Modifier.padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
-                        RadialProgress(Modifier.size(28.dp));Text(workStatus!!,fontSize=16.sp,fontWeight=FontWeight.Medium,textAlign=TextAlign.Center)
+                        RadialProgress(Modifier.size(28.dp),workStatus!!);Text(workStatus!!,fontSize=16.sp,fontWeight=FontWeight.Medium,textAlign=TextAlign.Center)
                     }}
                 }
                 if(overlay==Overlay.Probe) Dialog(onDismissRequest={close()}){
@@ -917,11 +917,11 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         }
     }
 }
-@Composable private fun RadialProgress(modifier:Modifier=Modifier){
+@Composable private fun RadialProgress(modifier:Modifier=Modifier,label:String="Memuat koleksi"){
     val p=LocalPalette.current
     val motion=LocalMotion.current
     val phase=if(motion){val animation=rememberInfiniteTransition(label="loading");val angle by animation.animateFloat(0f,12f,infiniteRepeatable(tween(900,easing=LinearEasing),RepeatMode.Restart),label="loading spokes");angle}else 0f
-    Canvas(modifier.semantics{contentDescription="Memuat koleksi";progressBarRangeInfo=ProgressBarRangeInfo.Indeterminate}){
+    Canvas(modifier.semantics{contentDescription=label;progressBarRangeInfo=ProgressBarRangeInfo.Indeterminate}){
         val w=size.minDimension;val active=if(motion)phase.toInt()%12 else 0
         repeat(12){i->rotate(i*30f,center){drawLine(p.accent.copy(alpha=(1f-((active-i+12)%12)/12f).coerceAtLeast(.16f)),Offset(center.x,center.y-w*.42f),Offset(center.x,center.y-w*.25f),strokeWidth=w*.075f,cap=StrokeCap.Round)}}
     }
@@ -1107,7 +1107,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         Box(modifier,contentAlignment=Alignment.Center){
             val bitmap=result.second
             if(bitmap!=null)Image(bitmap,contentDescription="Halaman dokumen",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
-            else if(result.first&&!thumb)RadialProgress(Modifier.size(24.dp))
+            else if(result.first&&!thumb)RadialProgress(Modifier.size(24.dp),"Memuat pratinjau")
             else if(!thumb&&!result.first)Text("Pratinjau tidak dapat dimuat.",fontSize=12.sp,color=p.muted,textAlign=TextAlign.Center)
             else Glyph("document",p.muted,Modifier.size(24.dp))
         }
