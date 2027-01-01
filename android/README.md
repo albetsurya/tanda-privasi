@@ -42,7 +42,7 @@ The release keystore is stored locally only and is never committed to this repos
 Not committed: `release.keystore`, `keystore-password.txt`, built `*.apk` files, and build artifacts. See `.gitignore`.
 
 
-Distribution: the signed APK is hosted directly at https://downloads.askstudio.web.id/markvacy/1.0.14/Markvacy.apk. GitHub stores code and release metadata only.
+Distribution: the signed APK is hosted directly at https://downloads.askstudio.web.id/markvacy/1.0.15/Markvacy.apk. GitHub stores code and release metadata only.
 
 ### Pembaruan versi (1.0.6+)
 Saat app dibuka, workspace mengambil `/downloads/android.json` pada origin lama yang sama, membandingkan versi dengan `AndroidBridge.getAppVersion()`, dan menampilkan banner bila ada versi lebih baru. Menu koleksi menyediakan pengecekan manual. Versi 1.0.8+ mengunduh dari CDN langsung melalui bridge native ke cache privat; versi lebih lama membutuhkan satu kali pemasangan melalui browser. Android tetap meminta persetujuan pemasangan. Tidak ada update diam-diam atau transmisi dokumen lokal. Pertahankan package ID, sertifikat penandatanganan, dan origin lama; naikkan versionCode/versionName untuk setiap rilis. Unggah APK versi immutable ke R2 dan verifikasi hash/signature sebelum memperbarui JSON.
@@ -79,3 +79,6 @@ Inherits camera and Sharesheet from 1.0.12. Optional strong biometric unlocking 
 
 ### 1.0.14
 Image-only requests now prefer the Android Photo Picker (API 33+), with image-only legacy gallery/file fallback. Mixed/PDF and backup requests continue to use the document picker. Native camera fallback uses an expiring app-private capture URI. On successful selection the native wrapper signals the web import loading surface before delivering the picked URI. The download bridge verifies the expected byte count, flushes/closes output, and finalizes MediaStore before reporting success; the web toast handles that result if available, with native feedback as a fallback. Android's document-download notification stays low-priority. Compiled and signed with the existing production signer. Physical picker, camera, file writing and native relaunch still require device testing.
+
+### 1.0.15
+The opt-in tracked export bridge (`__wmSendBlobWithProgress`) reads bounded slices, acknowledges progress only after real native writes, and resolves after stream closure and MediaStore publication. Older web builds continue to use the original anchor-interception bridge. Tracked calls return success/failure to the web progress dialog instead of emitting a second native toast. Physical Android export and installation still require device verification.

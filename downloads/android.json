@@ -1,11 +1,11 @@
 {
-  "version": "1.0.14",
-  "url": "https://downloads.askstudio.web.id/markvacy/1.0.14/Markvacy.apk",
-  "sizeBytes": 157270,
-  "sizeMb": 0.14998,
-  "sha256": "e9031985eb8f5140cace2510f023bbf6b8803610740b6910a4b069baf4957a57",
+  "version": "1.0.15",
+  "url": "https://downloads.askstudio.web.id/markvacy/1.0.15/Markvacy.apk",
+  "sizeBytes": 161366,
+  "sizeMb": 0.15389,
+  "sha256": "47fd2fa6aafc7787b56ee069a72e780c9fce2a70581b2c2c23df112aee54ad57",
   "packageId": "web.id.askstudio.tandaprivasi",
   "minAndroid": "7.0",
-  "versionCode": 14,
-  "webRevision": "20270101014229"
+  "versionCode": 15,
+  "webRevision": "20270101022545"
 }

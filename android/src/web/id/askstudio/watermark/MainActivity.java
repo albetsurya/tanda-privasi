@@ -66,7 +66,7 @@ public class MainActivity extends Activity {
 
     // Chunked download sessions: id -> open output
     private static class Session {
-        String name; String mime; Uri uri; OutputStream out; File file; long bytes; long expected=-1;
+        String name; String mime; Uri uri; OutputStream out; File file; long bytes; long expected=-1; boolean tracked;
     }
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
 
@@ -477,15 +477,24 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean beginDownloadV2(String id,String name,String mime,long expected) {
+            return beginDownloadImpl(id,name,mime,expected,false);
+        }
+
+        @JavascriptInterface
+        public boolean beginDownloadV3(String id,String name,String mime,long expected) {
+            return expected>0&&beginDownloadImpl(id,name,mime,expected,true);
+        }
+
+        private boolean beginDownloadImpl(String id,String name,String mime,long expected,boolean tracked) {
             if(id==null||id.length()>100||sessions.size()>=4||sessions.containsKey(id)||expected==0||expected>100L*1024*1024||expected< -1){
-                reportDownload(false,sanitize(name,mime),mime,"Tidak dapat menyiapkan unduhan");
+                if(!tracked)reportDownload(false,sanitize(name,mime),mime,"Tidak dapat menyiapkan unduhan");
                 return false;
             }
             Session part=new Session();
             try {
                 part.name=sanitize(name,mime);
                 part.mime=(mime==null||mime.isEmpty())?mimeFromName(part.name):mime;
-                part.expected=expected;
+                part.expected=expected;part.tracked=tracked;
                 if(Build.VERSION.SDK_INT>=29){
                     ContentValues values=new ContentValues();
                     values.put(MediaStore.Downloads.DISPLAY_NAME,part.name);
@@ -507,7 +516,7 @@ public class MainActivity extends Activity {
                 return true;
             }catch(Exception e){
                 cleanupDownload(part);
-                reportDownload(false,part.name,part.mime,"Gagal menyiapkan unduhan");
+                if(!part.tracked)reportDownload(false,part.name,part.mime,"Gagal menyiapkan unduhan");
                 return false;
             }
         }
@@ -525,15 +534,25 @@ public class MainActivity extends Activity {
                 }
                 return true;
             }catch(Exception e){
-                if(sessions.remove(id,part)){cleanupDownload(part);reportDownload(false,part.name,part.mime,"Gagal menulis unduhan");}
+                if(sessions.remove(id,part)){cleanupDownload(part);if(!part.tracked)reportDownload(false,part.name,part.mime,"Gagal menulis unduhan");}
                 return false;
             }
         }
 
         @JavascriptInterface
         public void finishDownload(String id) {
+            finishDownloadImpl(id);
+        }
+
+        @JavascriptInterface
+        public boolean finishDownloadV3(String id) {
+            Session part=sessions.get(id);
+            return part!=null&&part.tracked&&finishDownloadImpl(id);
+        }
+
+        private boolean finishDownloadImpl(String id) {
             Session part=sessions.remove(id);
-            if(part==null)return; // preparation/write failure has already been reported
+            if(part==null)return false; // preparation/write failure has already been reported
             try{
                 synchronized(part){
                     if(part.bytes<=0||(part.expected>=0&&part.bytes!=part.expected))throw new IllegalStateException("incomplete");
@@ -546,11 +565,13 @@ public class MainActivity extends Activity {
                     try(Cursor row=getContentResolver().query(part.uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(row!=null&&row.moveToFirst())part.name=row.getString(0);}
                     catch(Exception ignored){}
                 }else if(part.file!=null)viewUri=Uri.fromFile(part.file);
-                reportDownload(true,part.name,part.mime,null);
+                if(!part.tracked)reportDownload(true,part.name,part.mime,null);
                 notifySaved(part.name,part.mime,viewUri);
+                return true;
             }catch(Exception e){
                 cleanupDownload(part);
-                reportDownload(false,part.name,part.mime,"Gagal menyimpan file");
+                if(!part.tracked)reportDownload(false,part.name,part.mime,"Gagal menyimpan file");
+                return false;
             }
         }
 
@@ -559,7 +580,7 @@ public class MainActivity extends Activity {
             Session part=sessions.remove(id);
             if(part!=null){
                 cleanupDownload(part);
-                reportDownload(false,part.name,part.mime,"Unduhan gagal");
+                if(!part.tracked)reportDownload(false,part.name,part.mime,"Unduhan gagal");
             }else if("x".equals(id)){toast("File unduhan tidak dapat dibaca");}
         }
 
@@ -683,6 +704,15 @@ public class MainActivity extends Activity {
         "if(!AndroidBridge.downloadChunk(id,btoa(bin)))return;setTimeout(function(){step(off+CH);},0);}" +
         "step(0);}).catch(function(err){AndroidBridge.failDownload(id,String(err&&err.message||err));});}" +
         "window.__wmSendBlob=send;" +
+        "window.__wmSendBlobWithProgress=async function(blob,name,progress){var id='tracked'+Date.now()+Math.floor(Math.random()*1e6),total=blob.size,bytes=0,started=false,CH=262144;" +
+        "function update(phase){try{if(typeof progress==='function')progress({bytes:bytes,total:total,phase:phase});}catch(e){}};" +
+        "function pause(){return new Promise(function(resolve){setTimeout(resolve,0);});};" +
+        "try{update('preparing');await pause();if(!AndroidBridge.beginDownloadV3(id,name||'watermark-dokumen',blob.type||'',total))throw new Error('Tidak dapat menyiapkan unduhan');started=true;" +
+        "while(bytes<total){var slice=new Uint8Array(await blob.slice(bytes,Math.min(bytes+CH,total)).arrayBuffer()),bin='';" +
+        "if(!slice.length)throw new Error('File unduhan tidak dapat dibaca');for(var i=0;i<slice.length;i+=8192)bin+=String.fromCharCode.apply(null,slice.subarray(i,i+8192));" +
+        "if(!AndroidBridge.downloadChunk(id,btoa(bin)))throw new Error('Gagal menulis unduhan');bytes+=slice.length;update('writing');await pause();}" +
+        "update('finalizing');await pause();if(!AndroidBridge.finishDownloadV3(id))throw new Error('Gagal menyimpan file');started=false;return {success:true,bytes:bytes,total:total};" +
+        "}catch(e){if(started)AndroidBridge.failDownload(id,String(e&&e.message||e));throw e;}};" +
         "document.addEventListener('click',function(e){var t=e.target;var a=t&&t.closest?t.closest('a[download]'):null;if(!a)return;" +
         "var href=a.href||'';if(href.indexOf('blob:')===0){e.preventDefault();e.stopPropagation();" +
         "var b=blobs[href];if(b){send(b,a.download);}else{fetch(href).then(function(r){return r.blob();})" +
@@ -977,3 +1007,4 @@ public class MainActivity extends Activity {
         if (web != null) web.saveState(outState);
     }
 }
+

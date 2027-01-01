@@ -25,3 +25,6 @@ Use one emerald progress system in both themes: spinner in pressed control for q
 
 ## Acceptance
 Synthetic 1/5/20 pages, light/dark, slow IndexedDB/decoding, error and cancellation cases. Do not claim Android hardware timings or physical flow until measured on device.
+
+## Follow-up: 1.0.15
+The seven P0/P1 items approved by the owner were implemented. See [release details and validation](RELEASE-LOADING-1.0.15.md). P2 first-load library optimization remains separate.

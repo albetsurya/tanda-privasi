@@ -28,7 +28,7 @@ try{for(const [w,h,dark] of [[390,844,true],[1440,900,false]]){
  for(const [action,dialog] of [['pages','#pageToolsDialog'],['compress','#compressDialog'],['ocr','#ocrDialog'],['redact','#redactDialog']]){
   await p.getByRole('button',{name:'Edit Dokumen uji'}).click({button:'right'});await p.locator('#docActionsList [data-action='+action+']').click();await open(dialog);
  if(action==='pages'){await p.getByRole('button',{name:'Putar 90° halaman 1'}).click();await p.waitForFunction(()=>ptDirty&&!ptBusy);await outside(dialog);await open('#appConfirm');await outside('#appConfirm');await closed('#appConfirm');await p.waitForFunction(()=>!pendingConfirmation);assert.ok(await p.locator(dialog).isVisible());await outside(dialog);await open('#appConfirm');await p.locator('#confirmAction').click();await closed(dialog)}
- else{await outside(dialog);await closed(dialog)}
+ else{await closed('#importDialog');if(action==='redact')await p.waitForFunction(()=>!redactLoading);await outside(dialog);await closed(dialog)}
  }
  assert.deepEqual(errors,[]);console.log('PASS backdrop tap, nested popup, cancel-only destructive alert, safe active save, nonmodal inspector, page/OCR/redact/comp tools',w,h,dark);await p.close();
 }}finally{await browser.close();await new Promise(r=>server.close(r))}
