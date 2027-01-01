@@ -18,7 +18,7 @@ try{for(const [w,h,theme,motion] of [[320,568,'light','reduce'],[390,844,'dark',
  assert.match(await p.locator('#saveStatus').textContent(),/Menyiapkan sumber/);
  const active=await p.locator('#saveProgress').evaluate(e=>({state:e.parentElement.dataset.state,animation:getComputedStyle(e.parentElement.querySelector('.work-meter-pending'),'::after').animationName,fill:getComputedStyle(e.parentElement.querySelector('.work-meter-fill')).transitionDuration}));
  assert.equal(active.state,'running');assert.equal(active.animation,motion==='reduce'?'none':'workMeterActivity');assert.equal(active.fill,motion==='reduce'?'0s':'0.22s');
- await p.waitForTimeout(260);assert.equal(await p.locator('#saveProgress').evaluate(e=>e.value),1,'unknown work does not fabricate progress');
+ const movement=()=>p.locator('#saveProgress').evaluate(e=>getComputedStyle(e.parentElement.querySelector('.work-meter-pending'),'::after').transform);const initialMotion=await movement();await p.waitForTimeout(260);assert.equal(await p.locator('#saveProgress').evaluate(e=>e.value),1,'unknown work does not fabricate progress');if(motion!=='reduce')assert.notEqual(await movement(),initialMotion,'activity moves during opaque encoding');
  if(w===390)await p.screenshot({path:'/tmp/phase-progress-dark.png'});
  await p.waitForFunction(()=>document.querySelector('#saveProgress').value===3);
  assert.match(await p.locator('#saveStatus').textContent(),/Membuat hasil/);
