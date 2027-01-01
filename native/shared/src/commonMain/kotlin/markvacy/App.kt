@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
@@ -1096,8 +1097,31 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     var lastTab by remember(d.id){mutableIntStateOf(0)}
     val keyboard=LocalSoftwareKeyboardController.current
     val focus=LocalFocusManager.current
-    fun dismissInspector(){focus.clearFocus();keyboard?.hide();tab=-1}
-    fun setTab(index:Int){if(tab==index)dismissInspector() else {focus.clearFocus();keyboard?.hide();lastTab=index;tab=index}}
+    // One bounded, interruptible layout animation. No outgoing slide surface can linger
+    // underneath the independently positioned dock or reserve invisible canvas space.
+    val inspectorProgress=remember(d.id){Animatable(0f)}
+    var inspectorMounted by remember(d.id){mutableStateOf(false)}
+    var dragY by remember(d.id){mutableFloatStateOf(0f)}
+    var settleJob by remember(d.id){mutableStateOf<Job?>(null)}
+    val inspectorOpen=tab>=0
+    LaunchedEffect(inspectorOpen,motion){
+        if(inspectorOpen)inspectorMounted=true
+        val target=if(inspectorOpen)1f else 0f
+        if(motion)inspectorProgress.animateTo(target,tween(
+            durationMillis=if(inspectorOpen)220 else 180,easing=FastOutSlowInEasing))
+        else inspectorProgress.snapTo(target)
+        if(!inspectorOpen){inspectorMounted=false;dragY=0f}
+    }
+    DisposableEffect(d.id){onDispose{settleJob?.cancel()}}
+    fun dismissInspector(){tab=-1;settleJob?.cancel();focus.clearFocus();keyboard?.hide()}
+    fun setTab(index:Int){
+        if(tab==index)dismissInspector()
+        else {
+            settleJob?.cancel();dragY=0f
+            lastTab=index;tab=index
+            focus.clearFocus();keyboard?.hide()
+        }
+    }
     var full by remember(d.id){mutableStateOf(false)}
     var cropping by remember(d.id){mutableStateOf(autoCrop)}
     var before by remember(d.id){mutableStateOf(false)}
@@ -1132,9 +1156,16 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                 CircleControl("expand","Pratinjau layar penuh",onClick={dismissInspector();full=true})
             }
             if(d.pages>1)Text(hint,color=p.muted,fontSize=12.sp,textAlign=TextAlign.Center)
-            AnimatedVisibility(tab>=0,enter=slideInVertically(spatialSpring(motion,620f)){it},exit=slideOutVertically(spatialSpring(motion,760f)){it}){
-                var dragY by remember { mutableFloatStateOf(0f) }
-                var settleJob by remember { mutableStateOf<Job?>(null) }
+            // Keep the slot boundary clipped and animate only its measured height.
+            // The progress is read in layout, not by recomposing the photo or the dock each frame.
+            Box(Modifier.fillMaxWidth().clipToBounds().layout{measurable,constraints->
+                val fullHeight=panelHeight.roundToPx()
+                val visibleHeight=(fullHeight*inspectorProgress.value.coerceIn(0f,1f)).roundToInt()
+                    .coerceIn(constraints.minHeight,constraints.maxHeight)
+                val child=measurable.measure(constraints.copy(minHeight=visibleHeight,maxHeight=visibleHeight))
+                layout(child.width,visibleHeight){child.placeRelative(0,0)}
+            }.testTag("editorInspectorSlot")){
+              if(inspectorOpen||inspectorMounted){
                 val scroll=rememberScrollState()
                 LaunchedEffect(tab){if(tab>=0)scroll.scrollTo(0)}
                 val threshold=with(LocalDensity.current){68.dp.toPx()}
@@ -1143,7 +1174,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                 fun finishDrag(velocity:Float){
                     settleJob?.cancel()
                     if(dragY>threshold||dragY>8f&&velocity>flick){currentDismiss()}
-                    else settleJob=scope.launch{Animatable(dragY).animateTo(0f,spatialSpring(motion,700f),initialVelocity=velocity){dragY=value.coerceAtLeast(0f)}}
+                    else settleJob=scope.launch{Animatable(dragY).animateTo(0f,if(motion)tween(140,easing=FastOutSlowInEasing)else snap()){dragY=value.coerceAtLeast(0f)}}
                 }
                 val dragState=rememberDraggableState{delta->dragY=(dragY+delta).coerceAtLeast(0f)}
                 val nested=remember(scroll,threshold,flick,motion){object:NestedScrollConnection{
@@ -1160,8 +1191,8 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                         finishDrag(available.y);return Velocity(0f,available.y)
                     }
                 }}
-                DisposableEffect(Unit){onDispose{settleJob?.cancel()}}
-                Column(Modifier.fillMaxWidth().height(panelHeight).graphicsLayer{translationY=dragY}.clip(RoundedCornerShape(24.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(24.dp)).testTag("editorInspector")){
+                // Measure the content at its full inspector height even as the visible slot shrinks.
+                Column(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top,unbounded=true).height(panelHeight).graphicsLayer{translationY=dragY}.clip(RoundedCornerShape(24.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(24.dp)).testTag("editorInspector")){
                     Box(Modifier.fillMaxWidth().height(34.dp).testTag("editorHandle").draggable(dragState,Orientation.Vertical,onDragStarted={settleJob?.cancel()},onDragStopped={finishDrag(it)}).clickable(role=Role.Button,onClick={dismissInspector()}).semantics{contentDescription="Tutup pengaturan"},contentAlignment=Alignment.Center){Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(p.line))}
                     Column(Modifier.weight(1f).nestedScroll(nested).verticalScroll(scroll).padding(horizontal=16.dp).padding(bottom=12.dp),verticalArrangement=Arrangement.spacedBy(if((if(tab>=0)tab else lastTab)==0)4.dp else 7.dp)){
                         when(if(tab>=0)tab else lastTab){
@@ -1182,6 +1213,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                         }
                     }
                 }
+              }
             }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(31.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(31.dp)).padding(4.dp).testTag("editorDock"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
                 DockAction("text","Isi",Modifier.weight(1f),selected=tab==0,tag="editorContent"){setTab(0)}

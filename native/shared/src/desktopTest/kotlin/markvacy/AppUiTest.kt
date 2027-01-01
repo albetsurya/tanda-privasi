@@ -437,6 +437,51 @@ class AppUiTest {
         onNodeWithContentDescription("Batal memilih").performClick()
         onNodeWithTag("documentCheck-${d.id}",useUnmergedTree=true).assertDoesNotExist()
     }
+    @Test fun inspectorRapidRetapClipsExitAndReclaimsCanvas()=runDesktopComposeUiTest(width=411,height=857){
+        val asset=PageAsset("b".repeat(32),1200,1600)
+        val fixture=Workspace().createFolder("Identitas").addDocument(1,ImportedDocument("Foto uji",listOf(asset)),"2027-01-01").copy(theme=ThemeMode.Dark)
+        val store=MemoryStore(fixture)
+        val services=object:PlatformServices by FakeServices{
+            override val motionEnabled=true
+            override val supportsFiles=true
+            override suspend fun loadPage(asset:PageAsset,thumbnail:Boolean)=ImageBitmap(300,400)
+        }
+        setContent{MarkvacyApp(store,services)}
+        onNodeWithTag("folder-1").performClick()
+        onNodeWithText("Foto uji").performClick()
+        val dock=onNodeWithTag("editorDock").fetchSemanticsNode().boundsInRoot
+        val canvas=onNodeWithTag("editorCanvas").fetchSemanticsNode().boundsInRoot
+        mainClock.autoAdvance=false
+        repeat(3){
+            onNodeWithTag("editorContent").performClick()
+            mainClock.advanceTimeBy(280)
+            onNodeWithTag("editorInspector").assertExists()
+            onNodeWithTag("editorContent").performClick()
+            mainClock.advanceTimeBy(90)
+            val slot=onNodeWithTag("editorInspectorSlot",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
+            assertTrue(slot.bottom<=dock.top+1f)
+            assertEquals(dock,onNodeWithTag("editorDock").fetchSemanticsNode().boundsInRoot)
+            mainClock.advanceTimeBy(150)
+            onNodeWithTag("editorInspector").assertDoesNotExist()
+            assertEquals(canvas,onNodeWithTag("editorCanvas").fetchSemanticsNode().boundsInRoot)
+        }
+        // Reverse an unfinished close, then switch tab mid-animation.
+        onNodeWithTag("editorContent").performClick()
+        mainClock.advanceTimeBy(80)
+        onNodeWithTag("editorContent").performClick()
+        mainClock.advanceTimeBy(40)
+        onNodeWithTag("editorStyle").performClick()
+        mainClock.advanceTimeBy(280)
+        onNodeWithTag("editorInspector").assertExists()
+        onNodeWithText("Tampilan watermark").assertExists()
+        assertEquals(dock,onNodeWithTag("editorDock").fetchSemanticsNode().boundsInRoot)
+        onNodeWithTag("editorStyle").performClick()
+        mainClock.advanceTimeBy(240)
+        onNodeWithTag("editorInspector").assertDoesNotExist()
+        assertEquals(canvas,onNodeWithTag("editorCanvas").fetchSemanticsNode().boundsInRoot)
+        mainClock.autoAdvance=true
+        snapshot(captureToImage(),"35-inspector-reclaimed")
+    }
     @Test fun invalidPersistenceAndDuplicateRecovery()=runDesktopComposeUiTest(width=360,height=720) {
         val store=MemoryStore().apply{raw="invalid"}
         setContent { MarkvacyApp(store,FakeServices) }
