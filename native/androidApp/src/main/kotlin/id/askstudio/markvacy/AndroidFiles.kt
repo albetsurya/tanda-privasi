@@ -78,24 +78,29 @@ internal class AndroidFiles(private val activity: MainActivity) {
         return Bitmap.createScaledBitmap(original,w,h,true).also{if(it!==original)original.recycle()}
     }
     suspend fun import(kind:ImportKind,progress:(String)->Unit):ImportedDocument? {
-        var cameraFile:File?=null
+        val cameraFiles=mutableListOf<File>()
         val uris:List<Uri>
-        if(kind==ImportKind.Scan){
-            val temp=File(capture,key()+".jpg");cameraFile=temp
-            val uri=FileProvider.getUriForFile(activity,activity.packageName+".files",temp)
-            val result=CompletableDeferred<Boolean>();camera=result
-            var captured=false
-            try{take.launch(uri);captured=result.await();if(!captured)return null}finally{camera=null;if(!captured)temp.delete()}
-            uris=listOf(uri)
-        } else {
-            val result=CompletableDeferred<List<Uri>>();picked=result
-            try{if(kind==ImportKind.Photo)photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                else files.launch(if(kind==ImportKind.Pdf)arrayOf("application/pdf")else arrayOf("image/jpeg","image/png","image/webp","application/pdf"))
-                uris=result.await()
-            }finally{picked=null}
-        }
-        if(uris.isEmpty())return null
-        require(uris.size<=20){"Pilih maksimal 20 file."}
+        try {
+            if(kind.isCamera){
+                val capturedUris=mutableListOf<Uri>()
+                repeat(if(kind.isId)2 else 1){index->
+                    if(kind.isId)progress(if(index==0)"Ambil sisi depan…" else "Ambil sisi belakang…")
+                    val temp=File(capture,key()+".jpg");cameraFiles+=temp
+                    val uri=FileProvider.getUriForFile(activity,activity.packageName+".files",temp)
+                    val result=CompletableDeferred<Boolean>();camera=result
+                    try{take.launch(uri);if(!result.await())return null;capturedUris+=uri}finally{camera=null}
+                }
+                uris=capturedUris
+            } else {
+                val result=CompletableDeferred<List<Uri>>();picked=result
+                try{if(kind.isPhoto)photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    else files.launch(if(kind==ImportKind.Pdf)arrayOf("application/pdf")else arrayOf("image/jpeg","image/png","image/webp","application/pdf"))
+                    uris=result.await()
+                }finally{picked=null}
+            }
+            if(uris.isEmpty())return null
+            require(uris.size<=20){"Pilih maksimal 20 file."}
+            require(!kind.isId||uris.size==2){"Pilih tepat dua foto: sisi depan dan belakang."}
         val made=mutableListOf<PageAsset>()
         try {
             withContext(Dispatchers.IO){
@@ -122,9 +127,9 @@ internal class AndroidFiles(private val activity: MainActivity) {
                     }finally{input.delete()}
                 }
             }
-            return ImportedDocument(if(kind==ImportKind.Scan)"Scan "+date() else if(uris.size==1)name(uris[0])else "Dokumen "+date(),made)
+            return ImportedDocument(if(kind.isId)"Kartu ID "+date() else if(kind.isScan)"Scan "+date() else if(uris.size==1)name(uris[0])else "Dokumen "+date(),made)
         }catch(e:Throwable){withContext(Dispatchers.IO){made.forEach{file(it).delete()}};throw e}
-        finally{cameraFile?.delete()}
+        }finally{cameraFiles.forEach{it.delete()}}
     }
     suspend fun load(a:PageAsset,thumbnail:Boolean):ImageBitmap?=withContext(Dispatchers.IO){
         val f=file(a);if(!f.isFile)return@withContext null

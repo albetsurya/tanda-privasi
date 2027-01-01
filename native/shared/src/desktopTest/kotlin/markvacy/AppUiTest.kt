@@ -112,6 +112,10 @@ class AppUiTest {
         onNodeWithContentDescription("Tutup formulir").assertExists()
         onNodeWithTag("folderForm").assertExists()
         snapshot(captureToImage(),"05-rotated-plus-sheet")
+        onNodeWithTag("sheetHandle").assertDoesNotExist()
+        onNodeWithTag("add").performClick()
+        onNodeWithTag("folderForm").assertDoesNotExist()
+        onNodeWithContentDescription("Alat PDF").performClick()
         onNodeWithTag("sheetHandle").performTouchInput { swipe(center,center+Offset(0f,25f),durationMillis=400) }
         onNodeWithTag("folderForm").assertExists()
         onNodeWithTag("sheetHandle").performTouchInput { swipe(center,center+Offset(0f,140f),durationMillis=180) }
@@ -345,6 +349,35 @@ class AppUiTest {
         onNodeWithText("Periksa pembaruan").performClick()
         onNodeWithText("Kamu menggunakan versi terbaru.").assertExists()
         onNodeWithText("Selesai").performClick()
+    }
+    @Test fun scanLandingAndTwoSidedPhotoRoute()=runDesktopComposeUiTest(width=411,height=857) {
+        val store=MemoryStore(Workspace().createFolder("Identitas"))
+        val seen=mutableListOf<ImportKind>()
+        val services=object:PlatformServices by FakeServices{
+            override val supportsFiles=true
+            override suspend fun importDocument(kind:ImportKind,onProgress:(String)->Unit):ImportedDocument?{seen+=kind;return null}
+        }
+        setContent{MarkvacyApp(store,services)}
+        onNodeWithContentDescription("Scan").performClick()
+        onNodeWithTag("scanLanding").assertExists()
+        onNodeWithText("Siapkan dokumenmu").assertExists()
+        snapshot(captureToImage(),"30-scan-landing")
+        onNodeWithText("Kartu ID (2 sisi)").performClick()
+        onNodeWithText("Siapkan kartu identitasmu").assertExists()
+        snapshot(captureToImage(),"31-scan-id")
+        onNodeWithTag("scanPhotos").performClick()
+        onNodeWithText("Lanjutkan").performClick()
+        assertEquals(listOf(ImportKind.ScanIdPhoto),seen)
+        onNodeWithTag("scanLanding").assertExists()
+        onNodeWithContentDescription("Tutup scan").performClick()
+        onNodeWithTag("scanLanding").assertDoesNotExist()
+        onNodeWithTag("add").performClick()
+        onNodeWithText("Scan dokumen").performClick()
+        onNodeWithText("Siapkan dokumenmu").assertExists()
+        onNodeWithTag("scanCamera").performClick()
+        onNodeWithText("Lanjutkan").performClick()
+        assertEquals(listOf(ImportKind.ScanIdPhoto,ImportKind.Scan),seen)
+        onNodeWithTag("scanLanding").assertExists()
     }
     @Test fun invalidPersistenceAndDuplicateRecovery()=runDesktopComposeUiTest(width=360,height=720) {
         val store=MemoryStore().apply{raw="invalid"}

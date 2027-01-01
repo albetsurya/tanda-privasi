@@ -37,7 +37,12 @@ fun String.validDate():Boolean {
     fun valid()=pages in 1..100&&name.isNotBlank()&&name.length<=180&&watermark.valid()&&tag.length<=80&&created.validDate()&&(assets.isEmpty()||assets.size==pages&&assets.all{it.valid()})&&(sourceAssets.isEmpty()||sourceAssets.size==pages&&sourceAssets.all{it.valid()})&&(lockedKey==null||lockedKey.matches(Regex("[a-f0-9]{32}"))&&assets.isEmpty()&&sourceAssets.isEmpty())
 }
 data class UpdateInfo(val version:String,val versionCode:Long,val url:String,val sha256:String,val size:Long)
-enum class ImportKind { File, Photo, Scan, Pdf }
+enum class ImportKind { File, Photo, Scan, Pdf, ScanPhoto, ScanId, ScanIdPhoto;
+    val isScan get()=this in setOf(Scan,ScanPhoto,ScanId,ScanIdPhoto)
+    val isId get()=this==ScanId||this==ScanIdPhoto
+    val isCamera get()=this==Scan||this==ScanId
+    val isPhoto get()=this==Photo||this==ScanPhoto||this==ScanIdPhoto
+}
 enum class OutputFormat(val label:String,val mime:String,val extension:String) { PNG("PNG","image/png","png"), JPG("JPG","image/jpeg","jpg"), PDF("PDF","application/pdf","pdf"), ZIP("ZIP","application/zip","zip") }
 data class ImportedDocument(val name:String,val assets:List<PageAsset>)
 
