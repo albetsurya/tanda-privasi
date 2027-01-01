@@ -106,7 +106,7 @@ private val MenuIconSize=20.dp
 private val TitleSize=20.sp
 private val BodySize=17.sp
 private val DetailSize=13.sp
-private val LocalUiFont=staticCompositionLocalOf{FontFamily.SansSerif}
+private val LocalUiFont=staticCompositionLocalOf<FontFamily>{FontFamily.SansSerif}
 @Composable private fun uiStyle(size:TextUnit,line:TextUnit,weight:FontWeight=FontWeight.Normal)=TextStyle(
     fontFamily=LocalUiFont.current,fontSize=size,lineHeight=line,fontWeight=weight,fontSynthesis=FontSynthesis.None,letterSpacing=0.sp
 )
@@ -181,6 +181,8 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     val isDark=when(workspace.theme){ThemeMode.System->isSystemInDarkTheme();ThemeMode.Light->false;ThemeMode.Dark->true}
     val p=if(isDark) dark else light
     val motion=services.motionEnabled
+    val scanMotion=updateTransition(scanOpen,label="scanner modal")
+    val scanShown=scanOpen||scanMotion.currentState
     val overlayMotion=updateTransition(overlay,label="overlay surface")
     val retainedOverlay=if(overlay!=Overlay.None)overlay else overlayMotion.currentState
     val blocksBackground=overlay!=Overlay.None || overlayMotion.currentState!=Overlay.None
@@ -298,9 +300,9 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
             Box(Modifier.fillMaxSize().background(p.bg).safeDrawingPadding().onPreviewKeyEvent {
                 if(it.type==KeyEventType.KeyDown&&it.key==Key.Escape&&(blocksBackground||scanOpen||choosing||search||route.folder!=null||route.trash)){if(overlay!=Overlay.None||!blocksBackground)back();true}else false
             }) {
-                val floatAdd=loaded&&!scanOpen&&!choosing&&route.document==null&&!route.trash
-                val floatMore=loaded&&!scanOpen&&!choosing&&!search
-                Column(Modifier.fillMaxSize().then(if(blocksBackground||scanOpen) Modifier.clearAndSetSemantics{} else Modifier)) {
+                val floatAdd=loaded&&!scanShown&&!choosing&&route.document==null&&!route.trash
+                val floatMore=loaded&&!scanShown&&!choosing&&!search
+                Column(Modifier.fillMaxSize().then(if(blocksBackground||scanShown) Modifier.clearAndSetSemantics{} else Modifier)) {
                     Box(Modifier.fillMaxWidth().padding(start=PageInset,end=PageInset,top=NavTop).height(NavHeight).testTag("topBar"),contentAlignment=Alignment.Center){
                         if(search){
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(NavGap)){
@@ -442,7 +444,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                         }
                     }
                 }
-                AnimatedVisibility(visible=scanOpen,modifier=Modifier.fillMaxSize().then(if(blocksBackground)Modifier.clearAndSetSemantics{} else Modifier),
+                scanMotion.AnimatedVisibility(visible={it},modifier=Modifier.fillMaxSize().then(if(blocksBackground)Modifier.clearAndSetSemantics{} else Modifier),
                     enter=slideInVertically(spatialSpring(motion,600f)){it},
                     exit=if(route.document!=null)slideOutHorizontally(spatialSpring(motion,520f)){-it} else slideOutVertically(spatialSpring(motion,760f)){it}){
                     ScanLanding(idMode=scanIdMode,notice=notice,onModeChange={scanIdMode=it},onClose={scanOpen=false},
@@ -987,7 +989,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     val source=remember{MutableInteractionSource()};val pressed by source.collectIsPressedAsState();val focused by source.collectIsFocusedAsState()
     val tint=if(p==dark)Color(0xFF15392E)else Color(0xFFDCEDE6)
     val fill by animateColorAsState(if(selected)tint else if(pressed)p.secondary else p.bg,spatialSpring(motion,650f),label="document selection")
-    Column{
+    Column(Modifier.background(fill)){
         Row(Modifier.fillMaxWidth().background(fill)
             .then(if(focused)Modifier.border(1.5.dp,p.accent)else Modifier)
             .combinedClickable(role=Role.Button,interactionSource=source,indication=null,onClick=onClick,onLongClick=onLong)
@@ -997,7 +999,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                 if(d.isLocked)Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(p.secondary),contentAlignment=Alignment.Center){Glyph("lock",p.accent,Modifier.size(26.dp))}
                 else if(asset==null)PaperPreview(Modifier.fillMaxSize())
                 else LocalPage(asset,services,Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(p.secondary),true)
-                if(choosing)AnimatedVisibility(selected,modifier=Modifier.align(Alignment.BottomEnd).offset(x=3.dp,y=3.dp),enter=scaleIn(spatialSpring(motion,850f),initialScale=.65f),exit=scaleOut(spatialSpring(motion,850f),targetScale=.65f)){
+                if(choosing)androidx.compose.animation.AnimatedVisibility(selected,modifier=Modifier.align(Alignment.BottomEnd).offset(x=3.dp,y=3.dp),enter=scaleIn(spatialSpring(motion,850f),initialScale=.65f),exit=scaleOut(spatialSpring(motion,850f),targetScale=.65f)){
                     Box(Modifier.size(23.dp).clip(CircleShape).background(p.accent).border(2.dp,tint,CircleShape).testTag("documentCheck-${d.id}"),contentAlignment=Alignment.Center){
                         Glyph("check",if(p==dark)p.bg else Color.White,Modifier.size(15.dp))
                     }
