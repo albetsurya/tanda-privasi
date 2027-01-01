@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="markvacy-web-revision" content="20270101005137">
+<meta name="markvacy-web-revision" content="20270101010445">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" id="themeColor" content="#f5f5f7">
 <script>
@@ -1142,7 +1142,12 @@ button[data-work-visible="true"].lib-name>.lib-text{visibility:visible}
 
 #preview,#fullCanvas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:default}
 #preview[aria-disabled=false],#fullCanvas[aria-disabled=false]{cursor:pointer}
-#preview{touch-action:pan-y pinch-zoom}
+/* Only gesture-driven, non-editable preview surfaces suppress native selection. */
+body[data-workspace=editor] .preview,body[data-workspace=editor] .preview *,#fullPreview,#fullPreview *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#preview,#compareHint,#fullCompareHint,#fullFrame:not(.is-zoomed) #fullCanvas{touch-action:none}
+#compareHint,#fullCompareHint{cursor:pointer}
+#fullFrame.is-zoomed #fullCanvas{touch-action:pan-x pan-y}
+
 #preview:focus-visible,#fullCanvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .compare-hint{margin:6px 0 0;text-align:center;font-size:12px;line-height:1.35;color:var(--muted);flex:none}
 .compare-hint[hidden],.compare-state[hidden]{display:none!important}
@@ -1478,7 +1483,7 @@ $('file').addEventListener('change',async()=>{
  }catch(err){if(id===generation)say(err?.message==='page-limit'?'PDF maksimal 20 halaman.':err?.name==='PasswordException'?'PDF terkunci. Buka kunci file di perangkat terlebih dahulu.':'File tidak dapat dibaca. Pilih JPG, PNG, WebP atau PDF yang valid.',true)}
  finally{if(first){first.canvas.width=1;first.canvas.height=1}if(loaded)await loaded.destroy().catch(()=>{});else if(loading)await loading.destroy().catch(()=>{});if(url)URL.revokeObjectURL(url);work.finish();if(id===generation){$('file').value='';busy=false;render()}}
 });
-let sourceReturn=null;async function openSource(e,collection=false){if(busy||libBusy||openingRecord)return;const trigger=e.currentTarget,inLibrary=collection||lib.open;if(!inLibrary&&hasImage&&editorDirty&&!await askConfirmation('Ganti dokumen?','Perubahan yang belum disimpan akan dibuang.','Ganti',true))return;if(busy)return;sourceReturn=trigger;importFolder=inLibrary&&libFolder?{id:libFolder,name:$('libraryFolderName').textContent}:null;$('sourceNewFolder').hidden=!inLibrary||!!libFolder;$('sourceHint').textContent=importFolder?'Tambahkan ke '+importFolder.name:'Pilih file, foto, atau scan.';$('sourceSheet').showModal()}$('choose').addEventListener('click',openSource);$('emptyChoose').addEventListener('click',openSource);$('emptySample').addEventListener('click',sample);$('sourceFile').addEventListener('click',()=>{$('sourceSheet').close();$('file').click()});$('sourcePhotos').addEventListener('click',()=>{$('sourceSheet').close();$('photos').click()});$('sourceCancel').addEventListener('click',()=>$('sourceSheet').close());$('sourceSheet').addEventListener('click',e=>{if(e.target===$('sourceSheet'))$('sourceSheet').close()});$('sourceSheet').addEventListener('close',()=>{if(!$('newFolderDialog').open)(sourceReturn?.isConnected&&sourceReturn.offsetParent?sourceReturn:$('emptyChoose')).focus()});$('sample').addEventListener('click',sample);$('clear').addEventListener('click',async()=>{if(busy)return;if(editorDirty&&!await askConfirmation('Buang dokumen dari editor?','File yang sudah disimpan tetap ada di folder.','Buang',true))return;if(busy)return;const folder=activePath.folder||editorOrigin?.id||null;if($('editorMenu').open)$('editorMenu').close();discardEditor();showLibrary(folder)});
+let sourceReturn=null;async function openSource(e,collection=false){if(busy||libBusy||openingRecord)return;const trigger=e.currentTarget,inLibrary=collection||lib.open;if(!inLibrary&&hasImage&&editorDirty&&!await askConfirmation('Ganti dokumen?','Perubahan yang belum disimpan akan dibuang.','Ganti',true))return;if(busy)return;sourceReturn=trigger;importFolder=inLibrary&&libFolder?{id:libFolder,name:$('libraryFolderName').textContent}:null;$('sourceNewFolder').hidden=!inLibrary||!!libFolder;$('sourceHint').textContent=importFolder?'Tambahkan ke '+importFolder.name:'Pilih file, foto, atau scan.';$('sourceSheet').showModal()}$('choose').addEventListener('click',openSource);$('emptyChoose').addEventListener('click',openSource);$('emptySample').addEventListener('click',sample);$('sourceFile').addEventListener('click',()=>{$('sourceSheet').close();$('file').click()});$('sourcePhotos').addEventListener('click',()=>{$('sourceSheet').close();$('photos').click()});$('sourceCancel').addEventListener('click',()=>$('sourceSheet').close());$('sourceSheet').addEventListener('close',()=>{if(!$('newFolderDialog').open)(sourceReturn?.isConnected&&sourceReturn.offsetParent?sourceReturn:$('emptyChoose')).focus()});$('sample').addEventListener('click',sample);$('clear').addEventListener('click',async()=>{if(busy)return;if(editorDirty&&!await askConfirmation('Buang dokumen dari editor?','File yang sudah disimpan tetap ada di folder.','Buang',true))return;if(busy)return;const folder=activePath.folder||editorOrigin?.id||null;if($('editorMenu').open)$('editorMenu').close();discardEditor();showLibrary(folder)});
 for(const id of ['purpose','recipient','date','uppercase','opacity','size','angle','density','color','fontFamily','bold','italic','underline'])$(id).addEventListener('input',()=>{
  if(busy||!hasImage)return;
  watermarkEnabled=true;markDirty();before=false;render();
@@ -1602,7 +1607,7 @@ $('mobilePrivacy').addEventListener('click',()=>$('privacyModal').showModal());
 $('closePrivacy').addEventListener('click',()=>$('privacyModal').close());
 $('privacyModal').addEventListener('close',()=>{if(lib.open)$('libraryMore').focus();else $('editorMore').focus()});
 const full=$('fullPreview'),fullCanvas=$('fullCanvas'),fullFrame=$('fullFrame'),fullZoom=$('fullZoom');
-let compareHold=null,compareTimer=0;
+let compareHold=null,compareTimer=0,fullZoomed=false;
 function canCompare(){return hasImage&&!busy&&watermarkEnabled&&!!watermarkText()}
 function syncPreviewCompare(){
  const available=canCompare();
@@ -1626,7 +1631,8 @@ function cancelPreviewHold(){
 function bindPreviewHold(el){
  el.addEventListener('pointerdown',e=>{
   if(!canCompare()||e.button!==0||!e.isPrimary||compareHold)return;
-  cancelPreviewHold();compareHold={id:e.pointerId,x:e.clientX,y:e.clientY,el};
+  if(el!==fullCanvas||!fullZoomed)e.preventDefault();
+  clearPreviewSelection();cancelPreviewHold();compareHold={id:e.pointerId,x:e.clientX,y:e.clientY,el};
   try{el.setPointerCapture(e.pointerId)}catch{}
   compareTimer=setTimeout(()=>{if(compareHold?.id===e.pointerId&&compareHold.el===el)showBeforePreview(true)},300);
  });
@@ -1643,11 +1649,28 @@ function bindPreviewHold(el){
  el.addEventListener('click',e=>{if(e.detail===0&&canCompare())showBeforePreview(!before)});
  el.addEventListener('blur',cancelPreviewHold);
 }
-bindPreviewHold(canvas);bindPreviewHold(fullCanvas);
-document.addEventListener('pointerdown',e=>{if(compareHold&&compareHold.id!==e.pointerId)cancelPreviewHold();else if(!compareHold&&before&&e.target!==canvas&&e.target!==fullCanvas)cancelPreviewHold()},true);
+const compareSurfaces=[document.querySelector('.preview'),full];
+function editableTarget(node){return !!(node?.nodeType===1&&node.closest('input,textarea,select,[contenteditable=true]'))}
+function previewContains(node){return !!node&&compareSurfaces.some(surface=>surface.contains(node))}
+function clearPreviewSelection(){
+ const selection=window.getSelection?.();
+ if(selection&&!selection.isCollapsed&&(previewContains(selection.anchorNode)||previewContains(selection.focusNode)))selection.removeAllRanges();
+}
+for(const surface of compareSurfaces){
+ for(const event of ['selectstart','contextmenu','dragstart'])surface.addEventListener(event,e=>{if(!editableTarget(e.target)){e.preventDefault();clearPreviewSelection()}},true);
+ surface.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1||editableTarget(e.target)||e.target.closest?.('button,a'))return;
+  clearPreviewSelection();
+  if(surface===full&&fullZoomed&&fullFrame.contains(e.target))return;
+  // Prevent Android WebView's asynchronous smart-select/long click on canvas and nearby labels.
+  if(e.cancelable)e.preventDefault();
+ },{capture:true,passive:false});
+}
+document.addEventListener('selectionchange',clearPreviewSelection);
+bindPreviewHold(canvas);bindPreviewHold(fullCanvas);bindPreviewHold($('compareHint'));bindPreviewHold($('fullCompareHint'));
+document.addEventListener('pointerdown',e=>{if(compareHold&&compareHold.id!==e.pointerId)cancelPreviewHold();else if(!compareHold&&before&&e.target!==canvas&&e.target!==fullCanvas&&e.target!==$('compareHint')&&e.target!==$('fullCompareHint'))cancelPreviewHold()},true);
 window.addEventListener('blur',cancelPreviewHold);window.addEventListener('pagehide',cancelPreviewHold);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelPreviewHold()});
-let fullZoomed=false;
 function resetFullZoom(){fullZoomed=false;fullCanvas.style.removeProperty('width');fullCanvas.style.removeProperty('height');fullFrame.classList.remove('is-zoomed');fullZoom.textContent='2×';fullZoom.setAttribute('aria-pressed','false');fullZoom.setAttribute('aria-label','Perbesar dokumen');fullFrame.scrollTo(0,0)}
 function toggleFullZoom(){
   cancelPreviewHold();
@@ -1658,9 +1681,17 @@ function toggleFullZoom(){
 }
 $('expand').addEventListener('click',()=>{if(!hasImage||busy)return;cancelPreviewHold();draw(fullCanvas,false);resetFullZoom();full.showModal();syncPreviewCompare()});
 fullZoom.addEventListener('click',toggleFullZoom);
-fullCanvas.addEventListener('dblclick',toggleFullZoom);
+let fullTap=null,lastFullTap=null;
+fullCanvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary)fullTap={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};else{fullTap=null;lastFullTap=null}});
+fullCanvas.addEventListener('pointercancel',()=>{fullTap=null;lastFullTap=null});
+fullCanvas.addEventListener('pointerup',e=>{
+ const t=fullTap;fullTap=null;
+ if(!t||t.id!==e.pointerId||performance.now()-t.time>250||Math.hypot(e.clientX-t.x,e.clientY-t.y)>12){lastFullTap=null;return}
+ const now=performance.now();if(lastFullTap&&now-lastFullTap.time<320&&Math.hypot(e.clientX-lastFullTap.x,e.clientY-lastFullTap.y)<28){lastFullTap=null;toggleFullZoom()}else lastFullTap={x:e.clientX,y:e.clientY,time:now};
+});
+fullCanvas.addEventListener('dblclick',e=>{if(!e.sourceCapabilities?.firesTouchEvents)toggleFullZoom()});
 $('closeFull').addEventListener('click',()=>full.close());
-full.addEventListener('click',e=>{if(e.target===full){const r=full.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)full.close()}});
+
 full.addEventListener('close',()=>{cancelPreviewHold();resetFullZoom();fullCanvas.width=1;fullCanvas.height=1;$('expand').focus()});
 const sheet=$('settingsSheet'),handle=$('sheetHandle'),dock=$('dockTabs'),inspectorInner=sheet.querySelector('.inspector-inner');
 const mobile=matchMedia('(max-width:760px)'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -2639,7 +2670,7 @@ $('confirmSave').onclick=async()=>{
 };
 
 // Back is hierarchical on the web and through the Android WebView bridge.
-const upperDialogs=['ocrDialog','appConfirm','pageToolsDialog','compressDialog','docForm','redactDialog','docActions','apkUpdateDialog','inkDialog','choiceDialog','calendarDialog','cropDialog','newFolderDialog','saveDialog','fullPreview','themeDialog','privacyModal','scanDialog','editorMenu','libraryMenu','sourceSheet'];
+const upperDialogs=['appConfirm','ocrDialog','pageToolsDialog','compressDialog','docForm','redactDialog','docActions','apkUpdateDialog','inkDialog','choiceDialog','calendarDialog','cropDialog','newFolderDialog','saveDialog','fullPreview','themeDialog','privacyModal','scanDialog','editorMenu','libraryMenu','sourceSheet'];
 function topOverlay(){return upperDialogs.map($).find(d=>d.open)}
 function closeScanSafely(){
  if(scanBusy)return false;if(scanMode==='live'){stopLiveCamera();scanView('start');return true}
@@ -2648,9 +2679,24 @@ function closeScanSafely(){
 }
 $('closeScan').onclick=closeScanSafely;
 $('scanDialog').addEventListener('cancel',e=>{e.preventDefault();closeScanSafely()});
+function dismissOverlay(d,reason='back'){
+ if(!d?.open||d===lib)return false;
+ if(d.id==='appConfirm'){d.close('cancel');return true}
+ if(d.id==='ocrDialog'){closeOcr();return true}
+ if(d.id==='pageToolsDialog'){closePageTools();return true}
+ if(d.id==='compressDialog'){closeCompress();return true}
+ if(d.id==='newFolderDialog'){cancelFolderPrompt();return true}
+ // An accidental outside tap must never cancel active save/export or commit.
+ if(d.id==='saveDialog'&&saveCancelState){if(reason!=='outside')cancelSavePreparation();return true}
+ if(d.id==='cropDialog'&&cropBusy)return true;
+ if(d.id==='docForm'&&libBusy)return true;
+ if(d.id==='redactDialog'){if(!libBusy)closeRedact();return true}
+ if(d.id==='scanDialog'){closeScanSafely();return true}
+ d.close();return true;
+}
 function backAction(){
  const d=topOverlay();
- if(d){if(d.id==='ocrDialog'){closeOcr();return true}if(d.id==='pageToolsDialog'){closePageTools();return true}if(d.id==='compressDialog'){closeCompress();return true}if(d.id==='newFolderDialog'){cancelFolderPrompt();return true}if(d.id==='saveDialog'&&saveCancelState){cancelSavePreparation();return true}if(d.id==='cropDialog'&&cropBusy)return true;if(d.id==='docForm'&&libBusy)return true;if(d.id==='redactDialog'){if(!libBusy)closeRedact();return true}if(d.id==='scanDialog'){closeScanSafely();return true}d.close();return true}
+ if(d)return dismissOverlay(d,'back');
  if(lib.open){
   if(libBusy||openingRecord||busy)return true;
   if(selectionMode){exitSelection();return true}
@@ -2662,6 +2708,36 @@ function backAction(){
  return false;
 }
 window.__tandaCloseTop=backAction;
+// Only a completed tap that starts AND ends on the actual modal backdrop dismisses it.
+// Keep the workspace, underlying stacked dialogs and active work untouched.
+let outsidePress=null,inspectorOutside=null;
+const outsideRect=(d,e)=>{const b=d.getBoundingClientRect();return e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom};
+document.addEventListener('pointerdown',e=>{
+ outsidePress=null;inspectorOutside=null;
+ if(!e.isPrimary||e.button!==0)return;
+ const d=e.target;
+ if(d instanceof HTMLDialogElement&&d.open&&d!==lib&&outsideRect(d,e)){
+  outsidePress={dialog:d,id:e.pointerId,x:e.clientX,y:e.clientY,ready:false};return;
+ }
+ if(mobile.matches&&sheetOpen&&!topOverlay()&&!lib.open&&!busy&&!libBusy&&e.target instanceof Element&&!e.target.closest('#settingsSheet,#dockTabs,.download-bar,button,a,input,textarea,select,[contenteditable=true]'))
+  inspectorOutside={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};
+},true);
+document.addEventListener('pointermove',e=>{
+ for(const item of [outsidePress,inspectorOutside])if(item?.id===e.pointerId&&Math.hypot(e.clientX-item.x,e.clientY-item.y)>12){if(item===outsidePress)outsidePress=null;else inspectorOutside=null}
+},true);
+document.addEventListener('pointercancel',()=>{outsidePress=null;inspectorOutside=null},true);
+document.addEventListener('pointerup',e=>{
+ if(outsidePress?.id===e.pointerId){const d=outsidePress.dialog;outsidePress.ready=d.open&&e.target===d&&outsideRect(d,e)&&Math.hypot(e.clientX-outsidePress.x,e.clientY-outsidePress.y)<=12}
+ const tap=inspectorOutside;inspectorOutside=null;
+ if(tap?.id===e.pointerId&&performance.now()-tap.time<260&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=12&&sheetOpen&&!topOverlay()&&!lib.open&&!busy)settleSheet(false);
+},true);
+document.addEventListener('click',e=>{
+ const tap=outsidePress;outsidePress=null;
+ if(tap?.ready&&tap.dialog.open&&e.target===tap.dialog&&outsideRect(tap.dialog,e)){
+  e.preventDefault();e.stopImmediatePropagation();dismissOverlay(tap.dialog,'outside');
+ }
+},true);
+
 // Native-dialog popover fallback for Android WebView, anchored to the trigger.
 const popovers=new Map([[$('libraryMenu'),$('libraryMore')],[$('editorMenu'),$('editorMore')]]);
 function positionPopover(menu,trigger){
@@ -2684,7 +2760,7 @@ function openPopover(menu,trigger){
 }
 for(const [menu,trigger] of popovers){
  trigger.onclick=()=>openPopover(menu,trigger);
- menu.addEventListener('click',e=>{if(e.target!==menu)return;const r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close()});
+
  menu.addEventListener('close',()=>{if(menu.open)return;menu.removeAttribute('data-positioned');trigger.setAttribute('aria-expanded','false');if(trigger.offsetParent!==null&&(!topOverlay()||topOverlay()===menu))trigger.focus({preventScroll:true})});
 }
 const themePopover=$('themeDialog');let themeAnchor=null;
@@ -2694,7 +2770,7 @@ function showThemePopover(anchor){
  positionPopover(themePopover,anchor);themePopover.setAttribute('data-positioned','');
  themePopover.querySelector('[data-theme-choice][aria-pressed=true]')?.focus({preventScroll:true});
 }
-themePopover.addEventListener('click',e=>{if(e.target!==themePopover)return;const r=themePopover.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)themePopover.close()});
+
 themePopover.addEventListener('close',()=>{themePopover.removeAttribute('data-positioned');if(themeAnchor?.isConnected&&themeAnchor.getClientRects().length&&!topOverlay())themeAnchor.focus({preventScroll:true});themeAnchor=null});
 function repositionMenus(){for(const [menu,trigger] of popovers)if(menu.open)positionPopover(menu,trigger);if(themePopover.open&&themeAnchor)positionPopover(themePopover,themeAnchor)}
 window.addEventListener('resize',repositionMenus);window.visualViewport?.addEventListener('resize',repositionMenus);window.visualViewport?.addEventListener('scroll',repositionMenus);
@@ -2795,7 +2871,7 @@ function stepCalendar(delta){if(calendarYearMode){calendarYearPage=Math.max(1900
 $('calendarPrev').onclick=()=>stepCalendar(-1);$('calendarNext').onclick=()=>stepCalendar(1);
 $('calendarDays').addEventListener('keydown',e=>{const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(delta===undefined||!e.target.matches('.calendar-day'))return;const buttons=[...$('calendarDays').querySelectorAll('.calendar-day')],i=buttons.indexOf(e.target);e.preventDefault();buttons[Math.max(0,Math.min(buttons.length-1,i+delta))]?.focus()});
 $('calendarDialog').addEventListener('close',()=>{const item=activeCalendar;activeCalendar=null;$('calendarDialog').removeAttribute('data-positioned');if(item){item.button.setAttribute('aria-expanded','false');if(!item.committed)item.button.focus({preventScroll:true})}});
-for(const dialog of [$('choiceDialog'),$('calendarDialog')])dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()});
+
 const inkDialog=$('inkDialog'),inkAnchor=$('inkOpen');
 let inkDraft='#b52c34';
 function hexToHsl(hex){
@@ -2818,7 +2894,7 @@ for(const id of ['inkHue','inkSat','inkLight'])$(id).oninput=()=>{inkDraft=hslTo
 $('inkCancel').onclick=()=>inkDialog.close();
 $('inkApply').onclick=()=>{const value=validateInkHex();if(!value||busy)return;inkDialog.close();if(value!==$('color').value)dispatchPickerValue($('color'),value)};
 $('inkDraftHex').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('inkApply').click()}});
-inkDialog.addEventListener('click',e=>{if(e.target!==inkDialog)return;const r=inkDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)inkDialog.close()});
+
 inkDialog.addEventListener('close',()=>{inkDialog.removeAttribute('data-positioned');inkAnchor.setAttribute('aria-expanded','false');inkAnchor.focus({preventScroll:true})});
 function refreshUtilityPosition(){if(inkDialog.open)placeUtility(inkDialog,inkAnchor,true);if(activeChoice&&$('choiceDialog').open)placeUtility($('choiceDialog'),activeChoice.button);if(activeCalendar&&$('calendarDialog').open)placeUtility($('calendarDialog'),activeCalendar.button,true)}
 window.addEventListener('resize',refreshUtilityPosition);window.visualViewport?.addEventListener('resize',refreshUtilityPosition);window.visualViewport?.addEventListener('scroll',refreshUtilityPosition);
