@@ -23,6 +23,7 @@ const assets = [
   ["/icons/privio-512.png", "icons/privio-512.png", "image/png"],
   ["/icons/privio-maskable-512.png", "icons/privio-maskable-512.png", "image/png"],
   ["/downloads/android.json", "downloads/android.json", "application/json; charset=utf-8"],
+  ["/downloads/native-android.json", "downloads/native-android.json", "application/json; charset=utf-8"],
 ];
 
 async function put(key, value) {
@@ -38,6 +39,11 @@ const localRelease=JSON.parse(await readFile(new URL("../downloads/android.json"
 const localApp=await readFile(new URL("../index.html",import.meta.url),"utf8");
 if(readRevision(localApp)!==localRelease.webRevision)throw Error("Revision HTML dan metadata berbeda. Jalankan node scripts/prepare-release.mjs.");
 await verifyCDNApk(localRelease);
+const nativeMetadata=JSON.parse(await readFile(new URL("../downloads/native-android.json",import.meta.url),"utf8"));
+const nativeResponse=await fetch("https://downloads.askstudio.web.id/markvacy/native/update.json",{cache:"no-store",signal:AbortSignal.timeout(15000)});
+if(!nativeResponse.ok)throw Error("Gagal memeriksa rilis Native.");
+const nativeCurrent=await nativeResponse.json();
+for(const field of ["packageName","version","versionCode","url","sha256","size"]){if(nativeMetadata[field]!==nativeCurrent[field])throw Error("Metadata Native tertinggal; sinkronkan dengan feed resmi sebelum deploy.");}
 const liveResponse=await fetch("https://markvacy.askstudio.web.id/downloads/android.json",{cache:"no-store",signal:AbortSignal.timeout(15000)});
 if(!liveResponse.ok)throw Error("Gagal memeriksa rilis publik.");
 const liveRelease=await liveResponse.json();
