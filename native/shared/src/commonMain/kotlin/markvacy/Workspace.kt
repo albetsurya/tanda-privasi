@@ -53,10 +53,13 @@ data class ImportedDocument(val name:String,val assets:List<PageAsset>)
     val folders: List<Folder> = emptyList(),
     val theme: ThemeMode = ThemeMode.System,
     val layout: CollectionLayout = CollectionLayout.List,
-    val trash:List<SampleDocument> = emptyList()
+    val trash:List<SampleDocument> = emptyList(),
+    val uiFontSize:Int = 90,
+    val uiFontWeight:Int = 100
 ) {
     fun validated(): Workspace {
         require(schema == 1) { "Format koleksi belum didukung." }
+        require(uiFontSize in 85..100 && uiFontWeight in 0..100) { "Pengaturan tipografi tidak valid." }
         val ids = folders.flatMap { listOf(it.id) + it.documents.map(SampleDocument::id) } + trash.map{it.id}
         require(ids.all { it > 0 && it < nextId } && ids.toSet().size == ids.size && nextId > 0) { "Data koleksi tidak valid." }
         require(folders.map { it.name.lowercase() }.distinct().size == folders.size) { "Nama folder duplikat." }
@@ -166,6 +169,7 @@ interface WorkspaceStore {
 }
 interface PlatformServices {
     val motionEnabled: Boolean
+    val systemFontWeightAdjustment:Int get()=0
     val frameProbeAvailable: Boolean
     fun setAppearance(dark: Boolean) {}
     fun startFrameProbe()

@@ -34,6 +34,16 @@ class WorkspaceTest {
         val a = Workspace().copy(theme=ThemeMode.Dark, layout=CollectionLayout.Grid)
         assertEquals(a,WorkspaceCodec.decode(WorkspaceCodec.encode(a)))
     }
+    @Test fun typographyRoundTripAndBounds(){
+        val original=Workspace().addSamples()
+        val changed=original.copy(uiFontSize=85,uiFontWeight=50)
+        assertEquals(changed,WorkspaceCodec.decode(WorkspaceCodec.encode(changed)))
+        assertEquals(original.folders,changed.folders)
+        assertEquals(90,WorkspaceCodec.decode("{}").uiFontSize)
+        assertEquals(100,WorkspaceCodec.decode("{}").uiFontWeight)
+        assertFails { WorkspaceCodec.encode(original.copy(uiFontSize=101)) }
+        assertFails { WorkspaceCodec.encode(original.copy(uiFontWeight=-1)) }
+    }
     @Test fun oldPreviewSnapshotAndRecipeUpdate() {
         val old="""{"schema":1,"nextId":3,"folders":[{"id":1,"name":"Identitas","tone":0,"documents":[{"id":2,"name":"Contoh","pages":1}],"sample":true}],"theme":"System","layout":"List"}"""
         val initial=WorkspaceCodec.decode(old)

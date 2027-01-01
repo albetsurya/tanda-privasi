@@ -12,6 +12,7 @@ import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.test.Test
@@ -557,6 +558,46 @@ class AppUiTest {
         waitForIdle()
         assertEquals(bounds,folder.fetchSemanticsNode().boundsInRoot)
         snapshot(captureToImage(),"37-folder-entry-settled")
+    }
+    @Test fun typographySlidersPreviewApplyCancelAndReset()=runDesktopComposeUiTest(width=411,height=857){
+        val initial=Workspace().addSamples()
+        val store=MemoryStore(initial)
+        setContent { MarkvacyApp(store,FakeServices) }
+        fun open(){onNodeWithTag("more").performClick();onNodeWithText("Tipografi").performScrollTo().performClick()}
+        open()
+        onNodeWithTag("uiFontSizeSlider").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress){it(85f)}
+        onNodeWithTag("uiFontWeightSlider").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress){it(50f)}
+        onNodeWithText("85%").assertExists()
+        onNodeWithText("Normal").assertExists()
+        snapshot(captureToImage(),"44-typography-compact")
+        assertEquals(initial,WorkspaceCodec.decode(store.raw!!))
+        onNodeWithText("Terapkan").performScrollTo().performClick()
+        waitUntil(timeoutMillis=5000){WorkspaceCodec.decode(store.raw!!).uiFontSize==85}
+        val changed=WorkspaceCodec.decode(store.raw!!)
+        assertEquals(50,changed.uiFontWeight)
+        assertEquals(initial.folders,changed.folders)
+        open()
+        onNodeWithText("85%").assertExists()
+        onNodeWithTag("uiFontSizeSlider").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress){it(100f)}
+        onNodeWithText("100%").assertExists()
+        snapshot(captureToImage(),"45-typography-max")
+        onNodeWithText("Batal").performScrollTo().performClick()
+        assertEquals(85,WorkspaceCodec.decode(store.raw!!).uiFontSize)
+        open()
+        onNodeWithText("Reset ke 90% · Ikuti sistem").performScrollTo().performClick()
+        onNodeWithText("90%").assertExists()
+        onNodeWithText("Terapkan").performScrollTo().performClick()
+        waitUntil(timeoutMillis=5000){WorkspaceCodec.decode(store.raw!!).uiFontSize==90}
+        assertEquals(100,WorkspaceCodec.decode(store.raw!!).uiFontWeight)
+    }
+    @Test fun typographyAdjustmentOnlyChangesUiWeightWhenExplicit(){
+        assertEquals(600,UiTypography(100,100,120).weight(TypeRole.Navigation).weight)
+        assertEquals(480,UiTypography(100,50,120).weight(TypeRole.Navigation).weight)
+        assertEquals(380,UiTypography(100,0,120).weight(TypeRole.Navigation).weight)
+        assertEquals(400,UiTypography(100,100,120).weight(TypeRole.Body).weight)
+        assertEquals(280,UiTypography(100,50,120).weight(TypeRole.Body).weight)
+        assertEquals(1f,UiTypography(100).scale)
+        assertEquals(.85f,UiTypography(85).scale)
     }
     @Test fun semanticTypographyRolesHaveExplicitLeading(){
         assertEquals(20.sp,TypeRole.PageTitle.size)

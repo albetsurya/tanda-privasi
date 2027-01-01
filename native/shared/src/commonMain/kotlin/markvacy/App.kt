@@ -109,13 +109,13 @@ private val PageInset=16.dp
 private val NavTop=12.dp
 // Every screen shares the same compact navigation geometry; large type gets room for two lines.
 private val NavHeight:Dp
-    @Composable get()=maxOf(54.dp,with(LocalDensity.current){TypeRole.Navigation.leading.toDp()+TypeRole.Metadata.leading.toDp()+8.dp})
+    @Composable get()=maxOf(54.dp,with(LocalDensity.current){uiLeading(TypeRole.Navigation).toDp()+uiLeading(TypeRole.Metadata).toDp()+8.dp})
 private val LargeType:Boolean
-    @Composable get()=LocalDensity.current.fontScale>=1.35f
+    @Composable get()=LocalDensity.current.fontScale*LocalUiTypography.current.scale>=1.35f
 private val DockMinWidth:Dp
-    @Composable get()=maxOf(65.dp,with(LocalDensity.current){(TypeRole.Dock.size*5.6f).toDp()+12.dp})
+    @Composable get()=maxOf(65.dp,with(LocalDensity.current){(uiSize(TypeRole.Dock)*5.6f).toDp()+12.dp})
 private val SaveWidth:Dp
-    @Composable get()=maxOf(72.dp,with(LocalDensity.current){(TypeRole.Action.size*3.4f).toDp()+20.dp})
+    @Composable get()=maxOf(72.dp,with(LocalDensity.current){(uiSize(TypeRole.Action)*3.4f).toDp()+20.dp})
 private val NavControl=44.dp
 private val NavGap=8.dp
 private val DockInset=12.dp
@@ -139,6 +139,19 @@ internal enum class TypeRole(val size:TextUnit,val leading:TextUnit,val weight:F
     DockActive(12.sp,16.sp,FontWeight.Medium)
 }
 private val LocalUiFont=staticCompositionLocalOf<FontFamily>{FontFamily.SansSerif}
+internal data class UiTypography(val sizePercent:Int=90,val weightPercent:Int=100,val systemAdjustment:Int=0){
+    val scale get()=sizePercent/100f
+    fun weight(role:TypeRole):FontWeight{
+        // Maximum preserves platform accessibility weight. A lower weight is explicit, app-only.
+        val positive=systemAdjustment.coerceIn(0,900)
+        val reduction=if(weightPercent>=50)positive*(100-weightPercent)/50
+            else positive+(50-weightPercent)*2
+        return FontWeight((role.weight.weight-reduction).coerceIn(1,1000))
+    }
+}
+private val LocalUiTypography=compositionLocalOf{UiTypography()}
+@Composable private fun uiSize(role:TypeRole)=role.size*LocalUiTypography.current.scale
+@Composable private fun uiLeading(role:TypeRole)=role.leading*LocalUiTypography.current.scale
 // Observe taps without consuming them or shifting layout before a button receives its click.
 private class InputTarget(val registry:InputFocus?) {
     var bounds=Rect.Zero; var finish:()->Unit={}
@@ -180,7 +193,7 @@ private val LocalInputFocus=staticCompositionLocalOf<InputFocus?>{null}
     return target
 }
 @Composable private fun uiType(role:TypeRole)=TextStyle(
-    fontFamily=LocalUiFont.current,fontSize=role.size,lineHeight=role.leading,fontWeight=role.weight,fontSynthesis=FontSynthesis.None,letterSpacing=0.sp
+    fontFamily=LocalUiFont.current,fontSize=uiSize(role),lineHeight=uiLeading(role),fontWeight=LocalUiTypography.current.weight(role),fontSynthesis=FontSynthesis.None,letterSpacing=0.sp
 )
 @Composable private fun markvacyTypography()=Typography(
     displayLarge=uiType(TypeRole.PageTitle),displayMedium=uiType(TypeRole.PageTitle),displaySmall=uiType(TypeRole.PageTitle),
@@ -190,13 +203,13 @@ private val LocalInputFocus=staticCompositionLocalOf<InputFocus?>{null}
     labelLarge=uiType(TypeRole.Action),labelMedium=uiType(TypeRole.Data),labelSmall=uiType(TypeRole.Dock)
 )
 
-private enum class Overlay { None, Menu, Source, Create, Rename, Appearance, Layout, PdfTools, PdfTarget, ImportFolder, SelectionMore, Move, Tag, RenameDocument, Privacy, Order, Backup, Restore, Lock, Unlock, Compress, Ocr, Update, Delete, Probe, Discard, Merge }
+private enum class Overlay { None, Menu, Source, Create, Rename, Appearance, Typography, Layout, PdfTools, PdfTarget, ImportFolder, SelectionMore, Move, Tag, RenameDocument, Privacy, Order, Backup, Restore, Lock, Unlock, Compress, Ocr, Update, Delete, Probe, Discard, Merge }
 private data class Route(val folder:Long?=null,val document:Long?=null,val trash:Boolean=false) {
     val depth get()=if(document!=null)2 else if(folder!=null||trash)1 else 0
 }
 private fun Overlay.isPopover()=this==Overlay.Menu||this==Overlay.Appearance
 private fun Overlay.isCreateMenu()=this==Overlay.Source||this==Overlay.Create
-private fun Overlay.isForm()=this in listOf(Overlay.Source,Overlay.Create,Overlay.Rename,Overlay.Layout,Overlay.PdfTools,Overlay.PdfTarget,Overlay.ImportFolder,Overlay.SelectionMore,Overlay.Move,Overlay.Tag,Overlay.RenameDocument,Overlay.Privacy,Overlay.Order,Overlay.Backup,Overlay.Restore,Overlay.Lock,Overlay.Unlock,Overlay.Compress,Overlay.Ocr,Overlay.Update)
+private fun Overlay.isForm()=this in listOf(Overlay.Source,Overlay.Create,Overlay.Rename,Overlay.Typography,Overlay.Layout,Overlay.PdfTools,Overlay.PdfTarget,Overlay.ImportFolder,Overlay.SelectionMore,Overlay.Move,Overlay.Tag,Overlay.RenameDocument,Overlay.Privacy,Overlay.Order,Overlay.Backup,Overlay.Restore,Overlay.Lock,Overlay.Unlock,Overlay.Compress,Overlay.Ocr,Overlay.Update)
 private fun Overlay.isInline()=isPopover()||isForm()
 private fun <T> spatialSpring(motion:Boolean,stiffness:Float=650f):FiniteAnimationSpec<T> =
     if(motion) spring(dampingRatio=1f,stiffness=stiffness) else snap()
@@ -234,6 +247,8 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     var destination by remember { mutableStateOf<Long?>(null) }
     var copyFiles by remember { mutableStateOf(false) }
     var layoutChoice by remember { mutableStateOf(CollectionLayout.List) }
+    var draftUiSize by remember{mutableIntStateOf(90)}
+    var draftUiWeight by remember{mutableIntStateOf(100)}
     var pdfChoice by remember { mutableIntStateOf(0) }
     var secret by remember{mutableStateOf("")}
     var secretAgain by remember{mutableStateOf("")}
@@ -382,7 +397,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     PlatformBackHandler(blocksBackground||scanOpen||choosing||search||route.folder!=null||route.trash){if(overlay!=Overlay.None)back() else if(!blocksBackground)back()}
     val uiFamily=FontFamily(Font(Res.font.inter_regular,FontWeight.Normal),Font(Res.font.inter_medium,FontWeight.Medium),Font(Res.font.inter_semibold,FontWeight.SemiBold))
     val inputFocus=remember{InputFocus()}
-    CompositionLocalProvider(LocalPalette provides p, LocalMotion provides motion, LocalContentColor provides p.text,LocalUiFont provides uiFamily,LocalInputFocus provides inputFocus) {
+    CompositionLocalProvider(LocalPalette provides p, LocalMotion provides motion, LocalContentColor provides p.text,LocalUiFont provides uiFamily,LocalInputFocus provides inputFocus,LocalUiTypography provides UiTypography(workspace.uiFontSize,workspace.uiFontWeight,services.systemFontWeightAdjustment)) {
         MaterialTheme(typography=markvacyTypography(),colorScheme=if(isDark) darkColorScheme(primary=p.accent,onPrimary=Color.White,surface=p.panel,onSurface=p.text,background=p.bg,onBackground=p.text) else lightColorScheme(primary=p.accent,onPrimary=Color.White,surface=p.panel,onSurface=p.text,background=p.bg,onBackground=p.text)) {
             Box(Modifier.fillMaxSize().background(p.bg).safeDrawingPadding().outsideInputTap().onPreviewKeyEvent {
                 if(it.type==KeyEventType.KeyDown&&it.key==Key.Escape&&(blocksBackground||scanOpen||choosing||search||route.folder!=null||route.trash)){if(overlay!=Overlay.None||!blocksBackground)back();true}else false
@@ -584,6 +599,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                 if(services.supportsUpdates)MenuRow("Periksa pembaruan","export"){overlay=Overlay.None;updateChecked=false;runWork("Memeriksa pembaruan…"){_->updateInfo=services.checkUpdate();updateChecked=true;overlay=Overlay.Update}}
                                 if(services.frameProbeAvailable&&!measuring)MenuRow("Uji kelancaran","pulse"){services.startFrameProbe();measuring=true;overlay=Overlay.None}
                                 MenuRow("Tema tampilan","theme"){overlay=Overlay.Appearance}
+                                MenuRow("Tipografi","text"){draftUiSize=workspace.uiFontSize;draftUiWeight=workspace.uiFontWeight;overlay=Overlay.Typography}
                                 MenuRow("Privasi & penyimpanan","lock"){overlay=Overlay.Privacy}
                                 if(route.folder==null&&!route.trash)MenuRow("Coba dokumen contoh","document"){change({it.addSamples()}){overlay=Overlay.None;showNotice("Dokumen contoh tersedia.")}}
                             }
@@ -621,6 +637,12 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                     SourceRow("scan","Scan dokumen","Ambil foto dokumen",services.supportsFiles){openScanner()}
                                     SourceRow("document","File","JPG, PNG, WebP, atau PDF",services.supportsFiles){pickImport(ImportKind.File)}
                                     SourceRow("photo","Foto","Satu atau banyak foto, maks. 20",services.supportsFiles){pickImport(ImportKind.Photo)}
+                                }
+                                Overlay.Typography->{
+                                    SheetTitle("Tipografi","Sesuaikan teks antarmuka. Watermark dokumen tidak berubah.")
+                                    TypographySettings(draftUiSize,draftUiWeight,services.systemFontWeightAdjustment,{draftUiSize=it},{draftUiWeight=it})
+                                    TextAction("Reset ke 90% · Ikuti sistem",horizontalPadding=2.dp){draftUiSize=90;draftUiWeight=100}
+                                    SheetActions("Terapkan",!busy,{close()}){change({it.copy(uiFontSize=draftUiSize,uiFontWeight=draftUiWeight)}){overlay=Overlay.None}}
                                 }
                                 Overlay.Layout->{
                                     SheetTitle("Tampilan folder","Pilih tampilan yang nyaman.")
@@ -911,7 +933,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         if(searchField){Glyph("search",p.muted,Modifier.size(20.dp));Spacer(Modifier.width(8.dp))}
         BasicTextField(value,onValue,Modifier.weight(1f).focusRequester(focus).onFocusChanged{focused=it.isFocused;target.focus(it.isFocused)}.onPreviewKeyEvent{if(it.type==KeyEventType.KeyDown&&(it.key==Key.Enter||it.key==Key.NumPadEnter)){advance();true}else false}.testTag(tag),enabled=enabled,singleLine=true,textStyle=uiType(TypeRole.Body).copy(color=p.text),cursorBrush=SolidColor(p.accent),
             keyboardOptions=KeyboardOptions(imeAction=if(searchField)ImeAction.Search else if(nextFocus!=null)ImeAction.Next else ImeAction.Done),keyboardActions=KeyboardActions(onSearch={finish()},onDone={finish()},onNext={advance()}),
-            decorationBox={inner->Box(Modifier.heightIn(min=maxOf(44.dp,with(LocalDensity.current){TypeRole.Body.leading.toDp()+12.dp})),contentAlignment=Alignment.CenterStart){if(value.isEmpty())Text(placeholder,color=p.muted,style=uiType(TypeRole.Body),maxLines=1,overflow=TextOverflow.Ellipsis);inner()}})
+            decorationBox={inner->Box(Modifier.heightIn(min=maxOf(44.dp,with(LocalDensity.current){uiLeading(TypeRole.Body).toDp()+12.dp})),contentAlignment=Alignment.CenterStart){if(value.isEmpty())Text(placeholder,color=p.muted,style=uiType(TypeRole.Body),maxLines=1,overflow=TextOverflow.Ellipsis);inner()}})
         if(value.isNotEmpty())Box(Modifier.size(44.dp).clip(CircleShape).clickable(enabled=enabled,role=Role.Button,onClick={onValue("");focus.requestFocus()}).semantics{contentDescription=when(clearTag){"clearSearch"->"Hapus teks pencarian";"clearPurpose"->"Hapus teks tujuan";"clearRecipient"->"Hapus teks penerima";else->"Hapus teks nama folder"}}.testTag(clearTag),contentAlignment=Alignment.Center){
             Glyph("clear",p.muted,Modifier.size(19.dp))
         }else Spacer(Modifier.width(44.dp))
@@ -1203,7 +1225,7 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
     val p=LocalPalette.current
     val source=remember{MutableInteractionSource()};val pressed by source.collectIsPressedAsState();val focused by source.collectIsFocusedAsState()
     val scale by animateFloatAsState(if(pressed&&enabled).96f else 1f,spatialSpring(LocalMotion.current,1000f),label="save press")
-    Box(Modifier.width(SaveWidth).heightIn(min=maxOf(NavControl,with(LocalDensity.current){TypeRole.Action.leading.toDp()+12.dp})).graphicsLayer{scaleX=scale;scaleY=scale}.clip(CircleShape).background(if(enabled)p.primary else p.secondary).then(if(focused)Modifier.border(2.dp,p.accent,CircleShape)else Modifier).clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick).testTag("saveSample"),contentAlignment=Alignment.Center){
+    Box(Modifier.width(SaveWidth).heightIn(min=maxOf(NavControl,with(LocalDensity.current){uiLeading(TypeRole.Action).toDp()+12.dp})).graphicsLayer{scaleX=scale;scaleY=scale}.clip(CircleShape).background(if(enabled)p.primary else p.secondary).then(if(focused)Modifier.border(2.dp,p.accent,CircleShape)else Modifier).clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick).testTag("saveSample"),contentAlignment=Alignment.Center){
         if(busy)RadialProgress(Modifier.size(20.dp),"Menyimpan") else Text(text,style=uiType(TypeRole.Action),color=if(enabled)Color.White else p.muted,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
@@ -1220,7 +1242,7 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
         Glyph(icon,tint,Modifier.size(IconSize))
         val wrap=twoLine&&!LargeType
         val visibleLabel=if(wrap)when(label){"Pindah/Salin"->"Pindah/\nSalin";"Gabung PDF"->"Gabung\nPDF";"Ubah nama"->"Ubah\nnama";else->label}else label
-        val labelHeight=if(wrap)with(LocalDensity.current){TypeRole.Dock.leading.toDp()*2}else 0.dp
+        val labelHeight=if(wrap)with(LocalDensity.current){uiLeading(TypeRole.Dock).toDp()*2}else 0.dp
         Box(Modifier.fillMaxWidth().heightIn(min=labelHeight).padding(horizontal=2.dp),contentAlignment=Alignment.TopCenter){
             Text(visibleLabel,color=tint,style=uiType(if(selected||primary)TypeRole.DockActive else TypeRole.Dock),maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)
         }
@@ -1267,7 +1289,7 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
     fun go(page:Int){scope.launch{if(motion)pager.animateScrollToPage(page)else pager.scrollToPage(page)}}
     val canCrop=services.supportsFiles&&!d.isSample
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=PageInset)){
-        val panelHeight=if(LargeType)minOf(440.dp,maxHeight*(if(LocalDensity.current.fontScale>=1.7f).36f else .43f))else minOf(338.dp,maxHeight*.47f)
+        val panelHeight=if(LargeType)minOf(440.dp,maxHeight*(if(LocalDensity.current.fontScale*LocalUiTypography.current.scale>=1.7f).36f else .43f))else minOf(338.dp,maxHeight*.47f)
         Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
             Box(Modifier.weight(1f).fillMaxWidth().testTag("editorCanvas").pointerInput(tab){if(tab>=0)detectTapGestures(onTap={dismissInspector()})},contentAlignment=Alignment.Center){
                 HorizontalPager(pager,Modifier.fillMaxSize(),pageSpacing=12.dp){page->
@@ -1338,7 +1360,7 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
                             2->{
                                 Text("Format hasil",style=uiType(TypeRole.Label),color=p.muted)
                                 val labels=listOf("Lossless","Ukuran kecil","Semua halaman","Paket PNG")
-                                val cardMin=with(LocalDensity.current){maxOf(64.dp,TypeRole.Headline.leading.toDp()+TypeRole.Metadata.leading.toDp()*(if(fontScale>1.1f)2 else 1)+20.dp)}
+                                val cardMin=with(LocalDensity.current){maxOf(64.dp,uiLeading(TypeRole.Headline).toDp()+uiLeading(TypeRole.Metadata).toDp()*(if(fontScale*LocalUiTypography.current.scale>1.1f)2 else 1)+20.dp)}
                                 OutputFormat.entries.chunked(2).forEach{pair->Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),horizontalArrangement=Arrangement.spacedBy(7.dp)){pair.forEach{f->
                                     Box(Modifier.weight(1f).fillMaxHeight().heightIn(min=cardMin).testTag("format-${f.name}").clip(RoundedCornerShape(13.dp)).background(if(format==f)p.selected else p.secondary).border(1.dp,if(format==f)p.accent else p.line,RoundedCornerShape(13.dp)).selectable(format==f,role=Role.RadioButton,onClick={onFormat(f)}).padding(10.dp)){
                                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){Column(Modifier.weight(1f)){Text(f.label,style=uiType(TypeRole.Headline));Text(labels[f.ordinal],style=uiType(TypeRole.Metadata),color=p.muted,maxLines=if(LargeType)3 else 2)}
@@ -1522,11 +1544,26 @@ private fun displayDate(date:String):String=if(date.isBlank())"" else date.split
         }}}
     }
 }
+@Composable private fun TypographySettings(size:Int,weight:Int,systemAdjustment:Int,onSize:(Int)->Unit,onWeight:(Int)->Unit){
+    val p=LocalPalette.current
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.secondary).padding(14.dp).testTag("typographyPreview"),verticalArrangement=Arrangement.spacedBy(6.dp)){
+        CompositionLocalProvider(LocalUiTypography provides UiTypography(size,weight,systemAdjustment)){
+            Text("Dokumen Saya",style=uiType(TypeRole.Navigation))
+            Text("Scan dokumen",style=uiType(TypeRole.Headline))
+            Text("Pilih file, foto, atau scan.",style=uiType(TypeRole.Description),color=p.muted)
+        }
+    }
+    StyleSlider("Ukuran teks","$size%",size.toFloat(),85f..100f,tag="uiFontSizeSlider",steps=2){onSize(it.roundToInt().coerceIn(85,100))}
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Kecil",style=uiType(TypeRole.Metadata),color=p.muted);Text("Maksimum",style=uiType(TypeRole.Metadata),color=p.muted)}
+    StyleSlider("Ketebalan teks",when(weight){0->"Ringan";50->"Normal";100->"Ikuti sistem";else->"$weight%"},weight.toFloat(),0f..100f,tag="uiFontWeightSlider",steps=1){onWeight(it.roundToInt().coerceIn(0,100))}
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Ringan",style=uiType(TypeRole.Metadata),color=p.muted);Text("Sistem",style=uiType(TypeRole.Metadata),color=p.muted)}
+    Text("Ukuran mengikuti skala aksesibilitas Android. Ketebalan khusus berlaku hanya jika slider digeser.",style=uiType(TypeRole.Metadata),color=p.muted)
+}
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun StyleSlider(label:String,display:String,value:Float,range:ClosedFloatingPointRange<Float>,onValue:(Float)->Unit){
+@Composable private fun StyleSlider(label:String,display:String,value:Float,range:ClosedFloatingPointRange<Float>,tag:String?=null,steps:Int=0,onValue:(Float)->Unit){
     val p=LocalPalette.current
     Row(Modifier.fillMaxWidth()){Text(label,Modifier.weight(1f),style=uiType(TypeRole.Label));Text(display,color=p.accent,style=uiType(TypeRole.Label))}
-    Slider(value,onValue,valueRange=range,colors=SliderDefaults.colors(thumbColor=Color.White,activeTrackColor=p.accent,inactiveTrackColor=p.line),
+    Slider(value,onValue,modifier=if(tag==null)Modifier else Modifier.testTag(tag),valueRange=range,steps=steps,colors=SliderDefaults.colors(thumbColor=Color.White,activeTrackColor=p.accent,inactiveTrackColor=p.line),
         thumb={Box(Modifier.size(26.dp).background(Color.White,CircleShape).border(1.dp,p.line,CircleShape))},
         track={SliderDefaults.Track(it,Modifier.height(5.dp),colors=SliderDefaults.colors(activeTrackColor=p.accent,inactiveTrackColor=p.line),thumbTrackGapSize=0.dp,trackInsideCornerSize=0.dp)})
 }

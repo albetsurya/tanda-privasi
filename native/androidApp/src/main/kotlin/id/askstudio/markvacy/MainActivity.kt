@@ -81,6 +81,7 @@ private class AndroidServices(private val activity:MainActivity):PlatformService
     private var lastAppearance:Boolean?=null
     override val motionEnabled:Boolean get() = if(Build.VERSION.SDK_INT>=26) ValueAnimator.areAnimatorsEnabled() else true
     override val frameProbeAvailable:Boolean get()=true
+    override val systemFontWeightAdjustment:Int get()=if(Build.VERSION.SDK_INT>=31)activity.resources.configuration.fontWeightAdjustment.takeUnless{it==Int.MAX_VALUE}?:0 else 0
     override fun setAppearance(dark:Boolean) {
         if (lastAppearance==dark) return
         lastAppearance=dark
