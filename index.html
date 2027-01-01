@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="markvacy-web-revision" content="20270101022545">
+<meta name="markvacy-web-revision" content="20270101024423">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" id="themeColor" content="#f5f5f7">
 <script>
@@ -1194,6 +1194,80 @@ body[data-workspace=editor] .preview,body[data-workspace=editor] .preview *,#ful
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,-9px) scale(.98)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.action-toast{animation:none!important}}
 
+
+/* Stable mobile inspector. The canvas owns the remaining vertical space;
+   grouped controls scroll within a viewport-based detent without moving the canvas. */
+.format-grid{display:none}
+.ink-label{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.ink-label output{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+@media(min-width:761px){
+ #step-style .group-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+ #step-style [data-style-tool=font],#step-style [data-style-tool=color],#step-style #reset{grid-column:1/-1}
+ .font-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+ .font-controls .text-format{margin:0;grid-template-columns:repeat(3,44px)}
+}
+@media(max-width:760px){
+ body[data-workspace=editor]{height:var(--editor-viewport,100dvh)}
+ body[data-workspace=editor] .download-bar{bottom:calc(12px + env(safe-area-inset-bottom,0px) + var(--editor-keyboard-inset,0px))}
+ body[data-workspace=editor][data-editor-keyboard=true] .download-bar{display:none}
+ body[data-workspace=editor][data-editor-keyboard=true]>main{padding-bottom:8px}
+ body[data-workspace=editor][data-editor-keyboard=true] .preview{min-height:76px!important}
+ body[data-workspace=editor][data-editor-keyboard=true] .compare-hint,body[data-workspace=editor][data-editor-keyboard=true] .preview .status{display:none}
+ body[data-workspace=editor] .preview #status{flex:none;min-height:18px;height:18px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .settings .inspector-inner{padding:0 10px 8px;scroll-padding:44px 0 12px}
+ .settings .step-panel{padding:0 3px 3px;min-width:0}
+ .settings .group-body{padding:0 3px}
+ .settings .row{padding:5px 0}
+ .settings .row label{font-size:13px;line-height:1.2;margin-bottom:3px}
+ .settings #step-content .purpose-label-row{margin-top:-6px}
+ .settings #step-content .purpose-label-row #purposePresetPicker{min-height:44px;height:44px}
+ .settings #step-content>.group-body>.row:first-child{padding-top:0}
+ .settings #step-content .date-capital .check{min-height:48px;padding:3px 0}
+ .settings .style-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;overflow:hidden;margin:0 3px 3px}
+ .settings .style-rail button{min-width:0;width:100%;font-size:13px;min-height:44px;padding:0 8px}
+ .settings #step-style .group-body{padding-top:0}
+ .settings #step-style .row{padding:4px 0 2px}
+ .settings .font-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px}
+ .settings .font-controls .text-format{margin:0;gap:1px;padding:2px;border-radius:12px;grid-template-columns:repeat(3,44px)}
+ .settings .font-controls .text-format button{width:44px;min-height:44px;padding:0}
+ .settings .font-controls .text-format button::after{margin-top:0}
+ .settings .font-controls .themed-field{min-height:44px;padding:7px 8px;font-size:14px}
+ .settings #step-style input[type=range]{width:100%;margin:0;min-height:44px}
+ .settings #step-style .range-label{margin-bottom:0}
+ .settings .ink-options{display:flex;align-items:center;gap:5px;flex-direction:row-reverse;justify-content:space-between;min-width:0}
+ .settings .ink-options .ink-control{flex:0 0 auto;min-height:44px}
+ .settings .ink-options .ink-trigger{width:auto;min-width:50px;min-height:44px;padding:5px 7px;border-radius:12px;background:var(--surface2);border:1px solid var(--rule)}
+ .settings .ink-options .ink-preview,.settings .ink-options .ink-trigger svg{display:none}
+ .settings .ink-options .ink-trigger .small{font-size:12px}
+ .settings .ink-options .ink-presets{display:flex;min-width:0;flex:1;gap:0;overflow-x:auto;scrollbar-width:none}
+ .settings .ink-options .ink-preset{flex:0 0 44px}
+ .settings #step-style .reset{min-height:44px;padding:0 0;font-size:14px}
+ .settings #step-result .format-select-row{display:none}
+ .format-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .format-grid button{position:relative;display:grid;gap:1px;text-align:left;min-width:0;min-height:62px;padding:8px 30px 8px 10px;border:1px solid var(--rule);background:var(--surface2);color:var(--ink);border-radius:12px;line-height:1.15;cursor:pointer}
+ .format-grid strong{font-size:15px;font-weight:650}
+ .format-grid small{font-size:12px;color:var(--muted);white-space:normal;font-weight:500}
+ .format-grid .format-check{visibility:hidden;position:absolute;right:9px;top:11px;color:var(--accent);font-size:15px;font-weight:700}
+ .format-grid button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+ .format-grid button[aria-pressed=true] .format-check{visibility:visible}
+ .format-grid button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ .format-grid button:active:not(:disabled){background:var(--control);transform:none}
+ .format-grid button:disabled{opacity:.45;cursor:not-allowed}
+ .settings #step-result .export-state{padding:8px 0 0;font-size:12px}
+ .settings #step-result .reset{min-height:44px;padding:3px 0;font-size:13px}
+ .settings #step-result .note{margin:2px 6px 0;font-size:12px;line-height:1.4}
+}
+@media(max-width:350px){
+ .settings .style-rail button{padding:0 5px;font-size:12px}
+ .settings .font-controls{gap:4px}
+ .settings .font-controls .themed-field{font-size:13px}
+ .format-grid button{padding-right:20px}
+ .format-grid small{font-size:11px}
+}
+@media(pointer:fine){
+ .format-grid button:hover:not(:disabled){border-color:var(--accent)}
+}
+
 </style>
 </head>
 <body data-workspace="empty">
@@ -1229,14 +1303,20 @@ body[data-workspace=editor] .preview,body[data-workspace=editor] .preview *,#ful
 <label class="check" for="uppercase"><span class="desktop-capital">Gunakan huruf kapital</span><span class="mobile-capital">Kapital</span><input id="uppercase" type="checkbox" checked></label></div>
 </div></div>
 <div class="group step-panel" id="step-style" role="tabpanel" aria-labelledby="tab-style" hidden><h2>Tampilan watermark</h2><div class="style-rail" role="group" aria-label="Alat tampilan">
-<button type="button" data-style-choice="font" aria-pressed="false">Teks</button><button type="button" data-style-choice="opacity" aria-pressed="true">Opasitas</button><button type="button" data-style-choice="size" aria-pressed="false">Ukuran</button><button type="button" data-style-choice="angle" aria-pressed="false">Miring</button><button type="button" data-style-choice="density" aria-pressed="false">Kerapatan</button><button type="button" data-style-choice="color" aria-pressed="false">Warna</button></div><div class="group-body">
-<div class="row" data-style-tool="font"><label for="fontFamily">Font watermark</label><select id="fontFamily"><option value="system">Sans serif</option><option value="serif">Serif</option><option value="mono">Monospace</option></select><input type="hidden" id="bold" value="1"><input type="hidden" id="italic" value="0"><input type="hidden" id="underline" value="0"><div class="text-format" role="group" aria-label="Format teks"><button type="button" data-text-format="bold" aria-label="Tebal" aria-pressed="true"><strong>B</strong></button><button type="button" data-text-format="italic" aria-label="Miring" aria-pressed="false"><em>I</em></button><button type="button" data-text-format="underline" aria-label="Garis bawah" aria-pressed="false"><u>U</u></button></div></div>
-<div class="row" data-style-tool="opacity"><label class="range-label" for="opacity">Opasitas <output id="opacityValue">35%</output></label><input id="opacity" type="range" min="15" max="80" value="35"></div>
+<button type="button" data-style-choice="font" aria-pressed="true">Teks</button><button type="button" data-style-choice="angle" aria-pressed="false">Pola</button><button type="button" data-style-choice="color" aria-pressed="false">Warna</button></div><div class="group-body">
+<div class="row" data-style-tool="font"><label for="fontFamily">Font watermark</label><div class="font-controls"><select id="fontFamily"><option value="system">Sans serif</option><option value="serif">Serif</option><option value="mono">Monospace</option></select><input type="hidden" id="bold" value="1"><input type="hidden" id="italic" value="0"><input type="hidden" id="underline" value="0"><div class="text-format" role="group" aria-label="Format teks"><button type="button" data-text-format="bold" aria-label="Tebal" aria-pressed="true"><strong>B</strong></button><button type="button" data-text-format="italic" aria-label="Miring" aria-pressed="false"><em>I</em></button><button type="button" data-text-format="underline" aria-label="Garis bawah" aria-pressed="false"><u>U</u></button></div></div></div>
 <div class="row" data-style-tool="size"><label class="range-label" for="size">Ukuran teks <output id="sizeValue">Normal</output></label><input id="size" type="range" min="2" max="6" step=".25" value="3.25"></div>
 <div class="row" data-style-tool="angle"><label class="range-label" for="angle">Kemiringan <output id="angleValue">−30°</output></label><input id="angle" type="range" min="-60" max="60" step="5" value="-30"></div>
-<div class="row pair"><div data-style-tool="density"><label for="density">Kerapatan</label><select id="density"><option value="dense">Rapat</option><option value="normal" selected>Sedang</option><option value="sparse">Renggang</option></select></div><div data-style-tool="color"><label for="inkOpen">Warna tinta</label><div class="ink-control"><input id="color" type="hidden" value="#b52c34"><button type="button" id="inkOpen" class="ink-trigger" aria-haspopup="dialog" aria-expanded="false"><span class="ink-preview" aria-hidden="true"></span><output id="inkHex" for="color">#B52C34</output><span class="small">Kustom</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div><div class="ink-presets" role="group" aria-label="Warna pilihan"><button type="button" class="ink-preset" data-ink="#b52c34" aria-label="Merah" aria-pressed="true" style="--ink-swatch:#b52c34"><span></span></button><button type="button" class="ink-preset" data-ink="#202426" aria-label="Hitam" aria-pressed="false" style="--ink-swatch:#202426"><span></span></button><button type="button" class="ink-preset" data-ink="#ffffff" aria-label="Putih" aria-pressed="false" style="--ink-swatch:#ffffff"><span></span></button><button type="button" class="ink-preset" data-ink="#146b53" aria-label="Hijau" aria-pressed="false" style="--ink-swatch:#146b53"><span></span></button><button type="button" class="ink-preset" data-ink="#22599b" aria-label="Biru" aria-pressed="false" style="--ink-swatch:#22599b"><span></span></button></div></div></div>
+<div class="row" data-style-tool="density"><label for="density">Kerapatan</label><select id="density"><option value="dense">Rapat</option><option value="normal" selected>Sedang</option><option value="sparse">Renggang</option></select></div>
+<div class="row color-tool" data-style-tool="color"><div class="ink-label"><label for="inkOpen">Warna tinta</label><output id="inkHex" for="color">#B52C34</output></div><div class="ink-options"><div class="ink-control"><input id="color" type="hidden" value="#b52c34"><button type="button" id="inkOpen" class="ink-trigger" aria-label="Warna kustom" aria-haspopup="dialog" aria-expanded="false"><span class="ink-preview" aria-hidden="true"></span><span class="small">Kustom</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div><div class="ink-presets" role="group" aria-label="Warna pilihan"><button type="button" class="ink-preset" data-ink="#b52c34" aria-label="Merah" aria-pressed="true" style="--ink-swatch:#b52c34"><span></span></button><button type="button" class="ink-preset" data-ink="#202426" aria-label="Hitam" aria-pressed="false" style="--ink-swatch:#202426"><span></span></button><button type="button" class="ink-preset" data-ink="#ffffff" aria-label="Putih" aria-pressed="false" style="--ink-swatch:#ffffff"><span></span></button><button type="button" class="ink-preset" data-ink="#146b53" aria-label="Hijau" aria-pressed="false" style="--ink-swatch:#146b53"><span></span></button><button type="button" class="ink-preset" data-ink="#22599b" aria-label="Biru" aria-pressed="false" style="--ink-swatch:#22599b"><span></span></button></div></div></div>
+<div class="row" data-style-tool="opacity"><label class="range-label" for="opacity">Opasitas <output id="opacityValue">35%</output></label><input id="opacity" type="range" min="15" max="80" value="35"></div>
 <button id="reset" type="button" class="reset">Reset tampilan</button></div></div>
-<div class="group step-panel" id="step-result" role="tabpanel" aria-labelledby="tab-result" hidden><h2>Format hasil</h2><div class="group-body"><div class="row"><label for="format">Format file</label><select id="format"><option value="image/png">PNG (lossless)</option><option value="image/jpeg">JPG (lebih kecil)</option><option value="application/pdf">PDF (semua halaman/foto)</option><option value="application/zip">ZIP (semua foto/halaman, PNG)</option></select></div><p id="exportState" class="export-state" aria-live="polite"></p><button id="downloadOriginal" type="button" class="reset">Ekspor tanpa watermark</button></div><p id="exportNote" class="note">PNG: halaman aktif, kualitas lossless.</p></div>
+<div class="group step-panel" id="step-result" role="tabpanel" aria-labelledby="tab-result" hidden><h2>Format hasil</h2><div class="group-body"><div class="row format-select-row"><label for="format">Format file</label><select id="format"><option value="image/png">PNG (lossless)</option><option value="image/jpeg">JPG (lebih kecil)</option><option value="application/pdf">PDF (semua halaman/foto)</option><option value="application/zip">ZIP (semua foto/halaman, PNG)</option></select></div><div class="format-grid" role="group" aria-label="Format file">
+<button type="button" data-format-value="image/png" aria-pressed="true" aria-label="PNG (lossless)"><strong>PNG</strong><small>Lossless</small><span class="format-check" aria-hidden="true">✓</span></button>
+<button type="button" data-format-value="image/jpeg" aria-pressed="false" aria-label="JPG (lebih kecil)"><strong>JPG</strong><small>Ukuran kecil</small><span class="format-check" aria-hidden="true">✓</span></button>
+<button type="button" data-format-value="application/pdf" aria-pressed="false" aria-label="PDF (semua halaman/foto)"><strong>PDF</strong><small>Semua halaman</small><span class="format-check" aria-hidden="true">✓</span></button>
+<button type="button" data-format-value="application/zip" aria-pressed="false" aria-label="ZIP (semua foto/halaman, PNG)"><strong>ZIP</strong><small>Paket PNG</small><span class="format-check" aria-hidden="true">✓</span></button>
+</div><p id="exportState" class="export-state" aria-live="polite"></p><button id="downloadOriginal" type="button" class="reset">Ekspor tanpa watermark</button></div><p id="exportNote" class="note">PNG: halaman aktif, kualitas lossless.</p></div>
 <div class="wizard-nav"><button id="prev" type="button" hidden>Kembali</button><button class="primary" id="next" type="button">Lanjutkan</button></div>
 </div></section>
 </div>
@@ -1509,7 +1589,7 @@ window.markvacyNativeDownloadResult=result=>{
  // Native transfer may finish during the export completion animation.
  if($('exportDialog').open)$('exportDialog').addEventListener('close',report,{once:true});else report();return true;
 };
-function say(msg,error=false,toast=null){$('status').textContent=msg;$('status').classList.toggle('error',error);if(error&&$('libraryDialog').open)$('libraryStatus').textContent=msg;if(toast)notifyToast(toast,/dibatalkan/i.test(toast)?'info':'success');else if(error&&!/^Isi tujuan/.test(msg)){if($('importDialog').open)$('importDialog').addEventListener('close',()=>notifyToast(msg,'error',topOverlay()),{once:true});else notifyToast(msg,'error',topOverlay())}}
+function say(msg,error=false,toast=null){$('status').textContent=msg;$('status').title=msg;$('status').classList.toggle('error',error);if(error&&$('libraryDialog').open)$('libraryStatus').textContent=msg;if(toast)notifyToast(toast,/dibatalkan/i.test(toast)?'info':'success');else if(error&&!/^Isi tujuan/.test(msg)){if($('importDialog').open)$('importDialog').addEventListener('close',()=>notifyToast(msg,'error',topOverlay()),{once:true});else notifyToast(msg,'error',topOverlay())}}
 function controls(){updatePath();$('cropOpen').hidden=!hasImage||!!pdfDoc;$('cropOpen').disabled=busy||!hasImage||!!pdfDoc;$('menuCrop').hidden=!hasImage||!!pdfDoc;$('menuCrop').disabled=busy||!hasImage||!!pdfDoc;$('editorBack').disabled=busy;$('editorMore').disabled=busy;const previousWorkspace=document.body.dataset.workspace;document.body.dataset.workspace=hasImage?'editor':'empty';if(hasImage&&previousWorkspace==='empty'&&typeof resetEditorSheet==='function')resetEditorSheet();$('emptyChoose').disabled=busy;$('emptySample').disabled=busy;if(!hasImage&&typeof closeWorkspaceSheet==='function')closeWorkspaceSheet();for(const id of ['opacity','size','angle']){const input=$(id);input.style.setProperty('--range-progress',((Number(input.value)-Number(input.min))/(Number(input.max)-Number(input.min))*100)+'%')}const text=watermarkText();$('download').disabled=busy||!hasImage||(watermarkEnabled&&!text);$('myDocs').disabled=busy;$('sourceScan').disabled=busy;$('downloadOriginal').disabled=busy||!hasImage;$('downloadOriginal').hidden=!watermarkEnabled||activePath.baked;$('exportState').textContent=watermarkEnabled?(text?'Ekspor utama: dengan watermark.':'Isi tujuan dan tanggal untuk ekspor watermark.'):activePath.baked?'Salinan berwatermark yang tersimpan.':'Hasil scan tanpa watermark.';$('clear').disabled=busy||!hasImage;$('expand').disabled=busy||!hasImage;if(busy||!hasImage)cancelPreviewHold();$('sample').disabled=busy;$('file').disabled=busy;$('photos').disabled=busy;$('choose').disabled=busy;$('sourceFile').disabled=busy;$('sourcePhotos').disabled=busy;$('barEdit').disabled=busy;const format=$('format').value;const ext=format==='application/pdf'?'PDF':format==='application/zip'?'ZIP':format==='image/jpeg'?'JPG':'PNG';$('downloadLabel').textContent='Unduh '+((pdfDoc||photos.length>1)&&format==='image/png'||(pdfDoc||photos.length>1)&&format==='image/jpeg'?(photos.length?'foto ini ':'halaman ini '):(format==='application/zip'||format==='application/pdf')&&(pdfDoc||photos.length>1)?'semua ':'hasil ')+ext;$('downloadLabel').textContent+=watermarkEnabled?' berwatermark':activePath.baked?' (salinan tersimpan)':' tanpa watermark';$('download').setAttribute('aria-label',$('downloadLabel').textContent);$('download').title=$('downloadLabel').textContent;const pageCount=pdfDoc?pdfDoc.numPages:photos.length,curPage=pdfDoc?pageNumber:photoIndex+1;$('pdfPages').hidden=pageCount<=1;$('pageLabel').textContent=(photos.length?'Foto ':'Halaman ')+curPage+' dari '+Math.max(1,pageCount);$('pagePrev').disabled=busy||curPage<=1;$('pageNext').disabled=busy||curPage>=pageCount;for(const id of ['purpose','recipient','date','uppercase','opacity','size','angle','density','color','fontFamily','bold','italic','underline','format','reset'])$(id).disabled=busy;syncPreviewCompare();$('opacityValue').textContent=$('opacity').value+'%';$('angleValue').textContent=$('angle').value+'°';$('sizeValue').textContent=Number($('size').value).toLocaleString('id-ID')+'%';syncThemedFields();}
 function draw(target,original=false,source=base,crop=cropForPage()){const c=target.getContext('2d'),g=cropGeometry(source,crop),w=g.w,h=g.h;if(target.width!==w)target.width=w;if(target.height!==h)target.height=h;c.clearRect(0,0,w,h);c.drawImage(source,g.x,g.y,w,h,0,0,w,h);const label=watermarkText();if(original||!label||!watermarkEnabled)return;
 const diagonal=Math.hypot(w,h), min=Math.min(w,h);const font=Math.max(7,min*Number($('size').value)/100);c.save();c.translate(w/2,h/2);c.rotate(Number($('angle').value)*Math.PI/180);c.font=($('italic').value==='1'?'italic ':'')+($('bold').value==='1'?'700 ':'400 ')+font+'px '+(watermarkFonts[$('fontFamily').value]||watermarkFonts.system);c.textBaseline='middle';c.fillStyle=$('color').value;c.globalAlpha=Number($('opacity').value)/100;const measured=c.measureText(label).width,underlined=$('underline').value==='1';const factor={dense:1.35,normal:2.3,sparse:3.5}[$('density').value], stepY=font*factor;const maxText=diagonal*1.4, textWidth=Math.min(measured,maxText), stepX=textWidth+font*2;for(let row=-Math.ceil(diagonal/stepY);row<=Math.ceil(diagonal/stepY);row++){const y=row*stepY;const shift=row%2===0?0:stepX*.5;for(let x=-diagonal-stepX;x<diagonal+stepX;x+=stepX){const start=x+shift;c.fillText(label,start,y,maxText);if(underlined)c.fillRect(start,y+font*.42,textWidth,Math.max(1,font*.055))}}c.restore();}
@@ -1734,7 +1814,7 @@ const tabs=[$('tab-content'),$('tab-style'),$('tab-result')],panels=[$('step-con
 let step=0;
 function setStep(index,{focus=false}={}){
   if(index<0||index>2)return;
-  const direction=index<step?-12:12;step=index;
+  const direction=index<step?-12:12;step=index;$('sheetHandle').dataset.title=['Isi watermark','Tampilan watermark','Format hasil'][step];
   tabs.forEach((tab,i)=>{tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1});
   panels.forEach((panel,i)=>{panel.hidden=i!==index;panel.style.setProperty('--dir',direction+'px')});
   $('stepTabs').style.setProperty('--index',index);
@@ -1843,26 +1923,34 @@ full.addEventListener('close',()=>{cancelPreviewHold();resetFullZoom();fullCanva
 const sheet=$('settingsSheet'),handle=$('sheetHandle'),dock=$('dockTabs'),inspectorInner=sheet.querySelector('.inspector-inner');
 const mobile=matchMedia('(max-width:760px)'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const previewHeader=document.querySelector('.section-line'),clearHome=document.querySelector('.actions'),expandHome=document.querySelector('.stage');
-let sheetOpen=false,sheetFrame=0,springVelocity=0,inspectorHeight=0,drag=null,sheetDetent='regular',sheetGoal=0;
-let styleChoice='opacity';
+let sheetOpen=false,sheetFrame=0,springVelocity=0,inspectorHeight=0,drag=null,sheetDetent='regular',sheetGoal=0,lastEditorViewportHeight=window.visualViewport?.height||innerHeight;
+let styleChoice='font';
+const styleGroups={font:['font','size'],angle:['angle','density'],color:['color','opacity']};
 function setStyleChoice(choice){
-  if(!['font','opacity','size','angle','density','color'].includes(choice))return;styleChoice=choice;
+  if(!Object.hasOwn(styleGroups,choice))return;
+  const changed=choice!==styleChoice;styleChoice=choice;
   document.querySelectorAll('[data-style-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.styleChoice===choice)));
-  document.querySelectorAll('[data-style-tool]').forEach(el=>el.classList.toggle('tool-active',el.dataset.styleTool===choice));
-  if(sheetOpen&&step===1&&!drag)settleSheet(true,{velocity:0});
+  document.querySelectorAll('[data-style-tool]').forEach(el=>el.classList.toggle('tool-active',styleGroups[choice].includes(el.dataset.styleTool)));
+  if(changed&&mobile.matches&&sheetOpen&&step===1){inspectorInner.scrollTop=0;animateInspector(panels[1].querySelector('.group-body'),0)}
 }
-document.querySelectorAll('[data-style-choice]').forEach(b=>b.addEventListener('click',()=>{setStyleChoice(b.dataset.styleChoice);b.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce.matches?'instant':'smooth'})}));
+function animateInspector(el,dir=0){
+ if(!mobile.matches||reduce.matches)return;
+ el.getAnimations().forEach(a=>a.cancel());
+ el.animate([{opacity:.72,transform:'translateX('+dir+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:200,easing:'cubic-bezier(.2,.75,.25,1)'});
+}
+document.querySelectorAll('[data-style-choice]').forEach(b=>b.addEventListener('click',()=>setStyleChoice(b.dataset.styleChoice)));
+document.querySelectorAll('[data-format-value]').forEach(b=>b.addEventListener('click',()=>{const field=$('format');if(!field.disabled)dispatchPickerValue(field,b.dataset.formatValue)}));
 document.querySelectorAll('[data-ink]').forEach(b=>b.addEventListener('click',()=>{const field=$('color');if(field.disabled)return;field.value=b.dataset.ink;field.dispatchEvent(new Event('input',{bubbles:true}))}));
 document.querySelectorAll('[data-text-format]').forEach(b=>b.addEventListener('click',()=>{const field=$(b.dataset.textFormat);if(field.disabled)return;field.value=field.value==='1'?'0':'1';field.dispatchEvent(new Event('input',{bubbles:true}))}));
-setStyleChoice('opacity');
+setStyleChoice('font');
 function sheetStops(){
  const room=document.querySelector('.layout').clientHeight;
- const css=getComputedStyle(inspectorInner);
- const natural=Math.ceil(handle.offsetHeight+panels[step].offsetHeight+parseFloat(css.paddingBottom)+parseFloat(css.borderTopWidth)+parseFloat(css.borderBottomWidth));
- // Fit the active controls; expand only when they actually need more room.
- const regularCap=Math.max(92,Math.min(350,room-(innerHeight<620?228:224)));
- const expandedCap=Math.max(regularCap,Math.min(430,room-148));
- const regular=Math.min(natural,regularCap),expanded=Math.min(natural,expandedCap);
+ const view=window.visualViewport?.height||innerHeight;
+ // Detents depend on available room, not on the active tool's intrinsic height.
+ // Normal phones retain a useful canvas; small/keyboard viewports prioritize the focused field.
+ const keyboard=document.body.dataset.editorKeyboard==='true';
+ const regular=Math.max(64,Math.min(296,Math.max(keyboard?240:224,Math.round(view*.35)),Math.max(64,room-(keyboard?76:180))));
+ const expanded=Math.max(regular,Math.min(380,room-(keyboard?72:112)));
  return {regular,expanded};
 }
 function targetHeight(detent=sheetDetent){return sheetStops()[detent]}
@@ -1901,7 +1989,7 @@ function syncMobile(){
 }
 dock.querySelectorAll('[data-dock-step]').forEach(b=>b.addEventListener('click',()=>{
   const index=Number(b.dataset.dockStep);if(sheetOpen&&step===index){settleSheet(false);return}
-  setStep(index);settleSheet(true);inspectorInner.scrollTop=0;
+  const wasOpen=sheetOpen,previous=step;setStep(index);if(!wasOpen)settleSheet(true);else if(previous!==index)animateInspector(panels[index],index>previous?8:-8);inspectorInner.scrollTop=0;
 }));
 handle.addEventListener('click',()=>{if(handle.dataset.dragged){delete handle.dataset.dragged;return}const stops=sheetStops();if(stops.expanded<=stops.regular+2){settleSheet(false);dock.querySelector('[data-dock-step="'+step+'"]').focus({preventScroll:true});return}settleSheet(true,{detent:sheetDetent==='expanded'?'regular':'expanded'})});
 handle.addEventListener('pointerdown',e=>{
@@ -1929,7 +2017,21 @@ handle.addEventListener('pointercancel',e=>releaseDrag(e,true));
 window.__tandaCloseTop=()=>{const modal=document.querySelector('dialog[open]');if(modal){if(modal.id==='saveDialog'&&libBusy)return true;modal.close();return true}if(mobile.matches&&sheetOpen){settleSheet(false);dock.querySelector('[data-dock-step="'+step+'"]').focus();return true}return false};
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))window.__tandaCloseTop()});
 mobile.addEventListener('change',syncMobile);
-window.addEventListener('resize',()=>{if(mobile.matches&&sheetOpen&&!drag)settleSheet(true,{instant:true,velocity:0})});
+function refreshInspectorViewport(){
+ const vv=window.visualViewport, focused=document.activeElement;
+ const editing=mobile.matches&&sheet.contains(focused)&&focused.matches('input[type=text],input[type=number],textarea');
+ const viewHeight=vv?.height||innerHeight;
+ const keyboard=editing&&Math.abs((vv?.scale||1)-1)<.01&&(innerHeight-viewHeight>80||lastEditorViewportHeight-viewHeight>100);
+ if(!editing)lastEditorViewportHeight=viewHeight;
+ document.body.dataset.editorKeyboard=String(!!keyboard);
+ if(keyboard){document.body.style.setProperty('--editor-viewport',Math.round(viewHeight)+'px');document.body.style.setProperty('--editor-keyboard-inset',Math.max(0,innerHeight-viewHeight-(vv?.offsetTop||0))+'px')}
+ else{document.body.style.removeProperty('--editor-viewport');document.body.style.removeProperty('--editor-keyboard-inset')}
+ if(mobile.matches&&sheetOpen&&!drag){if(Math.abs(targetHeight()-sheetGoal)>1)settleSheet(true,{instant:true,velocity:0});if(editing)requestAnimationFrame(()=>focused.scrollIntoView({block:'nearest',inline:'nearest'}))}
+}
+window.addEventListener('resize',refreshInspectorViewport);
+window.visualViewport?.addEventListener('resize',refreshInspectorViewport);
+window.visualViewport?.addEventListener('scroll',()=>{if(document.body.dataset.editorKeyboard==='true')refreshInspectorViewport()});
+sheet.addEventListener('focusin',refreshInspectorViewport);sheet.addEventListener('focusout',()=>requestAnimationFrame(refreshInspectorViewport));
 // Dynamic text, format, orientation and accessibility sizing may change the active panel.
 const inspectorSizer=new ResizeObserver(()=>{if(mobile.matches&&sheetOpen&&!drag&&Math.abs(targetHeight()-sheetGoal)>1)settleSheet(true,{velocity:0})});
 panels.forEach(panel=>inspectorSizer.observe(panel));
@@ -3114,6 +3216,7 @@ function syncThemedFields(){
  const ink=$('color');$('inkHex').textContent=ink.value.toUpperCase();$('inkOpen').style.setProperty('--current-ink',ink.value);$('inkOpen').disabled=ink.disabled;
  document.querySelectorAll('[data-text-format]').forEach(b=>{const field=$(b.dataset.textFormat);b.setAttribute('aria-pressed',String(field.value==='1'));b.disabled=field.disabled});
  $('exportNote').textContent=({'image/png':'PNG lossless: halaman aktif.','image/jpeg':'JPG lebih kecil: halaman aktif.','application/pdf':'Semua halaman diratakan menjadi gambar. Teks, formulir, dan tanda tangan digital asli tidak dipertahankan.','application/zip':'Semua halaman dalam satu ZIP berisi PNG.'})[$('format').value]||'';
+ document.querySelectorAll('[data-format-value]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.formatValue===$('format').value));b.disabled=$('format').disabled});
  document.querySelectorAll('[data-ink]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.ink===ink.value.toLowerCase()));b.disabled=ink.disabled});
  if(!themedFields)return;
  for(const {field,button,text,label} of themedFields){

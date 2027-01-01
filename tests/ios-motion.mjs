@@ -14,10 +14,10 @@ const height=()=>page.locator('#settingsSheet').evaluate(e=>e.getBoundingClientR
 await page.locator('[data-dock-step="0"]').click();await page.waitForFunction(()=>document.querySelector('#settingsSheet').getBoundingClientRect().height>40);const early=await height();
 assert.ok(early>0&&early<350,'continuous spring');
 await page.locator('[data-dock-step="1"]').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('regular'))<1);
-const styleHeight=await height();await page.locator('[data-dock-step="2"]').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('regular'))<1);assert.ok(Math.abs(await height()-styleHeight)<90,'bounded content transition');
+const styleHeight=await height();await page.locator('[data-dock-step="2"]').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('regular'))<1);assert.ok(Math.abs(await height()-styleHeight)<1,'tool switch holds inspector height');
 await page.locator('[data-dock-step="2"]').click();await page.waitForFunction(()=>document.querySelector('#settingsSheet').inert);
 await page.locator('[data-dock-step="0"]').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('regular'))<1);
-const stops=await page.evaluate(()=>sheetStops());assert.ok(stops.expanded<=stops.regular+2,'no needless expanded whitespace on tall screen');
+const stops=await page.evaluate(()=>sheetStops());assert.ok(stops.expanded>stops.regular+2,'explicit expanded detent on tall screen');
 const box=await page.locator('#sheetHandle').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
 await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+180,{steps:8});await page.mouse.up();await page.waitForFunction(()=>document.querySelector('#settingsSheet').inert);
 await page.setViewportSize({width:320,height:568});await page.locator('[data-dock-step="0"]').click();await page.waitForFunction(()=>Math.abs(document.querySelector('#settingsSheet').getBoundingClientRect().height-targetHeight('regular'))<1);
