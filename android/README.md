@@ -4,7 +4,7 @@ Android wrapper for [watermark.askstudio.web.id](https://watermark.askstudio.web
 
 - App name: Markvacy
 - Package: `web.id.askstudio.tandaprivasi` (unchanged from the previous 1.0.4-beta.1 release; preserves app data)
-- Stable distribution: 1.0.8 (versionCode 8); recovery candidate: 1.0.10 (versionCode 10)
+- Public optional update: 1.0.13 (versionCode 13); physical-device verification pending
 - Minimum Android: 7.0 (API 24)
 
 The app opens the editor full screen in a native WebView. It supports the Android file picker for JPG, PNG, WebP, and PDF, saves watermark results to the Downloads folder (including blob downloads from the editor, handled by a chunked bridge), and the Android back button navigates inside the app. Files are processed locally by the site inside the WebView, the same as in a browser. The app needs internet to load the site, and site updates on Cloudflare apply automatically without reinstalling.
@@ -42,10 +42,10 @@ The release keystore is stored locally only and is never committed to this repos
 Not committed: `release.keystore`, `keystore-password.txt`, built `*.apk` files, and build artifacts. See `.gitignore`.
 
 
-Distribution: the signed APK is hosted directly at https://downloads.askstudio.web.id/markvacy/1.0.8/Markvacy.apk. GitHub stores code and release metadata only.
+Distribution: the signed APK is hosted directly at https://downloads.askstudio.web.id/markvacy/1.0.13/Markvacy.apk. GitHub stores code and release metadata only.
 
 ### Pembaruan versi (1.0.6+)
-Saat app dibuka, workspace mengambil `/downloads/android.json` pada origin lama yang sama, membandingkan versi dengan `AndroidBridge.getAppVersion()`, dan menampilkan banner bila ada versi lebih baru. Menu koleksi menyediakan pengecekan manual. Klik Unduh pembaruan membuka URL CDN resmi versi baru melalui browser Android; pengguna membuka file APK dan menyetujui instalasi melalui sistem. Tidak ada update diam-diam, izin instalasi baru, atau transmisi dokumen lokal. Pertahankan package ID, sertifikat penandatanganan, dan origin lama; naikkan versionCode/versionName untuk setiap rilis. Unggah APK versi immutable ke R2 dan verifikasi hash/signature sebelum memperbarui JSON.
+Saat app dibuka, workspace mengambil `/downloads/android.json` pada origin lama yang sama, membandingkan versi dengan `AndroidBridge.getAppVersion()`, dan menampilkan banner bila ada versi lebih baru. Menu koleksi menyediakan pengecekan manual. Versi 1.0.8+ mengunduh dari CDN langsung melalui bridge native ke cache privat; versi lebih lama membutuhkan satu kali pemasangan melalui browser. Android tetap meminta persetujuan pemasangan. Tidak ada update diam-diam atau transmisi dokumen lokal. Pertahankan package ID, sertifikat penandatanganan, dan origin lama; naikkan versionCode/versionName untuk setiap rilis. Unggah APK versi immutable ke R2 dan verifikasi hash/signature sebelum memperbarui JSON.
 
 ### Tema sistem (1.0.7)
 Bridge membaca UI_MODE_NIGHT_MASK secara lokal dan memberi tahu WebView saat sistem berubah atau aplikasi kembali aktif. uiMode ditangani tanpa membuat ulang Activity, sehingga editor tetap terbuka. Preferensi terang/gelap manual tetap mengutamakan pilihan pengguna, bukan tema sistem.
@@ -67,4 +67,12 @@ Inherits 1.0.11 share and backup improvements. Adds optional camera permission, 
 
 
 ### Privacy candidate 1.0.13
-Inherits camera and Sharesheet from 1.0.12. Optional strong biometric unlocking uses Android 11+ BiometricPrompt and an authentication-bound AndroidKeyStore AES-GCM key wrapping the document key. Password remains the recovery mechanism. Browser integration and native bridge mocks/static checks passed; the signed APK compiled, but physical startup, camera, sharing and enrollment/unlock are not verified. Public update pointer remains 1.0.8 until device confirmation. Candidate metadata: downloads/android-recovery-1.0.13.json.
+Inherits camera and Sharesheet from 1.0.12. Optional strong biometric unlocking uses Android 11+ BiometricPrompt and an authentication-bound AndroidKeyStore AES-GCM key wrapping the document key. Password remains the recovery mechanism. Browser integration and native bridge mocks/static checks passed; the signed APK compiled, but physical startup, camera, sharing and enrollment/unlock are not verified. The owner requested 1.0.13 as the public optional update on 1 January 2027. The earlier candidate was revalidated against the immutable CDN; physical startup, camera, share, and biometric remain pending. Candidate metadata: downloads/android-recovery-1.0.13.json. No forced installation.
+
+## Release contract (all future updates)
+
+1. Native APK: increment versionName and versionCode, build with original signing key; verify package, signer, hash, size and run Android launch/share/camera tests. Upload immutable APK to CDN before changing metadata. Do not overwrite an existing version or uninstall the app.
+2. Web-only changes: retain APK version/hash and run `node scripts/prepare-release.mjs` to stamp a new web revision. Native release: pass path to verified new APK metadata as the argument. The script checks CDN file bytes/hash and updates both index.html and downloads/android.json.
+3. Test, commit, deploy worker cache policy + web assets, publish downloads/android.json last. The manifest has no-store; APK remains immutable. `scripts/deploy.mjs` enforces revision, no downgrade and official verified CDN.
+4. App checks on launch, resume (30s debounce), reconnect, manual menu, and every five minutes when foreground. Native update takes priority; web-only update uses in-app reload at the same origin. No forced install, no silent reload of unsaved changes.
+5. Verify public metadata/HTML revision on **both** domains, direct APK bytes and no browser redirect with bridge, and mobile landing. Android OS still requires user installation approval. If physical crash occurs, publish higher versionCode recovery using known-good code and same signer; never clear data.

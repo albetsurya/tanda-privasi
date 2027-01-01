@@ -18,7 +18,7 @@ Scanner dan pengelola dokumen pribadi yang bekerja di perangkat. [Landing](https
 Repo adalah sumber kebenaran. Perubahan berada pada branch `feat/ios-workspace-landing-android-beta` selama pengembangan. `landing.html` adalah landing, `index.html` workspace, `worker.js` menyajikan aset dari KV, `wrangler.toml` konfigurasi Cloudflare.
 
 1. Staging aset OCR yang dipin: `python3 scripts/fetch-ocr-assets.py`.
-2. Gunakan environment deployment yang sudah ada dan jalankan `node scripts/deploy.mjs`. Aset OCR diverifikasi SHA-256 sebelum upload.
+2. Jalankan `node scripts/prepare-release.mjs` untuk revision web baru (berikan file metadata APK baru hanya setelah verifikasi installer dan CDN). Commit revision dan manifest. Gunakan environment deployment yang sudah ada dan jalankan `node scripts/deploy.mjs`, dengan manifest rilis dipublikasikan terakhir. Aset OCR dan APK diverifikasi SHA-256 sebelum upload.
 3. Jika worker berubah, deploy `worker.js` dengan `wrangler.toml`. Izin kamera hanya untuk origin aplikasi; mikrofon dan lokasi diblokir. Endpoint aset tidak menerima POST.
 4. Verifikasi kedua domain, gunakan file uji sintetis.
 
@@ -26,7 +26,7 @@ Vendor PDF.js sebelumnya sudah tersedia di KV. Jangan memasukkan token, keystore
 
 ## APK
 
-APK resmi didistribusikan lewat Cloudflare R2 CDN, bukan GitHub. Metadata publik `downloads/android.json` tetap 1.0.8 setelah laporan crash; kandidat 1.0.13 tersedia untuk uji startup, camera, Sharesheet dan biometrik. Jangan mempromosikan metadata kandidat sebelum verifikasi fisik. Instal di atas versi lama tanpa uninstall dan jangan hapus data. Lihat `android/README.md` untuk build dan metadata.
+APK resmi didistribusikan lewat Cloudflare R2 CDN, bukan GitHub. Metadata publik `downloads/android.json` menyediakan 1.0.13 sebagai pembaruan opsional atas permintaan pemilik. Uji startup, kamera, Sharesheet dan biometrik di perangkat fisik masih diperlukan. Pembaruan native menggunakan CDN langsung di APK 1.0.8+, sedangkan update tampilan menggunakan revision dan Muat ulang dalam aplikasi. Rilis wajib mengikuti prosedur di android/README.md. Instal di atas versi lama tanpa uninstall dan jangan hapus data. Lihat `android/README.md` untuk build dan metadata.
 
 ## QA
 

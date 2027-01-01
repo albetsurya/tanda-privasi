@@ -3,6 +3,7 @@
 // Ikon PNG dan vendor PDF.js sudah ada di KV dan tidak ditimpa script ini.
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { verifyCDNApk,readRevision } from "./prepare-release.mjs";
 
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 const token = process.env.CLOUDFLARE_API_TOKEN;
@@ -30,6 +31,23 @@ async function put(key, value) {
     { method: "PUT", headers: { authorization: `Bearer ${token}` }, body: value },
   );
   if (!res.ok) throw new Error(`KV put ${key} gagal: ${res.status} ${await res.text()}`);
+}
+
+// Gate: web revision and APK are one release contract; no public pointer before assets.
+const localRelease=JSON.parse(await readFile(new URL("../downloads/android.json",import.meta.url),"utf8"));
+const localApp=await readFile(new URL("../index.html",import.meta.url),"utf8");
+if(readRevision(localApp)!==localRelease.webRevision)throw Error("Revision HTML dan metadata berbeda. Jalankan node scripts/prepare-release.mjs.");
+await verifyCDNApk(localRelease);
+const liveResponse=await fetch("https://markvacy.askstudio.web.id/downloads/android.json",{cache:"no-store",signal:AbortSignal.timeout(15000)});
+if(!liveResponse.ok)throw Error("Gagal memeriksa rilis publik.");
+const liveRelease=await liveResponse.json();
+if(localRelease.versionCode<liveRelease.versionCode)throw Error("VersionCode tidak boleh mundur.");
+if(localRelease.versionCode===liveRelease.versionCode&&(localRelease.sha256!==liveRelease.sha256||localRelease.version!==liveRelease.version))throw Error("APK immutable tidak boleh diganti.");
+if(liveRelease.webRevision&&localRelease.webRevision<liveRelease.webRevision)throw Error("Revision web tidak boleh mundur.");
+if(liveRelease.webRevision===localRelease.webRevision){
+ const results=await Promise.all([fetch("https://markvacy.askstudio.web.id/app",{cache:"no-store"}),fetch("https://markvacy.askstudio.web.id/",{cache:"no-store"})]);
+ const local=[localApp,await readFile(new URL("../landing.html",import.meta.url),"utf8")];
+ for(let i=0;i<results.length;i++)if(!results[i].ok||await results[i].text()!==local[i])throw Error("HTML berubah tanpa revision baru. Jalankan node scripts/prepare-release.mjs.");
 }
 
 // Stage public OCR models before exposing HTML that references them.
