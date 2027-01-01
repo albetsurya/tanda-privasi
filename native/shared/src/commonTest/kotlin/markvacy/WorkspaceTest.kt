@@ -34,4 +34,16 @@ class WorkspaceTest {
         val a = Workspace().copy(theme=ThemeMode.Dark, layout=CollectionLayout.Grid)
         assertEquals(a,WorkspaceCodec.decode(WorkspaceCodec.encode(a)))
     }
+    @Test fun oldPreviewSnapshotAndRecipeUpdate() {
+        val old="""{"schema":1,"nextId":3,"folders":[{"id":1,"name":"Identitas","tone":0,"documents":[{"id":2,"name":"Contoh","pages":1}],"sample":true}],"theme":"System","layout":"List"}"""
+        val initial=WorkspaceCodec.decode(old)
+        assertEquals(SampleWatermark(),initial.folders.single().documents.single().watermark)
+        val changed=SampleWatermark(purpose="UJI",italic=true,color=3)
+        val saved=initial.updateSampleWatermark(1,2,changed)
+        assertEquals(changed,WorkspaceCodec.decode(WorkspaceCodec.encode(saved)).folders.single().documents.single().watermark)
+        assertEquals(3,saved.nextId)
+        assertEquals(initial.folders.single().documents.single().id,saved.folders.single().documents.single().id)
+        assertFails { saved.updateSampleWatermark(1,2,changed.copy(opacity=2f)) }
+        assertFails { saved.updateSampleWatermark(1,99,changed) }
+    }
 }

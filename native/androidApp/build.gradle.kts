@@ -3,17 +3,19 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+val isolatedLayoutPreview = providers.gradleProperty("markvacyIsolatedLayoutPreview").map(String::toBoolean).orElse(false)
 android {
     namespace = "id.askstudio.markvacy"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
     defaultConfig {
         // Deliberately independent of the installed production application!
-        applicationId = "web.id.askstudio.markvacy.nativepreview"
+        applicationId = if (isolatedLayoutPreview.get()) "web.id.askstudio.markvacy.nativepreview.layout" else "web.id.askstudio.markvacy.nativepreview"
+        manifestPlaceholders["previewLabel"] = if (isolatedLayoutPreview.get()) "Markvacy Layout Preview" else "Markvacy Native"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0.0-preview.2"
+        versionCode = 3
+        versionName = "2.0.0-preview.3"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

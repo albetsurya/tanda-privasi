@@ -12,6 +12,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlin.test.assertEquals
 
 private class MemoryStore(initial:Workspace?=null):WorkspaceStore{
     var raw=initial?.let(WorkspaceCodec::encode)
@@ -128,12 +129,102 @@ class AppUiTest {
         onNodeWithTag("folder-1").performClick()
         onNodeWithText("Contoh surat").performClick()
         onNodeWithText("1 / 2").assertExists()
-        onNodeWithText("Berikutnya").performClick()
+        onNodeWithContentDescription("Berikutnya").performClick()
         onNodeWithText("2 / 2").assertExists()
-        onNodeWithText("Sebelumnya").performClick()
+        onNodeWithContentDescription("Sebelumnya").performClick()
         onNodeWithText("1 / 2").assertExists()
         onNodeWithContentDescription("Kembali").performClick()
         onNodeWithText("Contoh surat").assertExists()
+    }
+    @Test fun stableTopbarAndSearchAcrossRoutes()=runDesktopComposeUiTest(width=411,height=857) {
+        val store=MemoryStore(Workspace().addSamples())
+        setContent { MarkvacyApp(store,FakeServices) }
+        val root=onNodeWithTag("topBar").fetchSemanticsNode().boundsInRoot
+        val leading=onNodeWithTag("navLeading").fetchSemanticsNode().boundsInRoot
+        val search=onNodeWithTag("search").fetchSemanticsNode().boundsInRoot
+        val more=onNodeWithTag("more").fetchSemanticsNode().boundsInRoot
+        assertEquals(leading.top,search.top)
+        assertEquals(search.top,more.top)
+        onNodeWithTag("search").performClick()
+        assertEquals(root,onNodeWithTag("topBar").fetchSemanticsNode().boundsInRoot)
+        onNodeWithTag("searchInput").performTextInput("Contoh surat")
+        onNodeWithText("Contoh identitas").assertExists()
+        onNodeWithText("Contoh pekerjaan").assertDoesNotExist()
+        snapshot(captureToImage(),"06-search")
+        onNodeWithTag("clearSearch").performClick()
+        onNodeWithText("Contoh pekerjaan").assertExists()
+        onNodeWithTag("cancelSearch").performClick()
+        onNodeWithTag("folder-1").performClick()
+        assertEquals(root,onNodeWithTag("topBar").fetchSemanticsNode().boundsInRoot)
+        assertEquals(search,onNodeWithTag("search").fetchSemanticsNode().boundsInRoot)
+        assertEquals(more,onNodeWithTag("more").fetchSemanticsNode().boundsInRoot)
+        snapshot(captureToImage(),"07-folder")
+        onNodeWithTag("search").performClick()
+        onNodeWithTag("searchInput").performTextInput("surat")
+        onNodeWithText("Contoh kartu").assertDoesNotExist()
+        onNodeWithText("Contoh surat").performClick()
+        assertEquals(root,onNodeWithTag("topBar").fetchSemanticsNode().boundsInRoot)
+        assertEquals(leading,onNodeWithTag("navLeading").fetchSemanticsNode().boundsInRoot)
+        onNodeWithTag("saveSample").assertIsNotEnabled()
+        assertEquals(leading.top,onNodeWithTag("saveSample").fetchSemanticsNode().boundsInRoot.top)
+        snapshot(captureToImage(),"08-editor")
+    }
+    @Test fun editorStableCanvasAndManualSampleSave()=runDesktopComposeUiTest(width=411,height=857) {
+        val store=MemoryStore(Workspace().addSamples())
+        setContent { MarkvacyApp(store,FakeServices) }
+        onNodeWithTag("folder-1").performClick()
+        onNodeWithText("Contoh surat").performClick()
+        onNodeWithTag("editorContent").performClick()
+        val canvas=onNodeWithTag("editorCanvas").fetchSemanticsNode().boundsInRoot
+        val inspector=onNodeWithTag("editorInspector").fetchSemanticsNode().boundsInRoot
+        snapshot(captureToImage(),"09-editor-content")
+        onNodeWithTag("purpose").performTextClearance()
+        onNodeWithTag("purpose").performTextInput("VERIFIKASI UJI")
+        onNodeWithTag("saveSample").assertIsEnabled()
+        onNodeWithTag("editorStyle").performClick()
+        assertEquals(canvas,onNodeWithTag("editorCanvas").fetchSemanticsNode().boundsInRoot)
+        assertEquals(inspector,onNodeWithTag("editorInspector").fetchSemanticsNode().boundsInRoot)
+        onNodeWithContentDescription("Miring").performClick()
+        snapshot(captureToImage(),"10-editor-style")
+        onNodeWithTag("editorResult").performClick()
+        assertEquals(canvas,onNodeWithTag("editorCanvas").fetchSemanticsNode().boundsInRoot)
+        assertEquals(inspector,onNodeWithTag("editorInspector").fetchSemanticsNode().boundsInRoot)
+        snapshot(captureToImage(),"11-editor-result")
+        onNodeWithTag("saveSample").performClick()
+        onNodeWithTag("saveSample").assertIsNotEnabled()
+        val recipe=WorkspaceCodec.decode(store.raw!!).folders.first().documents[1].watermark
+        assertEquals("VERIFIKASI UJI",recipe.purpose)
+        assertTrue(recipe.italic)
+        onNodeWithContentDescription("Kembali").performClick()
+        onNodeWithText("Contoh surat").performClick()
+        onNodeWithTag("editorContent").performClick()
+        onNodeWithTag("purpose").assertTextContains("VERIFIKASI UJI")
+        onNodeWithTag("clearPurpose").performClick()
+        onNodeWithContentDescription("Kembali").performClick()
+        onNodeWithText("Buang perubahan?").assertExists()
+        onNodeWithText("Buang").performClick()
+        onNodeWithText("Contoh surat").assertExists()
+        assertEquals(recipe,WorkspaceCodec.decode(store.raw!!).folders.first().documents[1].watermark)
+    }
+    @Test fun compactDarkEditorAndPageGestures()=runDesktopComposeUiTest(width=360,height=720) {
+        val store=MemoryStore(Workspace().addSamples().copy(theme=ThemeMode.Dark))
+        setContent { MarkvacyApp(store,FakeServices) }
+        onNodeWithContentDescription("Scan (belum tersedia dalam pratinjau)").assertIsNotEnabled()
+        onNodeWithContentDescription("Alat PDF (belum tersedia dalam pratinjau)").assertIsNotEnabled()
+        onNodeWithTag("folder-1").performClick()
+        onNodeWithText("Contoh surat").performClick()
+        onNodeWithTag("editorCanvas").performTouchInput { swipe(Offset(width*.8f,height*.5f),Offset(width*.15f,height*.5f),durationMillis=280) }
+        onNodeWithText("2 / 2").assertExists()
+        onNodeWithContentDescription("Pratinjau layar penuh").performClick()
+        onNodeWithText("Pratinjau contoh").assertExists()
+        onNodeWithContentDescription("Tutup pratinjau").performClick()
+        onNodeWithTag("editorStyle").performClick()
+        onNodeWithText("Opasitas",substring=false).performClick()
+        onNodeWithText("32%").assertExists()
+        snapshot(captureToImage(),"12-editor-dark-compact")
+        onNodeWithTag("editorStyle").performClick()
+        onNodeWithTag("editorInspector").assertDoesNotExist()
+        onNodeWithContentDescription("Ekspor (belum tersedia dalam pratinjau)").assertIsNotEnabled()
     }
     @Test fun invalidPersistenceAndDuplicateRecovery()=runDesktopComposeUiTest(width=360,height=720) {
         val store=MemoryStore().apply{raw="invalid"}

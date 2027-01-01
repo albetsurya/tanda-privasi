@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:allowBackup="false" android:icon="@drawable/markvacy_icon" android:label="Markvacy Native" android:theme="@style/MarkvacyTheme" android:supportsRtl="true">
+    <application android:allowBackup="false" android:icon="@drawable/markvacy_icon" android:label="${previewLabel}" android:theme="@style/MarkvacyTheme" android:supportsRtl="true">
         <profileable android:shell="true"/>
         <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>

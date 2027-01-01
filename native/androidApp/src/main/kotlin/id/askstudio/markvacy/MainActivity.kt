@@ -111,7 +111,7 @@ private class FrameProbe(private val window:Window) {
             fun ms(value:Long)=String.format(java.util.Locale.US,"%.1f",value/1e6)
             fun p95(list:List<Long>):String=if(list.isEmpty())"-" else ms(list.sorted()[(ceil(list.size*.95).toInt()-1).coerceIn(0,list.lastIndex)])
             return buildString {
-                appendLine("Markvacy Native 2.0.0-preview.2")
+                appendLine("Markvacy Native 2.0.0-preview.3")
                 appendLine("Android ${Build.VERSION.RELEASE} | Compose, tanpa WebView")
                 appendLine("Window FrameMetrics (bukan FPS presentasi)")
                 appendLine("Frame: ${total.size} | callback terlewat: $dropped")
