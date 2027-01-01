@@ -10,3 +10,17 @@ Fixture sintetis JPG 4000×3000 (12 MP), satu halaman, watermark, simpan lalu ub
 | Encode PNG sumber saat simpan ulang | 2 kali encode (sumber + hasil) | 1 kali (hasil) | source hash sama |
 
 Profil menunjukkan encode PNG adalah beban dominan. Source cache hanya menggunakan blob yang sudah dinormalisasi setelah save berhasil; batas 32 MB, dibersihkan saat mengganti/menutup dokumen, tidak diisi pada sesi terkunci. Tidak mengubah kualitas, crop, ukuran, format, kuota, enkripsi, dan source/edit recipe. Langkah berikutnya: profiling 1/5/20 halaman pada perangkat aktual, pemrosesan off-main-thread dengan Worker/OffscreenCanvas, optimasi metadata IndexedDB, lalu evaluasi WASM jika diperlukan. Jangan mengklaim target 30% secara umum sebelum benchmark lebih luas.
+
+## Reopen dan perubahan kecil (pengujian tambahan)
+
+Fixture sintetis PNG padat 4000×3000 (sumber 22,28 MB, hasil 23,05 MB), Chromium cloud, tiga percobaan masing-masing. Dokumen ditutup lalu dibuka ulang, tujuan watermark diedit, kemudian simpan perubahan metadata tanpa mengubah piksel. Waktu fungsi penyimpanan aktual, tanpa waktu tampilan dialog.
+
+| Alur | Sebelum (ms) | Sesudah (ms) | Median |
+|---|---:|---:|---|
+| Ubah watermark setelah dibuka kembali | 2934, 3301, 3582 | 1763, 1679, 1737 | 3301 → 1737 (47,4% lebih singkat) |
+| Simpan metadata saja setelah buka ulang | 3174, 3390, 3561 | 130, 117, 138 | 3390 → 130 (96,2% lebih singkat) |
+| Buka catatan lama, validasi sumber | 547, 510, 483 | 803, 795, 616 | 510 → 795 (tambahan validasi satu kali) |
+
+Sumber lama PNG diverifikasi bentuk/ukuran/opacity saat decode. Catatan internal baru ditandai agar halaman yang resep dan geometri tidak berubah dapat dipakai ulang tanpa decode/encode. Hasil perubahan watermark tetap memerlukan encode PNG; tidak ada perubahan ke kualitas lossy. Metadata saja tidak membutuhkan encoding. Penanda dihapus saat pengelolaan halaman, kunci atau pemulihan yang tidak terjamin. Sesi terkunci tidak menggunakan cache reuse. Hash sumber dan halaman tidak berubah pada pengujian.
+
+Reproduksi: `TANDA_TEST_SITE="$PWD" CHROMIUM_PATH=/path/to/chromium node scripts/benchmark-reopen-save.mjs`. Angka cloud tidak menjamin waktu pada HP pengguna; uji Android fisik masih diperlukan.

@@ -32,7 +32,7 @@ try{for(const [w,h,theme,motion] of [[320,568,'light','reduce'],[390,844,'dark',
  if(mobile)await p.locator('[data-dock-step="0"]').click();
  const download=p.waitForEvent('download');await p.locator('#download').click();await p.locator('#exportProgress').waitFor();assert.equal(await p.locator('#exportProgress').evaluate(e=>e.value),1);await download;
  await p.waitForFunction(()=>document.querySelector('#exportProgress').value===3&&!document.querySelector('#exportProgress').hidden);
- assert.match(await p.locator('#status').textContent(),/File siap/);await p.locator('#exportProgress').waitFor({state:'hidden'});
+ assert.match(await p.locator('#exportStatus').textContent(),/File siap/);await p.locator('#exportProgress').waitFor({state:'hidden'});
  const b=await p.evaluate(()=>meterTrace.filter(x=>x[0]==='exportProgress').map(x=>x[1]));assert.deepEqual([...new Set(b)],[0,1,2,3]);
  assert.deepEqual(errors,[]);console.log('PASS honest phase milestones, activity, smooth fill, completion dwell, reduced motion, actual save/export',w,h,theme,motion);await p.close();
 }}finally{await browser.close();await new Promise(r=>server.close(r))}

@@ -1,6 +1,6 @@
 # Rencana update Markvacy — 1 Januari 2027
 
-Status: disetujui. Progress simpan/ekspor berbasis fase nyata dan optimasi awal reuse sumber telah diterapkan; perbaikan lain masih backlog. Detail temuan: [audit iOS](AUDIT-IOS-2027-01-01.md).
+Status: disetujui. Progress simpan/ekspor konsisten, toast kontekstual, reuse sumber setelah buka ulang dan halaman tak berubah sudah diterapkan; perbaikan lain masih backlog. Detail temuan: [audit iOS](AUDIT-IOS-2027-01-01.md).
 
 ## A0. Progress simpan/ekspor — selesai
 - Penghitung fase kerja yang selesai, bukan perkiraan waktu palsu, label fase/halaman aktual, indikator aktivitas pada sisa track yang bergerak terus tanpa jeda kosong dan transisi fill 220 ms; sukses terlihat sekitar 340 ms sebelum dialog atau bar menghilang.
@@ -19,7 +19,7 @@ Status: disetujui. Progress simpan/ekspor berbasis fase nyata dan optimasi awal 
 Ukur dengan performance.mark/measure hanya timing lokal, tanpa telemetri dokumen: decode/render PDF, encode sumber/hasil, raster watermark, CRC/assembly ZIP/PDF, enkripsi, IndexedDB transaction, memory/long tasks. Fixture sintetis foto 12 MP, 1/5/20 halaman PDF, dokumen terkunci, ekspor PNG/JPG/PDF/ZIP, penyimpanan hampir penuh. Median/p95 dan ukuran file, peak memory bila tersedia, respon UI dan cancel. Ulang di Android fisik kelas menengah dan browser desktop/Safari; baseline belum diukur.
 
 ### B1: hilangkan pekerjaan berulang (JavaScript/native browser codec)
-**Sudah diterapkan sebagian:** gunakan canvas sumber halaman aktif yang sudah dinormalisasi; reuse PNG sumber setelah save sukses dalam cache RAM maksimal 32 MB, dibersihkan saat keluar/mengganti dokumen, tidak digunakan untuk sesi terkunci. Hasil watermark tetap dirender dan diencode sesuai resep. Benchmark awal: [PERFORMANCE.md](PERFORMANCE.md).
+**Sudah diterapkan sebagian:** gunakan sumber PNG terverifikasi dari dokumen tersimpan, skip decode/encode halaman yang resep dan geometri identik, dan gunakan canvas sumber halaman aktif yang sudah dinormalisasi; reuse PNG sumber setelah save sukses dalam cache RAM maksimal 32 MB, dibersihkan saat keluar/mengganti dokumen, tidak digunakan untuk sesi terkunci. Hasil watermark tetap dirender dan diencode sesuai resep. Benchmark awal: [PERFORMANCE.md](PERFORMANCE.md).
 - storeDocument saat ini decode halaman dan encode PNG sumber; jika watermark/crop aktif, encode PNG hasil kedua. Reuse blob sumber yang sudah dinormalisasi dan dipastikan sama, reuse hasil halaman dengan identitas revisi+resep yang identik; cache sementara terbatas, invalidasi perubahan crop/teks/filter/halaman/lock, tidak pernah menyimpan rahasia di cache persisten.
 - pageSource saat ini decode ulang; cache sesi dengan batas bytes/piksel; jangan encode ulang hanya karena rename/move bila perubahan metadata saja.
 - openSaveDialog dan transaksi save saat ini getAll records termasuk nilai dokumen. Profil lalu pisahkan metadata ringan/counter kuota dari payload; skema migrasi atomic, backwards/recovery-compatible; CAS revisi dan batas koleksi tetap berlaku.
