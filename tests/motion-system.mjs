@@ -10,13 +10,14 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,ar
 try{
  for(const [width,height,dark,reduced] of [[390,844,false,false],[320,568,true,false],[430,932,true,true]]){
   const p=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,colorScheme:dark?'dark':'light',reducedMotion:reduced?'reduce':'no-preference'});
+  await p.addInitScript(()=>{window.__motionExits=[];document.addEventListener('transitionrun',e=>{if(e.target instanceof HTMLDialogElement&&!e.target.open&&['opacity','translate','scale','display','overlay'].includes(e.propertyName))window.__motionExits.push({id:e.target.id,property:e.propertyName,time:performance.now()})},true)});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:'+server.address().port+'/app');
   await p.locator('#libraryDialog').waitFor();
   assert.equal(await p.evaluate(()=>document.querySelectorAll('dialog:not([data-motion-kind])').length),0,'all dialogs classified');
   const info=id=>p.locator(id).evaluate(d=>({open:d.open,kind:d.dataset.motionKind,opacity:getComputedStyle(d).opacity,display:getComputedStyle(d).display,pointer:getComputedStyle(d).pointerEvents,animations:d.getAnimations().map(a=>({name:a.animationName??a.transitionProperty,state:a.playState,duration:a.effect?.getTiming().duration}))}));
   async function settle(id){await p.waitForFunction(id=>document.querySelector(id).getAnimations().filter(a=>a.effect?.target===document.querySelector(id)).every(a=>a.playState==='finished'||a.playState==='idle'),id)}
   async function opened(id,kind){const a=await info(id);assert.equal(a.open,true,id);assert.equal(a.kind,kind);if(reduced)assert.equal(a.animations.length,0,id);else assert.ok(a.animations.some(x=>x.state==='running'&&Number(x.duration)>0),JSON.stringify(a));await settle(id);assert.equal(await p.locator(id).evaluate(d=>getComputedStyle(d).opacity),'1',id)}
-  async function closed(id){const a=await info(id);assert.equal(a.open,false,id+' logical dismiss');if(reduced)assert.equal(a.animations.length,0,id);else {assert.equal(a.pointer,'none',id+' no input interception');assert.ok(a.animations.some(x=>x.state==='running'),JSON.stringify(a))}await p.locator(id).waitFor({state:'hidden'})}
+  async function closed(id){const a=await info(id);assert.equal(a.open,false,id+' logical dismiss');if(reduced)assert.equal(a.animations.length,0,id);else {assert.equal(a.pointer,'none',id+' no input interception');if(!a.animations.some(x=>x.state==='running')){await p.waitForTimeout(40);assert.ok(await p.evaluate(id=>window.__motionExits.some(e=>e.id===id.slice(1)&&performance.now()-e.time<1200),id),JSON.stringify(a))}}await p.locator(id).waitFor({state:'hidden'})}
   // Real anchored menu from the collection. A native close must release focus and pointer handling immediately.
   await p.locator('#libraryMore').click();await opened('#libraryMenu','popover');
   await p.evaluate(()=>backAction());await closed('#libraryMenu');
