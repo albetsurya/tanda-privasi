@@ -54,13 +54,19 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER = 1001;
     private static final int STORAGE_PERM = 1002;
     private static final int CAMERA_PERM = 1003;
+    private static final int CAPTURE_CHOOSER_PERM = 1004;
+    private static final int CAMERA_CHOOSER = 1005;
+    private static final int MAX_PICKED = 20;
     private PermissionRequest pendingCameraPermission;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private Uri captureUri;
+    private File captureFile;
+    private static final long CAPTURE_TTL = 60L*60L*1000;
 
     // Chunked download sessions: id -> open output
     private static class Session {
-        String name; String mime; Uri uri; OutputStream out; File file; long bytes;
+        String name; String mime; Uri uri; OutputStream out; File file; long bytes; long expected=-1;
     }
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
 
@@ -98,6 +104,32 @@ public class MainActivity extends Activity {
                 }
                 c.addRow(row);return c;
             } catch(FileNotFoundException e) { return null; }
+        }
+        @Override public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}
+        @Override public int update(Uri u,ContentValues v,String s,String[] a){throw new UnsupportedOperationException();}
+        @Override public int delete(Uri u,String s,String[] a){throw new UnsupportedOperationException();}
+    }
+
+    // Camera capture gives the chosen camera app one temporary, writeable JPEG URI.
+    public static class CaptureProvider extends ContentProvider {
+        @Override public boolean onCreate(){return true;}
+        private File resolve(Uri uri) throws FileNotFoundException {
+            if(uri==null||!"content".equals(uri.getScheme())||!(getContext().getPackageName()+".capture").equals(uri.getAuthority())||uri.getQuery()!=null||uri.getFragment()!=null)
+                throw new FileNotFoundException("Invalid capture URI");
+            java.util.List<String> seg=uri.getPathSegments();
+            if(seg.size()!=1||!seg.get(0).matches("[a-f0-9-]{36}\\.jpg"))throw new FileNotFoundException("Invalid capture name");
+            File dir=new File(getContext().getCacheDir(),"markvacy-camera"),file=new File(dir,seg.get(0));
+            try{if(!file.getCanonicalFile().getParentFile().equals(dir.getCanonicalFile())||!file.isFile()||System.currentTimeMillis()-file.lastModified()>CAPTURE_TTL)throw new FileNotFoundException("Capture unavailable");}
+            catch(java.io.IOException e){throw new FileNotFoundException("Capture unavailable");}
+            return file;
+        }
+        @Override public ParcelFileDescriptor openFile(Uri uri,String mode)throws FileNotFoundException {
+            return ParcelFileDescriptor.open(resolve(uri),ParcelFileDescriptor.parseMode(mode));
+        }
+        @Override public String getType(Uri uri){return "image/jpeg";}
+        @Override public Cursor query(Uri uri,String[] projection,String selection,String[] args,String sort){
+            try{File f=resolve(uri);String[] cols=projection==null?new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE}:projection;MatrixCursor c=new MatrixCursor(cols);Object[] row=new Object[cols.length];for(int i=0;i<cols.length;i++){if(OpenableColumns.DISPLAY_NAME.equals(cols[i]))row[i]=f.getName();else if(OpenableColumns.SIZE.equals(cols[i]))row[i]=f.length();}c.addRow(row);return c;}
+            catch(FileNotFoundException e){return null;}
         }
         @Override public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}
         @Override public int update(Uri u,ContentValues v,String s,String[] a){throw new UnsupportedOperationException();}
@@ -439,96 +471,138 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void beginDownload(String id, String name, String mime) {
-            if (id == null || id.length() > 100 || sessions.size() >= 4 || sessions.containsKey(id)) return;
-            Session s = new Session();
+        public boolean beginDownload(String id, String name, String mime) {
+            return beginDownloadV2(id,name,mime,-1);
+        }
+
+        @JavascriptInterface
+        public boolean beginDownloadV2(String id,String name,String mime,long expected) {
+            if(id==null||id.length()>100||sessions.size()>=4||sessions.containsKey(id)||expected==0||expected>100L*1024*1024||expected< -1){
+                reportDownload(false,sanitize(name,mime),mime,"Tidak dapat menyiapkan unduhan");
+                return false;
+            }
+            Session part=new Session();
             try {
-                    s.name = sanitize(name, mime);
-                    s.mime = (mime == null || mime.isEmpty()) ? mimeFromName(s.name) : mime;
-                    if (Build.VERSION.SDK_INT >= 29) {
-                        ContentValues v = new ContentValues();
-                        v.put(MediaStore.Downloads.DISPLAY_NAME, s.name);
-                        v.put(MediaStore.Downloads.MIME_TYPE, s.mime);
-                        v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-                        v.put(MediaStore.Downloads.IS_PENDING, 1);
-                        s.uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-                        if (s.uri == null) throw new IllegalStateException("insert null");
-                        s.out = getContentResolver().openOutputStream(s.uri);
-                    } else {
-                        File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-                        if (!dir.exists()) dir.mkdirs();
-                        s.file = uniqueFile(dir, s.name);
-                        s.name = s.file.getName();
-                        s.out = new FileOutputStream(s.file);
-                    }
-                    if (s.out == null) throw new IllegalStateException("stream null");
-                    sessions.put(id, s);
-            } catch (Exception e) {
-                try { if(s.out!=null) s.out.close(); if(s.uri!=null) getContentResolver().delete(s.uri,null,null); if(s.file!=null)s.file.delete(); }catch(Exception ignored){}
-                toast("Gagal menyiapkan unduhan");
+                part.name=sanitize(name,mime);
+                part.mime=(mime==null||mime.isEmpty())?mimeFromName(part.name):mime;
+                part.expected=expected;
+                if(Build.VERSION.SDK_INT>=29){
+                    ContentValues values=new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME,part.name);
+                    values.put(MediaStore.Downloads.MIME_TYPE,part.mime);
+                    values.put(MediaStore.Downloads.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS);
+                    values.put(MediaStore.Downloads.IS_PENDING,1);
+                    part.uri=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+                    if(part.uri==null)throw new IllegalStateException("insert null");
+                    part.out=getContentResolver().openOutputStream(part.uri);
+                }else{
+                    File dir=Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    if(!dir.exists())dir.mkdirs();
+                    part.file=uniqueFile(dir,part.name);
+                    part.name=part.file.getName();
+                    part.out=new FileOutputStream(part.file);
+                }
+                if(part.out==null)throw new IllegalStateException("stream null");
+                sessions.put(id,part);
+                return true;
+            }catch(Exception e){
+                cleanupDownload(part);
+                reportDownload(false,part.name,part.mime,"Gagal menyiapkan unduhan");
+                return false;
             }
         }
 
         @JavascriptInterface
-        public void downloadChunk(String id, String base64) {
-            Session s = sessions.get(id);
-            if (s == null) return;
+        public boolean downloadChunk(String id,String base64) {
+            Session part=sessions.get(id);
+            if(part==null)return false;
             try {
-                byte[] data = Base64.decode(base64, Base64.DEFAULT);
-                synchronized (s) { if(s.bytes+data.length>100L*1024*1024)throw new IllegalStateException("limit"); s.out.write(data); s.bytes += data.length; }
-            } catch (Exception e) {
-                abort(id);
-                toast("Gagal menulis unduhan");
+                if(base64==null||base64.length()>(id.startsWith("legacy")?140000000:360000))throw new IllegalArgumentException("chunk size");
+                byte[] data=Base64.decode(base64,Base64.DEFAULT);
+                synchronized(part){
+                    if(part.bytes+data.length>100L*1024*1024||(part.expected>=0&&part.bytes+data.length>part.expected))throw new IllegalStateException("size");
+                    part.out.write(data);part.bytes+=data.length;
+                }
+                return true;
+            }catch(Exception e){
+                if(sessions.remove(id,part)){cleanupDownload(part);reportDownload(false,part.name,part.mime,"Gagal menulis unduhan");}
+                return false;
             }
         }
 
         @JavascriptInterface
         public void finishDownload(String id) {
-            runOnUiThread(() -> {
-                Session s = sessions.remove(id);
-                if (s == null) { toast("Unduhan gagal, coba lagi"); return; }
-                try {
-                    s.out.flush(); s.out.close();
-                    Uri viewUri = s.uri;
-                    if (Build.VERSION.SDK_INT >= 29 && s.uri != null) {
-                        ContentValues v = new ContentValues();
-                        v.put(MediaStore.Downloads.IS_PENDING, 0);
-                        getContentResolver().update(s.uri, v, null, null);
-                    } else if (s.file != null) {
-                        viewUri = Uri.fromFile(s.file);
-                    }
-                    toast("Tersimpan di Downloads: " + s.name);
-                    notifySaved(s.name, s.mime, viewUri);
-                } catch (Exception e) {
-                    toast("Gagal menyimpan file: " + e.getMessage());
+            Session part=sessions.remove(id);
+            if(part==null)return; // preparation/write failure has already been reported
+            try{
+                synchronized(part){
+                    if(part.bytes<=0||(part.expected>=0&&part.bytes!=part.expected))throw new IllegalStateException("incomplete");
+                    part.out.flush();part.out.close();part.out=null;
                 }
-            });
+                Uri viewUri=part.uri;
+                if(Build.VERSION.SDK_INT>=29&&part.uri!=null){
+                    ContentValues values=new ContentValues();values.put(MediaStore.Downloads.IS_PENDING,0);
+                    if(getContentResolver().update(part.uri,values,null,null)!=1)throw new IllegalStateException("not published");
+                    try(Cursor row=getContentResolver().query(part.uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(row!=null&&row.moveToFirst())part.name=row.getString(0);}
+                    catch(Exception ignored){}
+                }else if(part.file!=null)viewUri=Uri.fromFile(part.file);
+                reportDownload(true,part.name,part.mime,null);
+                notifySaved(part.name,part.mime,viewUri);
+            }catch(Exception e){
+                cleanupDownload(part);
+                reportDownload(false,part.name,part.mime,"Gagal menyimpan file");
+            }
         }
 
         @JavascriptInterface
-        public void failDownload(String id, String message) {
-            abort(id);
-            toast("Unduhan gagal: " + message);
+        public void failDownload(String id,String message) {
+            Session part=sessions.remove(id);
+            if(part!=null){
+                cleanupDownload(part);
+                reportDownload(false,part.name,part.mime,"Unduhan gagal");
+            }else if("x".equals(id)){toast("File unduhan tidak dapat dibaca");}
         }
 
-        // Legacy single-shot, kept for safety
         @JavascriptInterface
-        public void saveBase64(String name, String mime, String base64) {
-            String id = "legacy" + System.nanoTime();
-            beginDownload(id, name, mime);
-            downloadChunk(id, base64);
-            finishDownload(id);
+        public void failDownloadBeforeStart(String name) {
+            reportDownload(false,sanitize(name,""),mimeFromName(name==null?"":name),"File unduhan tidak dapat dibaca");
+        }
+
+        // Legacy single-shot compatibility.
+        @JavascriptInterface
+        public void saveBase64(String name,String mime,String base64) {
+            String id="legacy"+System.nanoTime();
+            if(beginDownload(id,name,mime)&&downloadChunk(id,base64))finishDownload(id);
         }
     }
 
-    private void abort(String id) {
-        Session s = sessions.remove(id);
-        if (s == null) return;
-        try { s.out.close(); } catch (Exception ignored) {}
-        try {
-            if (s.uri != null) getContentResolver().delete(s.uri, null, null);
-            if (s.file != null) s.file.delete();
-        } catch (Exception ignored) {}
+    private void cleanupDownload(Session part){
+        synchronized(part){try{if(part.out!=null)part.out.close();}catch(Exception ignored){}part.out=null;}
+        try{if(part.uri!=null)getContentResolver().delete(part.uri,null,null);if(part.file!=null)part.file.delete();}catch(Exception ignored){}
+    }
+
+    private static boolean documentMime(String mime){
+        return "image/png".equals(mime)||"image/jpeg".equals(mime)||"image/webp".equals(mime)||"application/pdf".equals(mime)||"application/zip".equals(mime);
+    }
+
+    private boolean trustedWebPage(){
+        if(web==null||web.getUrl()==null)return false;
+        Uri uri=Uri.parse(web.getUrl());
+        return "https".equals(uri.getScheme())&&"watermark.askstudio.web.id".equals(uri.getHost());
+    }
+
+    private void reportDownload(boolean success,String name,String mime,String error){
+        final String safeName=name==null?"":name;
+        final String fallback=success?"Tersimpan di Downloads: "+safeName:(error==null?"Unduhan gagal":error);
+        runOnUiThread(()->{
+            if(!documentMime(mime)||!trustedWebPage()){toast(fallback);return;}
+            try{
+                org.json.JSONObject payload=new org.json.JSONObject();
+                payload.put("success",success);payload.put("name",safeName);payload.put("error",error==null?org.json.JSONObject.NULL:error);
+                String js="(function(result){try{if(typeof window.markvacyNativeDownloadResult==='function'){window.markvacyNativeDownloadResult(result);return true;}}catch(e){}return false;})("+payload.toString()+")";
+                web.evaluateJavascript(js,result->{if(!"true".equals(result))toast(fallback);});
+            }catch(Exception e){toast(fallback);}
+        });
     }
 
     private void toast(String msg) {
@@ -572,9 +646,10 @@ public class MainActivity extends Activity {
     private void notifySaved(String name, String mime, Uri uri) {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            boolean quiet=documentMime(mime);String channel=quiet?"document-downloads":"downloads";
             if (Build.VERSION.SDK_INT >= 26) {
                 nm.createNotificationChannel(new NotificationChannel(
-                    "downloads", "Unduhan", NotificationManager.IMPORTANCE_DEFAULT));
+                    channel, quiet?"Ekspor dokumen":"Unduhan", quiet?NotificationManager.IMPORTANCE_LOW:NotificationManager.IMPORTANCE_DEFAULT));
             }
             Intent view = new Intent(Intent.ACTION_VIEW);
             view.setDataAndType(uri, mime);
@@ -582,8 +657,9 @@ public class MainActivity extends Activity {
             PendingIntent pi = PendingIntent.getActivity(this, 0, view,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             android.app.Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                ? new android.app.Notification.Builder(this, "downloads")
+                ? new android.app.Notification.Builder(this, channel)
                 : new android.app.Notification.Builder(this);
+            if(quiet&&Build.VERSION.SDK_INT<26)b.setPriority(android.app.Notification.PRIORITY_LOW).setDefaults(0).setSound(null).setVibrate(null);
             b.setSmallIcon(android.R.drawable.stat_sys_download_done)
              .setContentTitle("Unduhan selesai")
              .setContentText(name)
@@ -599,21 +675,102 @@ public class MainActivity extends Activity {
         "URL.createObjectURL=function(o){var u=origCreate(o);try{if(o instanceof Blob)blobs[u]=o;}catch(e){}return u;};" +
         "URL.revokeObjectURL=function(u){setTimeout(function(){delete blobs[u];},60000);return origRevoke(u);};" +
         "function send(blob,name){var id='dl'+Date.now()+Math.floor(Math.random()*1e6);" +
-        "AndroidBridge.beginDownload(id,name||'watermark-dokumen',blob.type||'');" +
+        "if(!AndroidBridge.beginDownloadV2(id,name||'watermark-dokumen',blob.type||'',blob.size))return;" +
         "blob.arrayBuffer().then(function(buf){var bytes=new Uint8Array(buf);var CH=262144;" +
         "function step(off){if(off>=bytes.length){AndroidBridge.finishDownload(id);return;}" +
         "var slice=bytes.subarray(off,Math.min(off+CH,bytes.length));var bin='';" +
         "for(var i=0;i<slice.length;i+=8192){bin+=String.fromCharCode.apply(null,slice.subarray(i,i+8192));}" +
-        "AndroidBridge.downloadChunk(id,btoa(bin));setTimeout(function(){step(off+CH);},0);}" +
+        "if(!AndroidBridge.downloadChunk(id,btoa(bin)))return;setTimeout(function(){step(off+CH);},0);}" +
         "step(0);}).catch(function(err){AndroidBridge.failDownload(id,String(err&&err.message||err));});}" +
         "window.__wmSendBlob=send;" +
         "document.addEventListener('click',function(e){var t=e.target;var a=t&&t.closest?t.closest('a[download]'):null;if(!a)return;" +
         "var href=a.href||'';if(href.indexOf('blob:')===0){e.preventDefault();e.stopPropagation();" +
         "var b=blobs[href];if(b){send(b,a.download);}else{fetch(href).then(function(r){return r.blob();})" +
-        ".then(function(bb){send(bb,a.download);}).catch(function(err){AndroidBridge.failDownload('x','blob tidak terbaca');});}}" +
+        ".then(function(bb){send(bb,a.download);}).catch(function(err){AndroidBridge.failDownloadBeforeStart(a.download);});}}" +
         "else if(href.indexOf('data:')===0){e.preventDefault();e.stopPropagation();" +
         "fetch(href).then(function(r){return r.blob();}).then(function(bb){send(bb,a.download);})" +
-        ".catch(function(err){AndroidBridge.failDownload('x','data tidak terbaca');});}},true);})();";
+        ".catch(function(err){AndroidBridge.failDownloadBeforeStart(a.download);});}},true);})();";
+
+    static boolean imageOnly(String[] acceptTypes){
+        boolean any=false;
+        if(acceptTypes==null)return false;
+        for(String group:acceptTypes){if(group==null)continue;for(String raw:group.split(",")){
+            String type=raw.trim().toLowerCase(java.util.Locale.ROOT);if(type.isEmpty())continue;
+            if(!(type.startsWith("image/")||type.matches("\\.(jpg|jpeg|png|webp|gif|bmp|heic|heif|avif)")))return false;
+            any=true;
+        }}
+        return any;
+    }
+
+    private boolean startChooser(Intent intent,int request){
+        try{startActivityForResult(intent,request);return true;}catch(RuntimeException e){return false;}
+    }
+
+    private Intent documentChooser(boolean image,boolean backup,boolean multiple){
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(image?"image/*":"*/*");
+        if(!image&&!backup)intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp","application/pdf"});
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,multiple);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        return intent;
+    }
+
+    private boolean launchImagePicker(boolean multiple){
+        if(Build.VERSION.SDK_INT>=33){
+            try{
+                Intent picker=new Intent(MediaStore.ACTION_PICK_IMAGES);picker.setType("image/*");
+                if(multiple){int max=Math.min(MAX_PICKED,MediaStore.getPickImagesMaxLimit());if(max<2)throw new IllegalStateException("photo picker limit");picker.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX,max);}
+                if(startChooser(picker,FILE_CHOOSER))return true;
+            }catch(RuntimeException|LinkageError ignored){}
+        }
+        Intent gallery=new Intent(Intent.ACTION_GET_CONTENT);
+        gallery.addCategory(Intent.CATEGORY_OPENABLE);gallery.setType("image/*");gallery.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,multiple);gallery.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        return startChooser(gallery,FILE_CHOOSER)||startChooser(documentChooser(true,false,multiple),FILE_CHOOSER);
+    }
+
+    private File captureDirectory(){return new File(getCacheDir(),"markvacy-camera");}
+    private void cleanupCaptures(){
+        File[] files=captureDirectory().listFiles();
+        if(files!=null)for(File f:files)if(f.isFile()&&f.getName().matches("[a-f0-9-]{36}\\.jpg")&&System.currentTimeMillis()-f.lastModified()>CAPTURE_TTL)f.delete();
+    }
+    private void resetCapture(boolean delete){
+        if(captureUri!=null){try{revokeUriPermission(captureUri,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(RuntimeException ignored){}}
+        if(delete&&captureFile!=null)captureFile.delete();captureUri=null;captureFile=null;
+    }
+    private boolean launchCapture(){
+        try{
+            cleanupCaptures();File dir=captureDirectory();if(!dir.isDirectory()&&!dir.mkdirs())return false;
+            File named=new File(dir,java.util.UUID.randomUUID()+".jpg");
+            if(!named.createNewFile())return false;captureFile=named;
+            captureUri=new Uri.Builder().scheme("content").authority(getPackageName()+".capture").appendPath(named.getName()).build();
+            Intent intent=new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            intent.putExtra(MediaStore.EXTRA_OUTPUT,captureUri);intent.setClipData(android.content.ClipData.newRawUri("Markvacy",captureUri));
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            if(startChooser(intent,CAMERA_CHOOSER))return true;
+        }catch(Exception ignored){}
+        resetCapture(true);return false;
+    }
+    private void cancelChooser(String message){
+        ValueCallback<Uri[]> callback=fileCallback;fileCallback=null;resetCapture(true);
+        if(callback!=null)callback.onReceiveValue(null);
+        if(message!=null)toast(message);
+    }
+
+    private void deliverChooser(Uri[] result){
+        ValueCallback<Uri[]> callback=fileCallback;fileCallback=null;
+        if(callback==null)return;
+        if(result==null||result.length==0){callback.onReceiveValue(null);return;}
+        // A renderer-side loading affordance can start before WebView reads URI contents.
+        // Deliver once even if the renderer is busy or the old web version lacks the hook.
+        java.util.concurrent.atomic.AtomicBoolean delivered=new java.util.concurrent.atomic.AtomicBoolean(false);
+        Runnable deliver=()->{if(delivered.compareAndSet(false,true))callback.onReceiveValue(result);};
+        if(!trustedWebPage()){deliver.run();return;}
+        try{
+            web.postDelayed(deliver,100);
+            web.evaluateJavascript("if(typeof window.markvacyNativePickerReturned==='function')window.markvacyNativePickerReturned()",response->deliver.run());
+        }catch(RuntimeException ignored){deliver.run();}
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -688,20 +845,20 @@ public class MainActivity extends Activity {
             }
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
-                if (fileCallback != null) fileCallback.onReceiveValue(null);
-                fileCallback = callback;
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("*/*");
-                boolean backup=false;for(String type:params.getAcceptTypes())if(type!=null&&(type.contains("markvacy")||type.contains("octet-stream")))backup=true;
-                if(!backup)intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/jpeg", "image/png", "image/webp", "application/pdf"});
-                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
-                try {
-                    startActivityForResult(intent, FILE_CHOOSER);
-                } catch (Exception e) {
-                    fileCallback = null;
-                    Toast.makeText(MainActivity.this, "Tidak ada aplikasi pemilih file", Toast.LENGTH_LONG).show();
-                    return false;
+                if(fileCallback!=null)cancelChooser(null);
+                fileCallback=callback;
+                boolean multiple=params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE;
+                String[] types=params.getAcceptTypes();
+                boolean image=imageOnly(types),backup=false;
+                if(types!=null)for(String type:types)if(type!=null&&(type.contains("markvacy")||type.contains("octet-stream")))backup=true;
+                if(image&&params.isCaptureEnabled()){
+                    if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){
+                        try{requestPermissions(new String[]{Manifest.permission.CAMERA},CAPTURE_CHOOSER_PERM);}catch(RuntimeException e){cancelChooser("Izin kamera tidak dapat diminta");}
+                    }else if(!launchCapture())cancelChooser("Kamera tidak tersedia");
+                }else if(image){
+                    if(!launchImagePicker(multiple))cancelChooser("Tidak ada aplikasi pemilih foto");
+                }else if(!startChooser(documentChooser(false,backup,multiple),FILE_CHOOSER)){
+                    cancelChooser("Tidak ada aplikasi pemilih file");
                 }
                 return true;
             }
@@ -765,6 +922,12 @@ public class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==CAPTURE_CHOOSER_PERM){
+            if(fileCallback==null)return;
+            if(grantResults.length==0||grantResults[0]!=PackageManager.PERMISSION_GRANTED)cancelChooser("Izin kamera tidak diberikan");
+            else if(!launchCapture())cancelChooser("Kamera tidak tersedia");
+            return;
+        }
         if(requestCode!=CAMERA_PERM)return;PermissionRequest request=pendingCameraPermission;pendingCameraPermission=null;
         if(request==null)return;
         try{if(isAllowedCameraRequest(request)&&grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED&&checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});else request.deny();}catch(RuntimeException ignored){}
@@ -773,23 +936,29 @@ public class MainActivity extends Activity {
     protected void onDestroy(){
         if(android.os.Build.VERSION.SDK_INT>=30)DocBiometrics.cancel(this);
         if(pendingCameraPermission!=null){try{pendingCameraPermission.deny();}catch(RuntimeException ignored){}pendingCameraPermission=null;}
+        if(fileCallback!=null)cancelChooser(null);
         super.onDestroy();
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == FILE_CHOOSER && fileCallback != null) {
-            Uri[] result = null;
-            if (resultCode == RESULT_OK && data != null) {
-                if(data.getClipData()!=null) {
-                    int count=Math.min(20,data.getClipData().getItemCount());
-                    result=new Uri[count];
-                    for(int i=0;i<count;i++)result[i]=data.getClipData().getItemAt(i).getUri();
-                } else if(data.getData()!=null)result=new Uri[]{data.getData()};
+        if(requestCode==CAMERA_CHOOSER){
+            if(resultCode==RESULT_OK&&captureUri!=null&&captureFile!=null&&captureFile.length()>0){
+                Uri result=captureUri;resetCapture(false);deliverChooser(new Uri[]{result});
+            }else{resetCapture(true);deliverChooser(null);}
+            return;
+        }
+        if(requestCode==FILE_CHOOSER&&fileCallback!=null){
+            java.util.ArrayList<Uri> selected=new java.util.ArrayList<>();
+            if(resultCode==RESULT_OK&&data!=null){
+                if(data.getClipData()!=null){
+                    int count=data.getClipData().getItemCount();
+                    if(count>MAX_PICKED){cancelChooser("Maksimal 20 file sekali pilih");return;}
+                    for(int i=0;i<count;i++){Uri uri=data.getClipData().getItemAt(i).getUri();if(uri==null||!"content".equals(uri.getScheme())){cancelChooser("File yang dipilih tidak dapat dibaca");return;}selected.add(uri);}
+                }else if(data.getData()!=null){if(!"content".equals(data.getData().getScheme())){cancelChooser("File yang dipilih tidak dapat dibaca");return;}selected.add(data.getData());}
             }
-            fileCallback.onReceiveValue(result);
-            fileCallback = null;
+            deliverChooser(selected.isEmpty()?null:selected.toArray(new Uri[0]));
         }
     }
 

@@ -42,7 +42,7 @@ The release keystore is stored locally only and is never committed to this repos
 Not committed: `release.keystore`, `keystore-password.txt`, built `*.apk` files, and build artifacts. See `.gitignore`.
 
 
-Distribution: the signed APK is hosted directly at https://downloads.askstudio.web.id/markvacy/1.0.13/Markvacy.apk. GitHub stores code and release metadata only.
+Distribution: the signed APK is hosted directly at https://downloads.askstudio.web.id/markvacy/1.0.14/Markvacy.apk. GitHub stores code and release metadata only.
 
 ### Pembaruan versi (1.0.6+)
 Saat app dibuka, workspace mengambil `/downloads/android.json` pada origin lama yang sama, membandingkan versi dengan `AndroidBridge.getAppVersion()`, dan menampilkan banner bila ada versi lebih baru. Menu koleksi menyediakan pengecekan manual. Versi 1.0.8+ mengunduh dari CDN langsung melalui bridge native ke cache privat; versi lebih lama membutuhkan satu kali pemasangan melalui browser. Android tetap meminta persetujuan pemasangan. Tidak ada update diam-diam atau transmisi dokumen lokal. Pertahankan package ID, sertifikat penandatanganan, dan origin lama; naikkan versionCode/versionName untuk setiap rilis. Unggah APK versi immutable ke R2 dan verifikasi hash/signature sebelum memperbarui JSON.
@@ -76,3 +76,6 @@ Inherits camera and Sharesheet from 1.0.12. Optional strong biometric unlocking 
 3. Test, commit, deploy worker cache policy + web assets, publish downloads/android.json last. The manifest has no-store; APK remains immutable. `scripts/deploy.mjs` enforces revision, no downgrade and official verified CDN.
 4. App checks on launch, resume (30s debounce), reconnect, manual menu, and every five minutes when foreground. Native update takes priority; web-only update uses in-app reload at the same origin. No forced install, no silent reload of unsaved changes.
 5. Verify public metadata/HTML revision on **both** domains, direct APK bytes and no browser redirect with bridge, and mobile landing. Android OS still requires user installation approval. If physical crash occurs, publish higher versionCode recovery using known-good code and same signer; never clear data.
+
+### 1.0.14
+Image-only requests now prefer the Android Photo Picker (API 33+), with image-only legacy gallery/file fallback. Mixed/PDF and backup requests continue to use the document picker. Native camera fallback uses an expiring app-private capture URI. On successful selection the native wrapper signals the web import loading surface before delivering the picked URI. The download bridge verifies the expected byte count, flushes/closes output, and finalizes MediaStore before reporting success; the web toast handles that result if available, with native feedback as a fallback. Android's document-download notification stays low-priority. Compiled and signed with the existing production signer. Physical picker, camera, file writing and native relaunch still require device testing.
