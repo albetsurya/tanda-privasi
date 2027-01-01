@@ -1011,6 +1011,8 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         Text("${f.documents.size} dokumen",fontSize=12.sp,fontWeight=FontWeight.Normal,color=p.muted,modifier=Modifier.padding(top=3.dp,bottom=6.dp))
     }
 }
+internal fun paperEntryPhase(progress:Float,index:Int)=((progress-index*.10f)/.80f).coerceIn(0f,1f)
+internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.math.sin(phase*kotlin.math.PI).toFloat()
 @Composable private fun FolderArt(tone:Int,count:Int,modifier:Modifier,selected:Boolean,pressed:Boolean,entrance:()->Float){
     val palette=LocalPalette.current
     val pocket=when(tone){0->Color(0xFFF2B4B6);1->Color(0xFFB6C6F1);else->Color(0xFFAFD9CB)}
@@ -1030,8 +1032,8 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         for(i in 0 until n){
             val side=i-(n-1)/2f
             // Paper-specific lift and spread, settled by the end of the shared entry animation.
-            val phase=((entrance()-i*.10f)/.80f).coerceIn(0f,1f)
-            val lift=kotlin.math.sin(phase*kotlin.math.PI).toFloat()
+            val phase=paperEntryPhase(entrance(),i)
+            val lift=paperEntryLift(phase)
             val spread=max(fan,lift*.48f)
             val paperW=w*(if(n==1).47f else .33f-.045f*spread)
             val paperCenter=w*(.5f+side*(if(n==2).25f+.075f*spread else .267f+.032f*spread))

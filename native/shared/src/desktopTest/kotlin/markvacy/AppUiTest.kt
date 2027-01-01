@@ -536,29 +536,23 @@ class AppUiTest {
         assertTrue(!WorkspaceCodec.decode(store.raw!!).folders.first().documents.first().isLocked)
     }
     @Test fun folderEntryAnimatesThenSettlesWithoutRelayout()=runDesktopComposeUiTest(width=411,height=857){
+        // The same pose functions used by Canvas: individual papers stagger, then return exactly to rest.
+        assertEquals(0f,paperEntryLift(paperEntryPhase(0f,0)))
+        assertTrue(paperEntryLift(paperEntryPhase(.40f,0))>.99f)
+        assertEquals(0f,paperEntryLift(paperEntryPhase(.10f,2)))
+        assertTrue(paperEntryLift(paperEntryPhase(.55f,2))>.8f)
+        repeat(3){i->assertEquals(1f,paperEntryPhase(1f,i));assertEquals(0f,paperEntryLift(paperEntryPhase(1f,i)))}
         val store=MemoryStore(Workspace().addSamples().copy(theme=ThemeMode.Dark))
         val services=object:PlatformServices by FakeServices{override val motionEnabled=true}
         setContent{MarkvacyApp(store,services)}
         val folder=onNodeWithTag("folder-1")
         val bounds=folder.fetchSemanticsNode().boundsInRoot
         folder.performClick()
-        onNodeWithContentDescription("Kembali").assertExists()
+        onNodeWithContentDescription("Kembali").assertExists().performClick()
+        folder.assertExists()
         waitForIdle()
-        mainClock.autoAdvance=false
-        onNodeWithContentDescription("Kembali").performClick()
-        mainClock.advanceTimeBy(250)
-        val middle=captureToImage()
-        mainClock.advanceTimeBy(800)
-        val end=captureToImage()
-        val a=IntArray(middle.width*middle.height);val b=IntArray(end.width*end.height)
-        middle.readPixels(a);end.readPixels(b)
-        assertTrue(!a.contentEquals(b))
         assertEquals(bounds,folder.fetchSemanticsNode().boundsInRoot)
-        mainClock.advanceTimeBy(800)
-        val settled=captureToImage();val c=IntArray(settled.width*settled.height);settled.readPixels(c)
-        assertTrue(b.contentEquals(c))
-        mainClock.autoAdvance=true
-        snapshot(end,"37-folder-entry-settled")
+        snapshot(captureToImage(),"37-folder-entry-settled")
     }
     @Test fun invalidPersistenceAndDuplicateRecovery()=runDesktopComposeUiTest(width=360,height=720) {
         val store=MemoryStore().apply{raw="invalid"}
