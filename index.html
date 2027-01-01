@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="markvacy-web-revision" content="20270101070135">
+<meta name="markvacy-web-revision" content="20270101072006">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" id="themeColor" content="#f5f5f7">
 <script>
@@ -4392,9 +4392,22 @@ const motionProbeActions={
  menuTheme:'Tema: buka',closeTheme:'Tema: tutup',selectAll:'Seleksi: semua',selectCancel:'Seleksi: tutup'
 };
 let motionProbe=null,motionProbeSample=null,motionProbeReport='',motionProbeTimeout=0,motionProbeObserver=null,motionProbeControl=null;
+function nativeProbeGroup(name){
+ if(name==='Kontrol: diam')return 1;
+ if(name==='Kontrol: transform')return 2;
+ if(name==='Kontrol: translate/scale')return 3;
+ if(name.startsWith('Popover'))return 4;
+ if(name.startsWith('Tambah'))return 5;
+ if(name.startsWith('Scan'))return 6;
+ if(name.startsWith('Folder'))return 7;
+ if(name.startsWith('Panel'))return 8;
+ return 0;
+}
+function markNativeProbe(group){if(motionProbe?.native)try{window.AndroidBridge.markNativeFrameProbe(group)}catch{}}
 const probePercentile=(values,q)=>{if(!values.length)return null;const a=[...values].sort((x,y)=>x-y);return Math.round(a[Math.floor((a.length-1)*q)]*10)/10};
 function finishProbeSample(){
  const p=motionProbeSample;if(!p)return;motionProbeSample=null;cancelAnimationFrame(p.raf);clearTimeout(p.timer);
+ markNativeProbe(0);
  if(p.gaps.length>=2&&motionProbe){
   const end=performance.now(),dt=Math.round(end-p.start);
   motionProbe.samples.push({name:p.name,start:p.start,end,dt,frames:p.gaps.length,p50:probePercentile(p.gaps,.5),p95:probePercentile(p.gaps,.95),max:Math.round(Math.max(...p.gaps)*10)/10,over25:p.gaps.filter(x=>x>25).length});
@@ -4404,6 +4417,7 @@ function beginProbeSample(name,duration=650){
  if(!motionProbe||document.hidden||motionProbe.samples.length>=32)return;
  if(motionProbeSample&&performance.now()-motionProbeSample.start<80)return;
  finishProbeSample();
+ markNativeProbe(nativeProbeGroup(name));
  const p={name,start:performance.now(),last:performance.now(),gaps:[],raf:0,timer:0};motionProbeSample=p;
  const tick=t=>{if(motionProbeSample!==p)return;const gap=t-p.last;if(gap>0)p.gaps.push(gap);p.last=t;if(t-p.start>=duration||p.gaps.length>=180)finishProbeSample();else p.raf=requestAnimationFrame(tick)};
  p.raf=requestAnimationFrame(tick);
@@ -4431,6 +4445,10 @@ function finishMotionProbe(){
   lines.push(s.name+': n='+s.frames+' | median '+s.p50+' | p95 '+s.p95+' | max '+s.max+' | >25ms '+s.over25+' | long task '+(p.longTaskSupported?tasks.length:'n/a'));
  }
  if(!p.samples.length)lines.push('Belum ada sampel. Coba ulangi pengukuran.');
+ if(p.native){
+  try{const native=window.AndroidBridge.finishNativeFrameProbe();if(typeof native==='string'&&native.length<=6000&&native.startsWith('Native Android Window'))lines.push('',native.trim())}
+  catch{lines.push('','Pengukuran frame native tidak tersedia.')}
+ }
  motionProbeReport=lines.join('\n');return motionProbeReport;
 }
 function showMotionProbe(){
@@ -4444,6 +4462,9 @@ async function startMotionProbe(){
  if(motionProbe)return;
  motionProbeReport='';motionProbe={samples:[],longTasks:[],longTaskSupported:false,controlRunning:true};
  const p=motionProbe;
+ if(typeof window.AndroidBridge?.startNativeFrameProbe==='function'&&typeof window.AndroidBridge?.markNativeFrameProbe==='function'&&typeof window.AndroidBridge?.finishNativeFrameProbe==='function'){
+  try{window.AndroidBridge.startNativeFrameProbe();p.native=true}catch{}
+ }
  try{if(PerformanceObserver.supportedEntryTypes?.includes('longtask')){
   motionProbeObserver=new PerformanceObserver(list=>probeLongTasks(list.getEntries()));motionProbeObserver.observe({type:'longtask'});p.longTaskSupported=true;
  }}catch{}

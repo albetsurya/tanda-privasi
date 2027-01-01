@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
     private static final int MAX_PICKED = 20;
     private PermissionRequest pendingCameraPermission;
     private WebView web;
+    private volatile NativeFrameProbe nativeFrameProbe;
     private ValueCallback<Uri[]> fileCallback;
     private String nextImportSource;
     private long nextImportSourceAt;
@@ -386,7 +387,110 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Window frame timing is opt-in, bounded and kept only in memory.
+    // No content, document identifiers, screenshots or unique device IDs.
+    private static final class NativeFrameProbe {
+        private static final int GROUPS=9, LIMIT=720;
+        private static final String[] LABELS={"Semua","Diam","Transform","Translate/scale","Popover","Tambah","Scan","Folder","Panel"};
+        private final MainActivity owner;
+        private final long[][] total=new long[GROUPS][LIMIT],gpu=new long[GROUPS][LIMIT],draw=new long[GROUPS][LIMIT],sync=new long[GROUPS][LIMIT],delay=new long[GROUPS][LIMIT];
+        private final int[] counts=new int[GROUPS],missed=new int[GROUPS],deadlineKnown=new int[GROUPS];
+        private volatile boolean active;
+        private volatile int phase;
+        private volatile long phaseAt;
+        private android.os.HandlerThread thread;
+        private Window.OnFrameMetricsAvailableListener listener;
+        private final android.os.Handler main=new android.os.Handler(android.os.Looper.getMainLooper());
+        private final Runnable expiry=()->stopOnMain();
+        private double refresh;
+        private boolean accelerated,powerSave,registered;
+        private int providerMajor=-1,dropped;
+        private volatile String state="starting";
+
+        NativeFrameProbe(MainActivity owner){this.owner=owner;}
+        void startOnMain(){
+            try{
+                if(owner.isFinishing()||owner.isDestroyed()||owner.web==null||!owner.web.isAttachedToWindow()){state="unavailable";return;}
+                accelerated=owner.web.isHardwareAccelerated();
+                android.view.Display display=owner.web.getDisplay();
+                refresh=display==null?0:display.getRefreshRate();
+                android.os.PowerManager power=(android.os.PowerManager)owner.getSystemService(POWER_SERVICE);
+                powerSave=power!=null&&power.isPowerSaveMode();
+                if(Build.VERSION.SDK_INT>=26){
+                    PackageInfo info=WebView.getCurrentWebViewPackage();
+                    if(info!=null&&info.versionName!=null)try{providerMajor=Integer.parseInt(info.versionName.split("\\.")[0]);}catch(NumberFormatException ignored){}
+                }
+                thread=new android.os.HandlerThread("MarkvacyFrameProbe");thread.start();
+                listener=(window,metrics,drop)->{
+                    try{record(metrics,drop);}
+                    catch(RuntimeException|LinkageError ignored){state="partial";active=false;main.post(()->stopOnMain());}
+                };
+                active=true;
+                owner.getWindow().addOnFrameMetricsAvailableListener(listener,new android.os.Handler(thread.getLooper()));
+                registered=true;state="recording";main.postDelayed(expiry,60000);
+            }catch(RuntimeException|LinkageError e){state="unavailable";stopOnMain();}
+        }
+        void mark(int group){phaseAt=System.nanoTime();phase=group>0&&group<GROUPS?group:0;}
+        private synchronized void record(android.view.FrameMetrics m,int drop){
+            if(!active)return;
+            dropped+=Math.max(0,drop);
+            if(m.getMetric(android.view.FrameMetrics.FIRST_DRAW_FRAME)==1)return;
+            long t=m.getMetric(android.view.FrameMetrics.TOTAL_DURATION);if(t<0)return;
+            long g=-1,deadline=-1;
+            if(Build.VERSION.SDK_INT>=31){g=m.getMetric(android.view.FrameMetrics.GPU_DURATION);deadline=m.getMetric(android.view.FrameMetrics.DEADLINE);}
+            long d=m.getMetric(android.view.FrameMetrics.DRAW_DURATION),s=m.getMetric(android.view.FrameMetrics.SYNC_DURATION),u=m.getMetric(android.view.FrameMetrics.UNKNOWN_DELAY_DURATION);
+            add(0,t,g,d,s,u,deadline);
+            int group=phase;
+            if(group!=0&&(Build.VERSION.SDK_INT<26||m.getMetric(android.view.FrameMetrics.INTENDED_VSYNC_TIMESTAMP)>=phaseAt))add(group,t,g,d,s,u,deadline);
+        }
+        private void add(int group,long t,long g,long d,long s,long u,long deadline){
+            int n=counts[group];if(n>=LIMIT)return;
+            total[group][n]=t;gpu[group][n]=g;draw[group][n]=d;sync[group][n]=s;delay[group][n]=u;counts[group]++;
+            if(deadline>0){deadlineKnown[group]++;if(t>=deadline)missed[group]++;}
+        }
+        private static String percentile(long[] values,int n,boolean max){
+            long[] sorted=new long[n];int count=0;for(int i=0;i<n;i++)if(values[i]>=0)sorted[count++]=values[i];
+            if(count==0)return "-";
+            java.util.Arrays.sort(sorted,0,count);
+            return String.format(java.util.Locale.US,"%.1f",sorted[max?count-1:(int)Math.floor((count-1)*.95)]/1000000.0);
+        }
+        synchronized String finishReport(){
+            active=false;
+            if("recording".equals(state))state="stopped";
+            StringBuilder out=new StringBuilder("Native Android Window (durasi frame, bukan FPS layar)\n");
+            out.append("Status: ").append(state).append(" | HW acceleration: ").append(accelerated?"ya":"tidak");
+            out.append(" | Refresh layar: ").append(String.format(java.util.Locale.US,"%.1f",refresh)).append("Hz");
+            out.append(" | Hemat daya: ").append(powerSave?"ya":"tidak").append(" | WebView provider: ").append(providerMajor<0?"-":String.valueOf(providerMajor)).append("\n");
+            out.append("Callback terlewat: ").append(dropped).append("\n");
+            for(int i=0;i<GROUPS;i++){
+                int n=counts[i];if(n==0&&i!=0)continue;
+                out.append(LABELS[i]).append(": n=").append(n)
+                  .append(" | total p95/max ").append(percentile(total[i],n,false)).append("/").append(percentile(total[i],n,true))
+                  .append(" | GPU p95 ").append(percentile(gpu[i],n,false))
+                  .append(" | draw/sync/delay p95 ").append(percentile(draw[i],n,false)).append("/").append(percentile(sync[i],n,false)).append("/").append(percentile(delay[i],n,false))
+                  .append(" | deadline miss ").append(deadlineKnown[i]==0?"-":missed[i]+"/"+deadlineKnown[i]).append("\n");
+            }
+            main.post(()->stopOnMain());return out.toString();
+        }
+        void stopOnMain(){
+            active=false;main.removeCallbacks(expiry);
+            if("recording".equals(state))state="stopped";
+            if(registered){try{owner.getWindow().removeOnFrameMetricsAvailableListener(listener);}catch(RuntimeException ignored){}registered=false;}
+            listener=null;
+            if(thread!=null){thread.quitSafely();thread=null;}
+        }
+    }
+
     public class Bridge {
+        @JavascriptInterface public void startNativeFrameProbe(){
+            runOnUiThread(()->{
+                NativeFrameProbe old=nativeFrameProbe;if(old!=null)old.stopOnMain();
+                if(!trustedWebPage())return;
+                NativeFrameProbe probe=new NativeFrameProbe(MainActivity.this);nativeFrameProbe=probe;probe.startOnMain();
+            });
+        }
+        @JavascriptInterface public void markNativeFrameProbe(int group){NativeFrameProbe p=nativeFrameProbe;if(p!=null)p.mark(group);}
+        @JavascriptInterface public String finishNativeFrameProbe(){NativeFrameProbe p=nativeFrameProbe;return p==null?"Native Android Window: belum tersedia":p.finishReport();}
         @JavascriptInterface public void setNextImportSource(String source){markImportSource(source);}
         @JavascriptInterface public boolean docBiometricAvailable(){return android.os.Build.VERSION.SDK_INT>=30 && DocBiometrics.available(MainActivity.this);}
         @JavascriptInterface public boolean hasDocBiometric(String id,String salt){return docBiometricAvailable() && DocBiometrics.has(MainActivity.this,id,salt);}
@@ -974,6 +1078,11 @@ public class MainActivity extends Activity {
         if("permission".equals(updateStatus)&&Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls())updateStatus="ready";
     }
 
+    @Override protected void onPause(){
+        NativeFrameProbe p=nativeFrameProbe;if(p!=null)p.stopOnMain();
+        super.onPause();
+    }
+
     private boolean isAllowedCameraRequest(PermissionRequest request){
         if(request==null)return false;Uri origin=request.getOrigin();
         if(origin==null||!"https".equals(origin.getScheme())||!"watermark.askstudio.web.id".equals(origin.getHost())||(origin.getPort()!=-1&&origin.getPort()!=443))return false;
@@ -994,6 +1103,7 @@ public class MainActivity extends Activity {
     }
     @Override
     protected void onDestroy(){
+        NativeFrameProbe p=nativeFrameProbe;if(p!=null)p.stopOnMain();nativeFrameProbe=null;
         if(android.os.Build.VERSION.SDK_INT>=30)DocBiometrics.cancel(this);
         if(pendingCameraPermission!=null){try{pendingCameraPermission.deny();}catch(RuntimeException ignored){}pendingCameraPermission=null;}
         if(fileCallback!=null)cancelChooser(null);
