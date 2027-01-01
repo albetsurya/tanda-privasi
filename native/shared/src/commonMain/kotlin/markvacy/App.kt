@@ -987,31 +987,38 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     val p=LocalPalette.current
     val motion=LocalMotion.current
     val source=remember{MutableInteractionSource()};val pressed by source.collectIsPressedAsState();val focused by source.collectIsFocusedAsState()
-    val tint=if(p==dark)Color(0xFF15392E)else Color(0xFFDCEDE6)
+    val tint=if(p==dark)Color(0xFF1C2D28)else Color(0xFFE5F0EB)
     val fill by animateColorAsState(if(selected)tint else if(pressed)p.secondary else p.bg,spatialSpring(motion,650f),label="document selection")
     Column(Modifier.background(fill)){
         Row(Modifier.fillMaxWidth().background(fill)
             .then(if(focused)Modifier.border(1.5.dp,p.accent)else Modifier)
             .combinedClickable(role=Role.Button,interactionSource=source,indication=null,onClick=onClick,onLongClick=onLong)
-            .semantics{this.selected=selected}.testTag("document-${d.id}").padding(vertical=10.dp,horizontal=PageInset),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+            .semantics{this.selected=selected}.testTag("document-${d.id}").padding(vertical=8.dp,horizontal=PageInset),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
             val asset=d.assets.firstOrNull()
             Box(Modifier.size(62.dp,64.dp).testTag("documentThumb-${d.id}")){
                 if(d.isLocked)Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(p.secondary),contentAlignment=Alignment.Center){Glyph("lock",p.accent,Modifier.size(26.dp))}
                 else if(asset==null)PaperPreview(Modifier.fillMaxSize())
                 else LocalPage(asset,services,Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(p.secondary),true)
-                if(choosing)androidx.compose.animation.AnimatedVisibility(selected,modifier=Modifier.align(Alignment.BottomEnd).offset(x=3.dp,y=3.dp),enter=scaleIn(spatialSpring(motion,850f),initialScale=.65f),exit=scaleOut(spatialSpring(motion,850f),targetScale=.65f)){
-                    Box(Modifier.size(23.dp).clip(CircleShape).background(p.accent).border(2.dp,tint,CircleShape).testTag("documentCheck-${d.id}"),contentAlignment=Alignment.Center){
-                        Glyph("check",if(p==dark)p.bg else Color.White,Modifier.size(15.dp))
-                    }
-                }
+
             }
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
                 Text(d.name,fontSize=BodySize,fontWeight=FontWeight.Medium,maxLines=2,overflow=TextOverflow.Ellipsis)
                 Text(listOf(if(d.isLocked)"Terkunci" else if(d.isSample)"Contoh" else if(d.baked||d.watermark.text().isNotBlank())"Watermark" else "Asli","${d.pages} halaman",d.created.takeIf{it.isNotEmpty()},if(d.favorite)"Favorit" else null,d.tag.takeIf{it.isNotEmpty()}).filterNotNull().joinToString(" · "),fontSize=13.sp,color=p.muted,maxLines=2)
             }
+            // In selection mode every row has the same trailing accessory slot.
+            // The entire row toggles selection; the thumbnail remains unobstructed.
+            if(choosing){
+                val checkScale by animateFloatAsState(if(selected)1f else .92f,spatialSpring(motion,850f),label="trailing check")
+                val checkFill by animateColorAsState(if(selected)p.primary else Color.Transparent,spatialSpring(motion,850f),label="check fill")
+                Box(Modifier.size(24.dp).graphicsLayer{scaleX=checkScale;scaleY=checkScale}.clip(CircleShape)
+                    .background(checkFill).border(1.5.dp,if(selected)p.primary else p.muted,CircleShape)
+                    .testTag("documentCheck-${d.id}"),contentAlignment=Alignment.Center){
+                    if(selected)Glyph("check",Color.White,Modifier.size(16.dp))
+                }
+            }
         }
-        // Constant height divider, invisible on selection (no layout jump).
-        HorizontalDivider(Modifier.padding(start=90.dp,end=PageInset),color=if(selected)tint else p.line.copy(alpha=.52f))
+        // Constant-height inset separators keep selected rows distinct.
+        HorizontalDivider(Modifier.padding(start=90.dp,end=PageInset),color=p.line.copy(alpha=if(selected).38f else .52f))
     }
 }
 @Composable private fun LocalPage(asset:PageAsset,services:PlatformServices,modifier:Modifier,thumb:Boolean=false){

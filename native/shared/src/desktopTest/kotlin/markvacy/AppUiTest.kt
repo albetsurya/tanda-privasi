@@ -404,7 +404,7 @@ class AppUiTest {
         onNodeWithTag("purpose").assertTextContains("DRAFT UJI")
         snapshot(captureToImage(),"32-editor-dismiss")
     }
-    @Test fun selectionBadgesStayOnFolderAndThumbnail()=runDesktopComposeUiTest(width=411,height=857){
+    @Test fun selectionBadgesStayOnFolderAndTrailingEdge()=runDesktopComposeUiTest(width=411,height=857){
         val fixture=Workspace().addSamples().copy(theme=ThemeMode.Dark)
         val store=MemoryStore(fixture)
         setContent{MarkvacyApp(store,FakeServices)}
@@ -421,10 +421,21 @@ class AppUiTest {
         val thumb=onNodeWithTag("documentThumb-${d.id}",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
         val badge=onNodeWithTag("documentCheck-${d.id}",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
         assertTrue(row.left<2f&&row.right>409f)
-        assertTrue(badge.center.x>thumb.center.x&&badge.center.x<thumb.right+5)
-        assertTrue(badge.center.y>thumb.center.y&&badge.center.y<thumb.bottom+5)
+        assertTrue(badge.left>thumb.right+100f&&badge.right>=row.right-20f)
+        assertTrue(kotlin.math.abs(badge.center.y-row.center.y)<2f)
+        onNodeWithTag("document-${d.id}").assertIsSelected()
+        val second=fixture.folders.first().documents[1]
+        val uncheckedBadge=onNodeWithTag("documentCheck-${second.id}",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
+        assertEquals(badge.center.x,uncheckedBadge.center.x)
+        onNodeWithTag("document-${second.id}").assertIsNotSelected()
+        val initialRow=onNodeWithTag("document-${second.id}").fetchSemanticsNode().boundsInRoot
+        onNodeWithTag("document-${second.id}").performClick().assertIsSelected()
+        assertEquals(initialRow,onNodeWithTag("document-${second.id}").fetchSemanticsNode().boundsInRoot)
+        onNodeWithTag("document-${second.id}").performClick().assertIsNotSelected()
         onNodeWithTag("selectAll").performClick()
         snapshot(captureToImage(),"34-documents-selected")
+        onNodeWithContentDescription("Batal memilih").performClick()
+        onNodeWithTag("documentCheck-${d.id}",useUnmergedTree=true).assertDoesNotExist()
     }
     @Test fun invalidPersistenceAndDuplicateRecovery()=runDesktopComposeUiTest(width=360,height=720) {
         val store=MemoryStore().apply{raw="invalid"}

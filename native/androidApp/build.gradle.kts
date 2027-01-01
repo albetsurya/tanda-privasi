@@ -14,8 +14,8 @@ android {
         manifestPlaceholders["previewLabel"] = "Markvacy Native Preview"
         minSdk = 24
         targetSdk = 35
-        versionCode = 6
-        versionName = "2.0.0-preview.6"
+        versionCode = 7
+        versionName = "2.0.0-preview.7"
         ndk { abiFilters += "arm64-v8a" }
     }
     packaging { jniLibs { useLegacyPackaging = true } }
