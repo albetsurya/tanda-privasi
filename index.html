@@ -1148,6 +1148,21 @@ button[data-work-visible="true"].lib-name>.lib-text{visibility:visible}
 .compare-state{pointer-events:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);max-width:calc(100% - 112px);padding:6px 10px;background:rgba(20,24,24,.84);color:#fff;border-radius:999px;font-size:12px;font-weight:600;text-align:center;z-index:2;white-space:nowrap}
 #fullPreview .compare-state{top:60px}
 @media(max-width:760px){.compare-hint{margin:0;padding:0 2px;font-size:12px}.compare-state{top:8px}}
+
+.work-meter{--fraction:0;position:relative;min-width:0;flex:none;width:100%;height:6px;border-radius:999px;background:var(--line);overflow:hidden;isolation:isolate}
+#saveWorkPanel .work-meter{height:8px;margin:0}
+.work-meter[hidden]{display:none!important}
+.work-meter #saveProgress,.work-meter #exportProgress{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.work-meter-fill{position:absolute;inset:0;border-radius:inherit;background:var(--action-fill);transform:scaleX(var(--fraction));transform-origin:left center;transition:transform 220ms cubic-bezier(.2,.75,.25,1)}
+:root[data-effective-theme=dark] .work-meter-fill{background:var(--accent)}
+.work-meter-pending{position:absolute;left:calc(var(--fraction)*100%);right:0;top:0;bottom:0;overflow:hidden;transition:left 220ms cubic-bezier(.2,.75,.25,1)}
+.work-meter-pending::after{content:'';position:absolute;left:0;top:0;bottom:0;width:36%;border-radius:999px;background:color-mix(in srgb,var(--muted) 48%,transparent);transform:translateX(-110%);animation:workMeterActivity 1.3s cubic-bezier(.4,0,.6,1) infinite}
+.work-meter:not([data-state=running]) .work-meter-pending{display:none}
+@keyframes workMeterActivity{0%{transform:translateX(-110%)}100%{transform:translateX(390%)}}
+#saveWorkPanel[data-complete=true] #saveStatus{color:var(--accent)!important}
+#saveWorkPanel[data-complete=true] #saveCancelWork{visibility:hidden}
+@media(prefers-reduced-motion:reduce){.work-meter-fill,.work-meter-pending{transition:none!important}.work-meter-pending::after{animation:none!important;transform:translateX(0);opacity:.6}}
+
 </style>
 </head>
 <body data-workspace="empty">
@@ -1163,7 +1178,7 @@ button[data-work-visible="true"].lib-name>.lib-text{visibility:visible}
 <div class="empty-local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>File tetap di perangkatmu.</span></div></div>
 <div class="stage"><canvas id="preview" width="960" height="600" role="button" tabindex="0" aria-pressed="false" aria-describedby="compareHint" aria-label="Bandingkan sebelum watermark"></canvas><span class="compare-state" id="compareState" hidden>Sebelum watermark</span><button type="button" class="crop-open" id="cropOpen" aria-label="Potong foto" title="Potong foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v15h15M3 6h15v15"/></svg></button><button type="button" class="expand" id="expand" aria-label="Buka pratinjau penuh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
 <p id="compareHint" class="compare-hint">Tahan gambar untuk lihat sebelum watermark</p>
-<div class="pdf-pages" id="pdfPages" hidden><button id="pagePrev" type="button" aria-label="Halaman sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><span id="pageLabel" aria-live="polite">Halaman 1 dari 1</span><button id="pageNext" type="button" aria-label="Halaman berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div><div id="exportWork"><p class="status" id="status" role="status" aria-live="polite">Contoh ilustrasi, bukan dokumen asli.</p><button id="exportCancel" type="button" hidden>Batal</button></div><progress id="exportProgress" max="1" value="0" aria-label="Progres ekspor halaman" hidden></progress>
+<div class="pdf-pages" id="pdfPages" hidden><button id="pagePrev" type="button" aria-label="Halaman sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><span id="pageLabel" aria-live="polite">Halaman 1 dari 1</span><button id="pageNext" type="button" aria-label="Halaman berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div><div id="exportWork"><p class="status" id="status" role="status" aria-live="polite">Contoh ilustrasi, bukan dokumen asli.</p><button id="exportCancel" type="button" hidden>Batal</button></div><div class="work-meter" hidden data-state="idle"><progress id="exportProgress" max="1" value="0" aria-label="Progres ekspor halaman" hidden></progress><span class="work-meter-fill" aria-hidden="true"></span><span class="work-meter-pending" aria-hidden="true"></span></div>
 <input id="file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" hidden aria-label="Pilih file gambar atau PDF dari perangkat">
 <input id="photos" type="file" accept="image/*" multiple hidden aria-label="Pilih satu atau banyak foto dari galeri">
 <div class="actions"><button type="button" id="choose" class="choose" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg>Pilih dokumen</button><button type="button" id="sample">Contoh</button><button type="button" id="clear" class="danger" aria-label="Hapus dokumen dari editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg><span>Hapus</span></button></div>
@@ -1278,7 +1293,7 @@ button[data-work-visible="true"].lib-name>.lib-text{visibility:visible}
   <h2 id="saveWorkTitle">Menyimpan dokumen</h2>
   <p class="save-target" id="saveWorkTarget"></p>
   <div id="saveWorkStatusSlot"></div>
-  <progress id="saveProgress" max="1" value="0" aria-label="Progres penyimpanan halaman" hidden></progress>
+  <div class="work-meter" hidden data-state="idle"><progress id="saveProgress" max="1" value="0" aria-label="Progres penyimpanan halaman" hidden></progress><span class="work-meter-fill" aria-hidden="true"></span><span class="work-meter-pending" aria-hidden="true"></span></div>
   <p id="saveProgressDetail"></p>
   <button type="button" id="saveCancelWork">Batal</button>
  </section>
@@ -1319,6 +1334,22 @@ function beginWork(status,message,button=null,{kind='spinner',onVisible=()=>{},d
  }};
 }
 const paintWork=()=>Promise.race([new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))),new Promise(resolve=>setTimeout(resolve,60))]);
+function setWorkMeterVisible(progress,visible){
+ progress.hidden=!visible;progress.parentElement.hidden=!visible;
+ if(!visible)progress.parentElement.dataset.state='idle';
+}
+function updateWorkMeter(progress,done,total,status){
+ progress.max=Math.max(1,total);progress.value=Math.min(progress.max,Math.max(0,done));
+ progress.setAttribute('aria-valuetext',status);
+ const meter=progress.parentElement;meter.style.setProperty('--fraction',String(progress.value/progress.max));
+ meter.dataset.state=progress.value===progress.max?'complete':'running';
+}
+async function showWorkComplete(progress){
+ if(progress.hidden)return;
+ // Let the real completed state paint and settle, not a fabricated countdown.
+ await paintWork();await new Promise(resolve=>setTimeout(resolve,340));
+}
+
 function editorWork(message,button,options){return beginWork($('libraryDialog').open?'libraryStatus':'status',message,button,options)}
 const base=document.createElement('canvas'), bctx=base.getContext('2d');
 let hasImage=false, isSample=true, before=false, busy=false, generation=0;
@@ -1501,28 +1532,36 @@ async function exportDocument(original=false){
  const applyMark=!original&&watermarkEnabled;
  const prefix=applyMark||activePath.baked?'watermark-dokumen':'dokumen-tanpa-watermark';
  const mime=$('format').value,multi=mime==='application/pdf'||mime==='application/zip',progress=$('exportProgress'),controller=new AbortController();
- busy=true;progress.hidden=true;progress.value=0;$('exportCancel').hidden=true;$('exportCancel').disabled=false;
- const work=editorWork('Menyiapkan file di perangkat…',original?'downloadOriginal':'download',{kind:multi?'progress':'spinner',onVisible:()=>{if(!exportCancelState?.committing){$('exportCancel').hidden=false;if(multi)progress.hidden=false}}});exportCancelState={controller,work,committing:false};controls();const out=document.createElement('canvas');let page;
- const check=()=>throwIfCancelled(controller.signal),startCommit=()=>{check();exportCancelState.committing=true;$('exportCancel').disabled=true};
+ const count=multi?(pdfDoc?pdfDoc.numPages:photos.length||1):1,total=multi?count*3+2:3;let done=0;
+ busy=true;setWorkMeterVisible(progress,false);updateWorkMeter(progress,0,total,'Menyiapkan file di perangkat…');$('exportCancel').hidden=true;$('exportCancel').disabled=false;
+ const work=editorWork('Menyiapkan file di perangkat…',original?'downloadOriginal':'download',{kind:'progress',onVisible:()=>{if(!exportCancelState?.committing){$('exportCancel').hidden=false;setWorkMeterVisible(progress,true)}}});exportCancelState={controller,work,committing:false};controls();const out=document.createElement('canvas');let page;
+ const check=()=>throwIfCancelled(controller.signal),report=(message)=>{work.update(message);updateWorkMeter(progress,done,total,message)},startCommit=()=>{check();exportCancelState.committing=true;$('exportCancel').disabled=true};
  try{
-  await paintWork();check();const count=pdfDoc?pdfDoc.numPages:photos.length||1;progress.max=count+1;
-  if(mime==='application/pdf'||mime==='application/zip'){
+  await paintWork();check();let result,extension;
+  if(multi){
    const pages=[],entries=[];let byteTotal=0;
    for(let n=1;n<=count;n++){
-    check();work.update('Menyiapkan '+(mime==='application/zip'?'ZIP':'PDF')+' · '+n+' dari '+count+(photos.length?' foto':' halaman')+'…');
-    page=await pageSource(n);check();
-    draw(out,!applyMark,page.canvas,cropForPage(n));
+    const label=(photos.length?'foto ':'halaman ')+n+' dari '+count;
+    check();report('Membaca '+label+'…');page=await pageSource(n);check();done++;
+    report('Menyiapkan tampilan '+label+'…');await paintWork();check();
+    draw(out,!applyMark,page.canvas,cropForPage(n));done++;report('Membuat file '+label+'…');
     const blob=await canvasBlob(out,mime==='application/zip'?'image/png':'image/jpeg',.93),bytes=new Uint8Array(await blob.arrayBuffer());check();
     byteTotal+=bytes.length;if(byteTotal>80*1024*1024)throw new Error('export-limit');
     if(mime==='application/zip')entries.push({name:prefix+'-'+($('date').value||today())+'-'+String(n).padStart(2,'0')+'.png',bytes});
     else pages.push({bytes,pxw:out.width,pxh:out.height,width:page.width*out.width/page.canvas.width,height:page.height*out.height/page.canvas.height});
-    page.dispose();page=null;out.width=1;out.height=1;progress.value=n;
+    page.dispose();page=null;out.width=1;out.height=1;done++;
    }
-   work.update('Menyelesaikan file…');await paintWork();startCommit();if(mime==='application/zip')downloadBlob(zipStore(entries),'.zip',prefix);else downloadBlob(rasterPdf(pages),'.pdf',prefix);
-  }else{draw(out,!applyMark);const blob=await canvasBlob(out,mime);check();startCommit();downloadBlob(blob,mime==='image/jpeg'?'.jpg':'.png',prefix)}
+   report(mime==='application/zip'?'Menyusun ZIP…':'Menyusun PDF…');await paintWork();check();
+   result=mime==='application/zip'?zipStore(entries):rasterPdf(pages);extension=mime==='application/zip'?'.zip':'.pdf';done++;
+  }else{
+   report('Menyiapkan tampilan…');draw(out,!applyMark);done++;report('Membuat file '+(mime==='image/jpeg'?'JPG':'PNG')+'…');
+   result=await canvasBlob(out,mime);check();extension=mime==='image/jpeg'?'.jpg':'.png';done++;
+  }
+  report('Menyiapkan unduhan…');await paintWork();startCommit();downloadBlob(result,extension,prefix);done++;
+  report('File siap diunduh.');await showWorkComplete(progress);
   say(applyMark||activePath.baked?'Hasil berwatermark siap diunduh.':'File tanpa watermark siap diunduh.');
  }catch(err){if(err?.name==='AbortError')say('Ekspor dibatalkan. Dokumen tetap terbuka.');else say(err?.message==='export-limit'?'Hasil terlalu besar. Kurangi jumlah foto/halaman atau pilih format lain.':'Gagal membuat file. Coba format lain.',true)}
- finally{if(page)page.dispose();out.width=1;out.height=1;work.finish();exportCancelState=null;progress.hidden=true;$('exportCancel').hidden=true;$('exportCancel').disabled=false;busy=false;controls()}
+ finally{if(page)page.dispose();out.width=1;out.height=1;work.finish();exportCancelState=null;setWorkMeterVisible(progress,false);$('exportCancel').hidden=true;$('exportCancel').disabled=false;busy=false;controls()}
 }
 $('download').addEventListener('click',()=>exportDocument());
 $('downloadOriginal').addEventListener('click',async()=>{
@@ -2490,10 +2529,10 @@ function cancelSavePreparation(){const state=saveCancelState;if(!state||state.co
 $('saveCancelWork').onclick=cancelSavePreparation;
 function showSaveProgress(name,folder){
  const panel=$('saveWorkPanel'),status=$('saveStatus');$('saveWorkTarget').textContent=name+' · '+(folder?.name||'Folder tujuan');$('saveProgressDetail').textContent='';$('saveWorkStatusSlot').append(status);status.textContent='Menyiapkan dokumen…';
- $('saveProgress').hidden=false;$('saveProgress').value=0;$('saveCancelWork').disabled=false;panel.hidden=false;saveDialog.dataset.saving='true';saveDialog.setAttribute('aria-labelledby','saveWorkTitle');placeSaveSheet();$('saveCancelWork').focus({preventScroll:true});
+ delete panel.dataset.complete;updateWorkMeter($('saveProgress'),0,1,'Menyiapkan dokumen…');setWorkMeterVisible($('saveProgress'),true);$('saveCancelWork').disabled=false;panel.hidden=false;saveDialog.dataset.saving='true';saveDialog.setAttribute('aria-labelledby','saveWorkTitle');placeSaveSheet();$('saveCancelWork').focus({preventScroll:true});
 }
 function restoreSaveForm(){
- const panel=$('saveWorkPanel');saveDialog.querySelector('.save-form').append($('saveStatus'));panel.hidden=true;delete saveDialog.dataset.saving;saveDialog.setAttribute('aria-labelledby','saveTitle');$('saveProgress').hidden=true;placeSaveSheet()
+ const panel=$('saveWorkPanel');saveDialog.querySelector('.save-form').append($('saveStatus'));panel.hidden=true;delete saveDialog.dataset.saving;saveDialog.setAttribute('aria-labelledby','saveTitle');delete panel.dataset.complete;setWorkMeterVisible($('saveProgress'),false);placeSaveSheet()
 }
 function lockSaveFields(locked){for(const id of ['saveName','saveNewFolder'])$(id).readOnly=locked;$('saveFolder').disabled=locked;if(locked){$('saveOriginal').disabled=$('saveCopy').disabled=$('saveUpdate').disabled=$('saveNew').disabled=true}else{$('saveUpdate').disabled=!activePath.id;$('saveNew').disabled=false;updateSaveMode();}syncThemedFields()}
 async function openSaveDialog(asNew=false){
@@ -2520,27 +2559,30 @@ $('saveCopy').onchange=$('saveOriginal').onchange=$('saveUpdate').onchange=$('sa
 $('saveName').addEventListener('input',syncSaveConfirmation);$('saveNewFolder').addEventListener('input',syncSaveConfirmation);
 function saveHasChanges(){return !$('saveUpdate').checked||!activePath.id||refreshDirty()||$('saveName').value.trim()!==activePath.name||$('saveFolder').value!==activePath.folder||($('saveCopy').checked!==!!(activePath.baked||watermarkEnabled&&watermarkText()))}
 function syncSaveConfirmation(){if(!saveDialog.open||busy||libBusy||$('saveFolder').disabled)return;$('confirmSave').disabled=!saveHasChanges()||$('saveStatus').textContent.startsWith('Penyimpanan lokal tidak tersedia');$('confirmSave').title=$('confirmSave').disabled?'Tidak ada perubahan':'Simpan'}
-$('cancelSave').onclick=()=>{if(libBusy)cancelSavePreparation();else saveDialog.close()};
-saveDialog.addEventListener('cancel',e=>{if(libBusy){e.preventDefault();cancelSavePreparation()}});saveDialog.addEventListener('close',()=>{saveLoadVersion++});
+$('cancelSave').onclick=()=>{if(saveCancelState)cancelSavePreparation();else saveDialog.close()};
+saveDialog.addEventListener('cancel',e=>{if(saveCancelState){e.preventDefault();cancelSavePreparation()}});saveDialog.addEventListener('close',()=>{saveLoadVersion++});
 async function storeDocument({name,folder,copy=false,applyMark=false,newFolder=false,updateId=null,expectedRevision=null,onProgress=()=>{},signal,onCommit=()=>{}}){
  if(busy||libBusy||!hasImage)throw Error('Editor sedang memproses dokumen.');
  if(!name||!folder?.id)throw Error('Isi nama dan folder.');
  libBusy=true;busy=true;controls();$('saveLocal').disabled=true;$('confirmSave').disabled=true;
  let page,output;const lockedSession=activeLockSession;
  try{
-  const pages=[],sourcePages=[],pageSizes=[],sourcePageSizes=[],count=pdfDoc?pdfDoc.numPages:photos.length||1,editRecipe=captureEditRecipe(applyMark,count);let size=0,sourceSize=0,hasTransform=false;
-  onProgress('Menyiapkan dokumen…',0,count+1);await paintWork();throwIfCancelled(signal);
+  const pages=[],sourcePages=[],pageSizes=[],sourcePageSizes=[],count=pdfDoc?pdfDoc.numPages:photos.length||1,editRecipe=captureEditRecipe(applyMark,count);let size=0,sourceSize=0,hasTransform=false,done=0,completedPages=0;
+  const total=Array.from({length:count},(_,i)=>applyMark||cropForPage(i+1)?4:2).reduce((a,b)=>a+b,0)+(lockedSession?1:0)+2;
+  const report=(message)=>onProgress(message,done,total,completedPages,count);
+  report('Menyiapkan dokumen…');await paintWork();throwIfCancelled(signal);
   for(let i=1;i<=count;i++){
-   throwIfCancelled(signal);onProgress('Menyiapkan halaman '+i+' dari '+count+'…',i-1,count+1);await paintWork();throwIfCancelled(signal);page=await pageSource(i);throwIfCancelled(signal);
-   const source=await canvasBlob(page.canvas,'image/png');throwIfCancelled(signal);sourcePages.push(source);sourcePageSizes.push([page.width,page.height]);sourceSize+=source.size;
+   const label='halaman '+i+' dari '+count;
+   throwIfCancelled(signal);report('Membaca '+label+'…');await paintWork();throwIfCancelled(signal);page=await pageSource(i);throwIfCancelled(signal);done++;
+   report('Menyiapkan sumber '+label+'…');const source=await canvasBlob(page.canvas,'image/png');throwIfCancelled(signal);done++;sourcePages.push(source);sourcePageSizes.push([page.width,page.height]);sourceSize+=source.size;
    let blob=source;
-   if(applyMark||cropForPage(i)){hasTransform=true;output=document.createElement('canvas');draw(output,!applyMark,page.canvas,cropForPage(i));blob=await canvasBlob(output,'image/png');throwIfCancelled(signal)}
+   if(applyMark||cropForPage(i)){hasTransform=true;output=document.createElement('canvas');report('Menerapkan perubahan '+label+'…');await paintWork();throwIfCancelled(signal);draw(output,!applyMark,page.canvas,cropForPage(i));done++;report('Membuat hasil '+label+'…');blob=await canvasBlob(output,'image/png');throwIfCancelled(signal);done++}
    size+=blob.size;
    if(size+(hasTransform?sourceSize:0)>maxPhotoTotal)throw Error('Dokumen terlalu besar untuk koleksi lokal editable.');
-   pageSizes.push([page.width*(output?.width||page.canvas.width)/page.canvas.width,page.height*(output?.height||page.canvas.height)/page.canvas.height]);pages.push(blob);page.dispose();page=null;if(output){output.width=1;output.height=1;output=null}
+   pageSizes.push([page.width*(output?.width||page.canvas.width)/page.canvas.width,page.height*(output?.height||page.canvas.height)/page.canvas.height]);pages.push(blob);page.dispose();page=null;if(output){output.width=1;output.height=1;output=null}completedPages=i;report(label.charAt(0).toUpperCase()+label.slice(1)+' siap.');
   }
-  let sealed=null;if(lockedSession){onProgress('Mengenkripsi dokumen…',count,count+1);await paintWork();throwIfCancelled(signal);sealed=await sealDocPayload(pages,hasTransform?sourcePages:[],{...editRecipe,sourcePageSizes},lockedSession.key,lockedSession.salt)}
-  onProgress('Menyiapkan penyimpanan…',count,count+1);const db=await dbOpen(),id=updateId||crypto.randomUUID(),revision=crypto.randomUUID();let record=null;size=sealed?sealed.ciphertext.byteLength:size+(hasTransform?sourceSize:0);throwIfCancelled(signal);onCommit();onProgress('Menyimpan ke folder…',count,count+1);
+  let sealed=null;if(lockedSession){report('Mengenkripsi dokumen…');await paintWork();throwIfCancelled(signal);sealed=await sealDocPayload(pages,hasTransform?sourcePages:[],{...editRecipe,sourcePageSizes},lockedSession.key,lockedSession.salt);done++}
+  report('Menyiapkan penyimpanan…');const db=await dbOpen(),id=updateId||crypto.randomUUID(),revision=crypto.randomUUID();done++;let record=null;size=sealed?sealed.ciphertext.byteLength:size+(hasTransform?sourceSize:0);report('Menyimpan ke folder…');await paintWork();throwIfCancelled(signal);onCommit();
   // Size check and both writes happen in a single read-write transaction.
   await new Promise((resolve,reject)=>{
    const tx=db.transaction('records','readwrite'),st=tx.objectStore('records');let customError;
@@ -2565,12 +2607,12 @@ async function storeDocument({name,folder,copy=false,applyMark=false,newFolder=f
   activePath.revision=revision;if(lockedSession)activeLockSession={...lockedSession,id};
   if(!copy&&!activePath.baked){watermarkEnabled=false;before=false;$('purpose').value='';$('recipient').value=''}
   markSavedState();render();
-  onProgress('Dokumen tersimpan.',count+1,count+1);return {id,folder,name,copy,updated:!!updateId};
+  done++;report('Dokumen tersimpan.');return {id,folder,name,copy,updated:!!updateId};
  }catch(e){if(e.name==='QuotaExceededError')throw Error('Ruang penyimpanan browser penuh.');throw e}
  finally{if(page)page.dispose();if(output){output.width=1;output.height=1}libBusy=false;busy=false;controls();$('saveLocal').disabled=false;$('confirmSave').disabled=false}
 }
 $('confirmSave').onclick=async()=>{
- if(busy||libBusy||!saveHasChanges())return;const name=$('saveName').value.trim();if(!name){$('saveStatus').textContent='Isi nama file.';$('saveName').focus();return}
+ if(busy||libBusy||saveCancelState||!saveHasChanges())return;const name=$('saveName').value.trim();if(!name){$('saveStatus').textContent='Isi nama file.';$('saveName').focus();return}
  const uid=$('saveFolder').value,newFolder=uid==='__new__',folderName=$('saveNewFolder').value.trim();
  if(newFolder&&!folderName){$('saveStatus').textContent='Isi nama folder.';$('saveNewFolder').focus();return}
  const folder=newFolder?{id:crypto.randomUUID(),kind:'folder',name:folderName,created:Date.now()}:pendingFolders.find(f=>f.id===uid);
@@ -2578,7 +2620,7 @@ $('confirmSave').onclick=async()=>{
  if(copy&&!activePath.baked&&!applyMark){$('saveStatus').textContent='Isi watermark dulu untuk menyimpan salinan.';return}
  $('saveStatus').classList.remove('save-cancelled');const progress=$('saveProgress'),controller=new AbortController();
  showSaveProgress(name,folder);const work=beginWork('saveStatus','Menyiapkan dokumen…','confirmSave',{kind:'progress',delay:0});saveCancelState={controller,work,committing:false};lockSaveFields(true);$('cancelSave').disabled=false;let failure=null;
- try{const result=await storeDocument({name,folder,copy,applyMark,newFolder,updateId,expectedRevision,onProgress:(t,done,total)=>{work.update(t);progress.max=total;progress.value=done;const pages=total-1;$('saveProgressDetail').textContent=Math.min(done,pages)+' dari '+pages+' halaman siap';},signal:controller.signal,onCommit:()=>{saveCancelState.committing=true;$('cancelSave').disabled=$('saveCancelWork').disabled=true}});saveDialog.close();say((result.updated?'Dokumen diperbarui':result.copy?'Salinan disimpan':'Dokumen disimpan')+' di '+result.folder.name+' · '+result.name+'.');}
+ try{const result=await storeDocument({name,folder,copy,applyMark,newFolder,updateId,expectedRevision,onProgress:(t,done,total,pagesReady,pages)=>{work.update(t);updateWorkMeter(progress,done,total,t);$('saveProgressDetail').textContent=pagesReady+' dari '+pages+' halaman siap';},signal:controller.signal,onCommit:()=>{saveCancelState.committing=true;$('cancelSave').disabled=$('saveCancelWork').disabled=true}});$('saveWorkPanel').dataset.complete='true';await showWorkComplete(progress);saveDialog.close();say((result.updated?'Dokumen diperbarui':result.copy?'Salinan disimpan':'Dokumen disimpan')+' di '+result.folder.name+' · '+result.name+'.');}
  catch(e){failure=e}finally{work.finish();saveCancelState=null;restoreSaveForm();lockSaveFields(false);$('cancelSave').disabled=false;$('confirmSave').disabled=false;syncSaveConfirmation();
  if(failure){$('saveStatus').textContent=failure.name==='AbortError'?'Penyimpanan dibatalkan. Dokumen tetap terbuka.':failure.message||'Gagal menyimpan.';$('saveStatus').classList.toggle('save-cancelled',failure.name==='AbortError');$('confirmSave').focus({preventScroll:true})}
  }
@@ -2596,7 +2638,7 @@ $('closeScan').onclick=closeScanSafely;
 $('scanDialog').addEventListener('cancel',e=>{e.preventDefault();closeScanSafely()});
 function backAction(){
  const d=topOverlay();
- if(d){if(d.id==='ocrDialog'){closeOcr();return true}if(d.id==='pageToolsDialog'){closePageTools();return true}if(d.id==='compressDialog'){closeCompress();return true}if(d.id==='newFolderDialog'){cancelFolderPrompt();return true}if(d.id==='saveDialog'&&libBusy){cancelSavePreparation();return true}if(d.id==='cropDialog'&&cropBusy)return true;if(d.id==='docForm'&&libBusy)return true;if(d.id==='redactDialog'){if(!libBusy)closeRedact();return true}if(d.id==='scanDialog'){closeScanSafely();return true}d.close();return true}
+ if(d){if(d.id==='ocrDialog'){closeOcr();return true}if(d.id==='pageToolsDialog'){closePageTools();return true}if(d.id==='compressDialog'){closeCompress();return true}if(d.id==='newFolderDialog'){cancelFolderPrompt();return true}if(d.id==='saveDialog'&&saveCancelState){cancelSavePreparation();return true}if(d.id==='cropDialog'&&cropBusy)return true;if(d.id==='docForm'&&libBusy)return true;if(d.id==='redactDialog'){if(!libBusy)closeRedact();return true}if(d.id==='scanDialog'){closeScanSafely();return true}d.close();return true}
  if(lib.open){
   if(libBusy||openingRecord||busy)return true;
   if(selectionMode){exitSelection();return true}

@@ -1,6 +1,10 @@
 # Rencana update Markvacy — 1 Januari 2027
 
-Status: backlog disetujui untuk disimpan; implementasi belum dijalankan. Detail temuan: [audit iOS](AUDIT-IOS-2027-01-01.md).
+Status: disetujui. Progress simpan/ekspor berbasis fase nyata telah diterapkan; perbaikan lain masih backlog. Detail temuan: [audit iOS](AUDIT-IOS-2027-01-01.md).
+
+## A0. Progress simpan/ekspor — selesai
+- Penghitung fase kerja yang selesai, bukan perkiraan waktu palsu, label fase/halaman aktual, indikator aktivitas pada sisa track dan transisi fill 220 ms; sukses terlihat sekitar 340 ms sebelum dialog atau bar menghilang.
+- Batal aman sampai commit, error dapat dicoba lagi, reduced motion dihormati. Ekspor singkat tetap tanpa flash.
 
 ## A. Penyempurnaan pengalaman iOS
 1. Kontras dark mode, terutama CTA OCR. Semantik warna terang/gelap, kontras teks/icon/disabled/fokus.

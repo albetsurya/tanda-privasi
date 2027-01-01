@@ -1,0 +1,38 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+const root=process.env.TANDA_TEST_SITE||process.cwd();
+const server=createServer((req,res)=>{try{const p=new URL(req.url,'http://localhost').pathname,f=p==='/app'?'index.html':p.slice(1);res.setHeader('Content-Type',f.endsWith('.svg')?'image/svg+xml':f.endsWith('.png')?'image/png':'text/html');res.end(readFileSync(join(root,f)))}catch{res.statusCode=404;res.end()}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
+try{for(const [w,h,theme,motion] of [[320,568,'light','reduce'],[390,844,'dark','no-preference'],[1440,900,'light','no-preference']]){
+ const mobile=w<761,p=await browser.newPage({viewport:{width:w,height:h},isMobile:mobile,hasTouch:mobile,colorScheme:theme,reducedMotion:motion,acceptDownloads:true});const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:'+server.address().port+'/app');
+ await p.locator('#libraryMore').click();await p.locator('#menuSample').click();await p.locator('#editorTop').waitFor();
+ if(mobile)await p.locator('[data-dock-step="0"]').click();await p.locator('#purpose').fill('Uji progres');await p.locator('#saveEditor').click();await p.locator('#confirmSave:not(:disabled)').waitFor();
+ await p.locator('#saveNewFolder').fill('Folder uji');await p.locator('#saveName').fill('Uji progres');
+ await p.evaluate(()=>{const encode=canvasBlob;canvasBlob=async(...args)=>{await new Promise(r=>setTimeout(r,850));return encode(...args)};window.meterTrace=[];const original=updateWorkMeter;updateWorkMeter=(...args)=>{original(...args);window.meterTrace.push([args[0].id,args[1],args[2],args[3],performance.now()])}});
+ await p.locator('#confirmSave').click();await p.locator('#saveWorkPanel').waitFor();
+ await p.waitForFunction(()=>document.querySelector('#saveProgress').value===1);
+ assert.equal(await p.locator('#saveProgress').getAttribute('max'),'6');
+ assert.match(await p.locator('#saveStatus').textContent(),/Menyiapkan sumber/);
+ const active=await p.locator('#saveProgress').evaluate(e=>({state:e.parentElement.dataset.state,animation:getComputedStyle(e.parentElement.querySelector('.work-meter-pending'),'::after').animationName,fill:getComputedStyle(e.parentElement.querySelector('.work-meter-fill')).transitionDuration}));
+ assert.equal(active.state,'running');assert.equal(active.animation,motion==='reduce'?'none':'workMeterActivity');assert.equal(active.fill,motion==='reduce'?'0s':'0.22s');
+ await p.waitForTimeout(260);assert.equal(await p.locator('#saveProgress').evaluate(e=>e.value),1,'unknown work does not fabricate progress');
+ if(w===390)await p.screenshot({path:'/tmp/phase-progress-dark.png'});
+ await p.waitForFunction(()=>document.querySelector('#saveProgress').value===3);
+ assert.match(await p.locator('#saveStatus').textContent(),/Membuat hasil/);
+ await p.waitForFunction(()=>document.querySelector('#saveWorkPanel').dataset.complete==='true');
+ assert.equal(await p.locator('#saveProgress').evaluate(e=>e.value),6);assert.match(await p.locator('#saveStatus').textContent(),/Dokumen tersimpan/);
+ assert.equal(await p.locator('#saveProgressDetail').textContent(),'1 dari 1 halaman siap');
+ assert.equal(await p.evaluate(async()=> (await dbOp('readonly','getAll')).filter(r=>r.kind==='doc').length),1);
+ assert.equal(await p.evaluate(()=>window.__tandaCloseTop()),true);await p.waitForTimeout(100);assert.equal(await p.locator('#saveDialog').isVisible(),true,'real completion has time to read and back cannot cancel committed data');
+ await p.locator('#saveDialog').waitFor({state:'hidden'});assert.match(await p.locator('#status').textContent(),/disimpan/);
+ const a=await p.evaluate(()=>meterTrace.filter(x=>x[0]==='saveProgress').map(x=>x[1]));assert.deepEqual([...new Set(a)],[0,1,2,3,4,5,6]);
+ if(mobile)await p.locator('[data-dock-step="0"]').click();
+ const download=p.waitForEvent('download');await p.locator('#download').click();await p.locator('#exportProgress').waitFor();assert.equal(await p.locator('#exportProgress').evaluate(e=>e.value),1);await download;
+ await p.waitForFunction(()=>document.querySelector('#exportProgress').value===3&&!document.querySelector('#exportProgress').hidden);
+ assert.match(await p.locator('#status').textContent(),/File siap/);await p.locator('#exportProgress').waitFor({state:'hidden'});
+ const b=await p.evaluate(()=>meterTrace.filter(x=>x[0]==='exportProgress').map(x=>x[1]));assert.deepEqual([...new Set(b)],[0,1,2,3]);
+ assert.deepEqual(errors,[]);console.log('PASS honest phase milestones, activity, smooth fill, completion dwell, reduced motion, actual save/export',w,h,theme,motion);await p.close();
+}}finally{await browser.close();await new Promise(r=>server.close(r))}
