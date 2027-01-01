@@ -783,7 +783,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                 })
                 if(overlay==Overlay.Delete) ConfirmPrompt(if(route.trash)"Hapus permanen ${selection.size} dokumen?" else "Hapus ${selection.size} ${if(docSelection&&choosing)"dokumen" else "folder"}?",if(route.trash)"Aksi ini tidak dapat dibatalkan." else "Dokumen dipindahkan ke Baru dihapus.",if(busy)"Menghapus…" else "Hapus",busy=busy,error=error,tag="confirmDelete",onCancel={close()},onConfirm={
                     val removed=selection
-                    change({w->when{route.trash->w.copy(trash=w.trash.filterNot{it.id in removed});docSelection&&choosing->w.trashDocuments(route.folder!!,removed);else->w.removeFolders(removed)}},cleanup=route.trash){next->
+                    change({w->when{route.trash->w.copy(trash=w.trash.filterNot{it.id in removed});docSelection&&choosing->w.trashDocuments(route.folder!!,removed);else->w.removeFolders(removed)}},cleanup=true){next->
                         val wasFolder=!choosing&&!route.trash||route.folder==null&&!route.trash
                         finishSelection();if(wasFolder)route=Route();showNotice("Dokumen dipindahkan.")
                     }

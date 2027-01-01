@@ -487,13 +487,15 @@ class AppUiTest {
         setContent{MarkvacyApp(store,FakeServices)}
         onNodeWithTag("search").performClick()
         onNodeWithTag("searchInput").performTextInput("identitas")
-        onNodeWithTag("searchInput").performImeAction().assertIsNotFocused()
+        onNodeWithTag("searchInput").performImeAction()
+        onNodeWithTag("searchInput").assertIsNotFocused()
         onNodeWithTag("searchInput").assertTextContains("identitas")
         onNodeWithTag("cancelSearch").performClick()
         onNodeWithTag("add").performClick()
         onNodeWithText("Buat folder").performClick()
         onNodeWithTag("folderName").performTextInput("IME fixture")
-        onNodeWithTag("folderName").performImeAction().assertIsNotFocused()
+        onNodeWithTag("folderName").performImeAction()
+        onNodeWithTag("folderName").assertIsNotFocused()
         onNodeWithTag("folderName").assertTextContains("IME fixture")
         onNodeWithContentDescription("Tutup formulir").performClick()
         onNodeWithTag("folder-1").performClick()
@@ -503,7 +505,8 @@ class AppUiTest {
         onNodeWithTag("purpose").performTextInput("Verifikasi")
         onNodeWithTag("purpose").performImeAction()
         onNodeWithTag("recipient").assertIsFocused().performTextInput("Instansi uji")
-        onNodeWithTag("recipient").performImeAction().assertIsNotFocused()
+        onNodeWithTag("recipient").performImeAction()
+        onNodeWithTag("recipient").assertIsNotFocused()
         onNodeWithTag("purpose").assertTextContains("Verifikasi")
         onNodeWithTag("recipient").performTouchInput{click(center)}
         onNodeWithTag("recipient").assertIsFocused()
@@ -528,7 +531,8 @@ class AppUiTest {
         onNodeWithTag("password").performTextInput("fixture-only-123")
         onNodeWithTag("password").performImeAction()
         onNodeWithTag("confirmPassword").assertIsFocused().performTextInput("fixture-only-123")
-        onNodeWithTag("confirmPassword").performImeAction().assertIsNotFocused()
+        onNodeWithTag("confirmPassword").performImeAction()
+        onNodeWithTag("confirmPassword").assertIsNotFocused()
         assertTrue(!WorkspaceCodec.decode(store.raw!!).folders.first().documents.first().isLocked)
     }
     @Test fun folderEntryAnimatesThenSettlesWithoutRelayout()=runDesktopComposeUiTest(width=411,height=857){

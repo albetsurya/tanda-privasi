@@ -387,10 +387,11 @@ internal class AndroidFiles(private val activity: MainActivity) {
         try{require(!legacy);val restored=unpackNative(plain).single();require(!restored.isLocked);restored.copy(id=doc.id,name=doc.name,tag=doc.tag,favorite=doc.favorite,deletedFrom=null)}finally{plain.fill(0)}
     }
     suspend fun prune(workspace:Workspace)=withContext(Dispatchers.IO){
-        val keys=(workspace.folders.flatMap{it.documents}+workspace.trash).flatMap{it.assets+it.sourceAssets}.map{it.key+".png"}.toSet()
+        val liveKeys=workspace.folders.flatMap{it.documents}.flatMap{it.assets+it.sourceAssets}.map{it.key+".png"}.toSet()
+        val keys=liveKeys+workspace.trash.flatMap{it.assets+it.sourceAssets}.map{it.key+".png"}
         synchronized(previewGuard){
             cacheGeneration++
-            previewCache.snapshot().keys.filter{it.substringBefore(':')+".png" !in keys}.forEach{previewCache.remove(it)}
+            previewCache.snapshot().keys.filter{it.substringBefore(':')+".png" !in liveKeys}.forEach{previewCache.remove(it)}
         }
         root.listFiles()?.filter{it.isFile&&it.name.endsWith(".png")&&it.name !in keys}?.forEach{check(it.delete()||!it.exists()){ "Sebagian file sementara belum terhapus." }}
         val vaultKeys=(workspace.folders.flatMap{it.documents}+workspace.trash).mapNotNull{it.lockedKey}.map{it+".vault"}.toSet()
