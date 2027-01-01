@@ -4,7 +4,7 @@ Android wrapper for [watermark.askstudio.web.id](https://watermark.askstudio.web
 
 - App name: Markvacy
 - Package: `web.id.askstudio.tandaprivasi` (unchanged from the previous 1.0.4-beta.1 release; preserves app data)
-- Public optional update: 1.0.13 (versionCode 13); physical-device verification pending
+- Public optional update: 1.0.16 (versionCode 16); physical-device verification pending
 - Minimum Android: 7.0 (API 24)
 
 The app opens the editor full screen in a native WebView. It supports the Android file picker for JPG, PNG, WebP, and PDF, saves watermark results to the Downloads folder (including blob downloads from the editor, handled by a chunked bridge), and the Android back button navigates inside the app. Files are processed locally by the site inside the WebView, the same as in a browser. The app needs internet to load the site, and site updates on Cloudflare apply automatically without reinstalling.
@@ -42,7 +42,7 @@ The release keystore is stored locally only and is never committed to this repos
 Not committed: `release.keystore`, `keystore-password.txt`, built `*.apk` files, and build artifacts. See `.gitignore`.
 
 
-Distribution: the signed APK is hosted directly at https://downloads.askstudio.web.id/markvacy/1.0.15/Markvacy.apk. GitHub stores code and release metadata only.
+Distribution: the signed APK is hosted directly at https://downloads.askstudio.web.id/markvacy/1.0.16/Markvacy.apk. GitHub stores code and release metadata only.
 
 ### Pembaruan versi (1.0.6+)
 Saat app dibuka, workspace mengambil `/downloads/android.json` pada origin lama yang sama, membandingkan versi dengan `AndroidBridge.getAppVersion()`, dan menampilkan banner bila ada versi lebih baru. Menu koleksi menyediakan pengecekan manual. Versi 1.0.8+ mengunduh dari CDN langsung melalui bridge native ke cache privat; versi lebih lama membutuhkan satu kali pemasangan melalui browser. Android tetap meminta persetujuan pemasangan. Tidak ada update diam-diam atau transmisi dokumen lokal. Pertahankan package ID, sertifikat penandatanganan, dan origin lama; naikkan versionCode/versionName untuk setiap rilis. Unggah APK versi immutable ke R2 dan verifikasi hash/signature sebelum memperbarui JSON.
@@ -82,3 +82,6 @@ Image-only requests now prefer the Android Photo Picker (API 33+), with image-on
 
 ### 1.0.15
 The opt-in tracked export bridge (`__wmSendBlobWithProgress`) reads bounded slices, acknowledges progress only after real native writes, and resolves after stream closure and MediaStore publication. Older web builds continue to use the original anchor-interception bridge. Tracked calls return success/failure to the web progress dialog instead of emitting a second native toast. Physical Android export and installation still require device verification.
+
+### 1.0.16 – pemilih foto
+Pilih Foto/Scan Foto memilih Photo Picker sistem atau galeri MediaStore ACTION_PICK, bukan DocumentsUI. Pilih File tetap memakai SAF. Rute eksplisit dari web menggunakan bridge dan akan kedaluwarsa/diambil satu kali. Lihat [catatan rilis](../RELEASE-NAVIGATION-1.0.16.md).

@@ -60,6 +60,17 @@ public class MainActivity extends Activity {
     private PermissionRequest pendingCameraPermission;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private String nextImportSource;
+    private long nextImportSourceAt;
+    private synchronized void markImportSource(String source){
+        if(!("photo".equals(source)||"camera".equals(source)||"document".equals(source))){nextImportSource=null;return;}
+        nextImportSource=source;nextImportSourceAt=android.os.SystemClock.elapsedRealtime();
+    }
+    private synchronized String consumeImportSource(){
+        String source=nextImportSource;
+        nextImportSource=null;
+        return android.os.SystemClock.elapsedRealtime()-nextImportSourceAt<=3000?source:null;
+    }
     private Uri captureUri;
     private File captureFile;
     private static final long CAPTURE_TTL = 60L*60L*1000;
@@ -376,6 +387,7 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        @JavascriptInterface public void setNextImportSource(String source){markImportSource(source);}
         @JavascriptInterface public boolean docBiometricAvailable(){return android.os.Build.VERSION.SDK_INT>=30 && DocBiometrics.available(MainActivity.this);}
         @JavascriptInterface public boolean hasDocBiometric(String id,String salt){return docBiometricAvailable() && DocBiometrics.has(MainActivity.this,id,salt);}
         @JavascriptInterface public boolean beginDocBiometric(String operation,String id,String salt,String key){if(!docBiometricAvailable())return false;return DocBiometrics.begin(MainActivity.this,operation,id,salt,key);}
@@ -747,16 +759,32 @@ public class MainActivity extends Activity {
     }
 
     private boolean launchImagePicker(boolean multiple){
-        if(Build.VERSION.SDK_INT>=33){
-            try{
-                Intent picker=new Intent(MediaStore.ACTION_PICK_IMAGES);picker.setType("image/*");
-                if(multiple){int max=Math.min(MAX_PICKED,MediaStore.getPickImagesMaxLimit());if(max<2)throw new IllegalStateException("photo picker limit");picker.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX,max);}
-                if(startChooser(picker,FILE_CHOOSER))return true;
-            }catch(RuntimeException|LinkageError ignored){}
-        }
-        Intent gallery=new Intent(Intent.ACTION_GET_CONTENT);
-        gallery.addCategory(Intent.CATEGORY_OPENABLE);gallery.setType("image/*");gallery.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,multiple);gallery.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        return startChooser(gallery,FILE_CHOOSER)||startChooser(documentChooser(true,false,multiple),FILE_CHOOSER);
+        // The framework picker is also backported to supported older Android versions.
+        try{
+            Intent picker=new Intent(MediaStore.ACTION_PICK_IMAGES);picker.setType("image/*");
+            picker.putExtra(Intent.EXTRA_LOCAL_ONLY,true);
+            picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if(multiple){
+                int max=MAX_PICKED;
+                if(Build.VERSION.SDK_INT>=33)max=Math.min(MAX_PICKED,MediaStore.getPickImagesMaxLimit());
+                if(max<2)throw new IllegalStateException("photo picker limit");
+                picker.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX,max);
+            }
+            if(startChooser(picker,FILE_CHOOSER))return true;
+        }catch(RuntimeException|LinkageError ignored){}
+        // Prefer a true gallery/media activity, not DocumentsUI (GET_CONTENT/OPEN_DOCUMENT).
+        Intent gallery=new Intent(Intent.ACTION_PICK);
+        gallery.setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,"image/*");
+        gallery.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,multiple);
+        gallery.putExtra(Intent.EXTRA_LOCAL_ONLY,true);
+        gallery.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if(startChooser(gallery,FILE_CHOOSER))return true;
+        Intent galleryByType=new Intent(Intent.ACTION_PICK);
+        galleryByType.setType("image/*");
+        galleryByType.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,multiple);
+        galleryByType.putExtra(Intent.EXTRA_LOCAL_ONLY,true);
+        galleryByType.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        return startChooser(galleryByType,FILE_CHOOSER);
     }
 
     private File captureDirectory(){return new File(getCacheDir(),"markvacy-camera");}
@@ -879,14 +907,16 @@ public class MainActivity extends Activity {
                 fileCallback=callback;
                 boolean multiple=params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE;
                 String[] types=params.getAcceptTypes();
-                boolean image=imageOnly(types),backup=false;
+                String source=consumeImportSource();
+                boolean image="photo".equals(source)||"camera".equals(source)||(source==null&&imageOnly(types)),backup=false;
+                boolean capture="camera".equals(source)||(source==null&&image&&params.isCaptureEnabled());
                 if(types!=null)for(String type:types)if(type!=null&&(type.contains("markvacy")||type.contains("octet-stream")))backup=true;
-                if(image&&params.isCaptureEnabled()){
+                if(image&&capture){
                     if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){
                         try{requestPermissions(new String[]{Manifest.permission.CAMERA},CAPTURE_CHOOSER_PERM);}catch(RuntimeException e){cancelChooser("Izin kamera tidak dapat diminta");}
                     }else if(!launchCapture())cancelChooser("Kamera tidak tersedia");
                 }else if(image){
-                    if(!launchImagePicker(multiple))cancelChooser("Tidak ada aplikasi pemilih foto");
+                    if(!launchImagePicker(multiple))cancelChooser("Galeri tidak tersedia. Gunakan Pilih File untuk mengimpor foto.");
                 }else if(!startChooser(documentChooser(false,backup,multiple),FILE_CHOOSER)){
                     cancelChooser("Tidak ada aplikasi pemilih file");
                 }

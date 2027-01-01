@@ -7,8 +7,15 @@ const root=process.env.TANDA_TEST_SITE||process.cwd(),java=readFileSync(join(roo
 assert.match(java,/Intent picker=new Intent\(MediaStore\.ACTION_PICK_IMAGES\);picker\.setType\("image\/\*"/);
 assert.match(java,/MediaStore\.getPickImagesMaxLimit\(\)/);
 assert.match(java,/MediaStore\.EXTRA_PICK_IMAGES_MAX/);
-assert.match(java,/return startChooser\(gallery,FILE_CHOOSER\)\|\|startChooser\(documentChooser\(true,false,multiple\),FILE_CHOOSER\)/);
-assert.match(java,/if\(image&&params\.isCaptureEnabled\(\)\)/);
+const photoBranch=java.slice(java.indexOf('private boolean launchImagePicker'),java.indexOf('private File captureDirectory'));
+assert.match(photoBranch,/new Intent\(Intent.ACTION_PICK\)/);
+assert.match(photoBranch,/setDataAndType\(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,"image\/\*"\)/);
+assert.doesNotMatch(photoBranch,/new Intent\(Intent\.ACTION_(GET_CONTENT|OPEN_DOCUMENT)\)|documentChooser\(/);
+assert.match(java,/String source=consumeImportSource\(\)/);
+assert.match(java,/boolean image="photo"\.equals\(source\)\|\|"camera"\.equals\(source\)/);
+assert.match(java,/nextImportSource=null;/);
+assert.match(java,/elapsedRealtime\(\)-nextImportSourceAt<=3000/);
+assert.match(java,/if\(image&&capture\)/);
 assert.match(java,/else if\(image\)\{\s*if\(!launchImagePicker\(multiple\)/);
 assert.match(java,/else if\(!startChooser\(documentChooser\(false,backup,multiple\)/);
 assert.match(java,/MediaStore\.ACTION_IMAGE_CAPTURE/);
