@@ -3,6 +3,7 @@ package markvacy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import java.awt.image.BufferedImage
 import java.io.File
@@ -84,6 +85,36 @@ class AppUiTest {
         onNodeWithText("Contoh kartu").assertExists()
         onNodeWithContentDescription("Kembali").performClick()
         onNodeWithTag("folder-1").assertExists()
+    }
+    @Test fun interruptibleAnchorsAndSheetDrag()=runDesktopComposeUiTest(width=411,height=857) {
+        val store=MemoryStore(Workspace().addSamples())
+        val services=object:PlatformServices by FakeServices { override val motionEnabled=true }
+        setContent { MarkvacyApp(store,services) }
+        onNodeWithTag("more").assertExists()
+        mainClock.autoAdvance=false
+        onNodeWithTag("more").performClick()
+        mainClock.advanceTimeBy(45)
+        onNodeWithTag("more").performClick()
+        mainClock.advanceTimeBy(45)
+        onNodeWithTag("more").performClick()
+        mainClock.advanceTimeBy(900)
+        onNodeWithTag("menu").assertExists()
+        onNodeWithTag("more").performClick()
+        mainClock.advanceTimeBy(900)
+        onNodeWithTag("menu").assertDoesNotExist()
+        mainClock.autoAdvance=true
+        onNodeWithTag("add").performClick()
+        onNodeWithContentDescription("Tutup formulir").assertExists()
+        onNodeWithTag("folderForm").assertExists()
+        snapshot(captureToImage(),"05-rotated-plus-sheet")
+        onNodeWithTag("sheetHandle").performTouchInput { swipe(center,center+Offset(0f,25f),durationMillis=400) }
+        onNodeWithTag("folderForm").assertExists()
+        onNodeWithTag("sheetHandle").performTouchInput { swipe(center,center+Offset(0f,140f),durationMillis=180) }
+        onNodeWithTag("folderForm").assertDoesNotExist()
+        onNodeWithContentDescription("Buat folder").assertExists()
+        onNodeWithTag("add").performClick()
+        onNodeWithTag("add").performClick()
+        onNodeWithTag("folderForm").assertDoesNotExist()
     }
     @Test fun outsideDismissLongPressAndDocumentPages()=runDesktopComposeUiTest(width=411,height=857) {
         val store=MemoryStore(Workspace().addSamples())
