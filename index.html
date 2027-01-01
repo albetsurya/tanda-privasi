@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="markvacy-web-revision" content="20270101035842">
+<meta name="markvacy-web-revision" content="20270101042437">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" id="themeColor" content="#f5f5f7">
 <script>
@@ -1414,6 +1414,25 @@ body[data-workspace=editor] #exportWork #status{width:100%;max-width:100%;min-wi
 }
 
 
+/* The collection's cold read belongs to its content area, not its footer. */
+#libraryStatus:empty{display:none}
+#libraryLoadState{flex:1 1 auto;min-height:120px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center;padding:18px 12px;color:var(--muted)}
+#libraryLoadState[hidden]{display:none!important}
+#libraryLoadState .radial-spinner{width:26px;height:26px;color:var(--accent)}
+#libraryLoadMessage{font-size:15px;color:var(--ink);font-weight:600;line-height:1.35;margin:0}
+#libraryLoadDetail{font-size:13px;line-height:1.45;max-width:270px;margin:0}
+#libraryLoadRetry{min-height:44px;padding:0 18px;border-radius:999px;margin-top:3px}
+#libraryLoadState[data-state=error] .radial-spinner{display:none}
+#libraryLoadState[data-retained=true]{flex:none;min-height:0;padding:10px 12px;gap:6px;background:var(--surface);border-radius:16px}
+#libraryDialog[data-collection-state=loading] #collectionCount,#libraryDialog[data-collection-state=error]:has(#libraryLoadState[data-retained=false]) #collectionCount{visibility:hidden}
+#libraryDialog .lib-icon[data-thumb-loading=true] svg{display:none}
+#libraryDialog .lib-icon[data-thumb-loading=true]::after{content:'';display:block;width:19px;height:19px;color:var(--accent);background:currentColor;mask:var(--radial-glyph) center/contain no-repeat;-webkit-mask:var(--radial-glyph) center/contain no-repeat;animation:operationSpin .85s steps(12,end) infinite}
+#libraryDialog .lib-icon[data-ready=true] img{animation:thumbReveal 180ms ease-out both}
+@keyframes thumbReveal{from{opacity:0}to{opacity:1}}
+.work-meter #apkTransferProgress{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+#apkUpdateStatus[data-verifying=true]{display:flex;align-items:center;gap:7px}
+#apkUpdateStatus[data-verifying=true]::before{content:'';display:block;width:16px;height:16px;flex:none;color:var(--accent);background:currentColor;mask:var(--radial-glyph) center/contain no-repeat;-webkit-mask:var(--radial-glyph) center/contain no-repeat;animation:operationSpin .85s steps(12,end) infinite}
+@media(prefers-reduced-motion:reduce){#libraryDialog .lib-icon[data-thumb-loading=true]::after,#libraryDialog .lib-icon[data-ready=true] img,#apkUpdateStatus[data-verifying=true]::before{animation:none!important}}
 </style>
 </head>
 <body data-workspace="empty">
@@ -1472,7 +1491,7 @@ body[data-workspace=editor] #exportWork #status{width:100%;max-width:100%;min-wi
 <dialog id="fullPreview" data-motion-kind="immersive" aria-labelledby="fullTitle"><div class="dialog-head"><h2 id="fullTitle">Pratinjau penuh</h2><div class="full-actions"><button id="fullZoom" type="button" aria-pressed="false" aria-label="Perbesar dokumen">2×</button><button id="closeFull" type="button">Tutup</button></div></div><div id="fullFrame" class="full-frame"><canvas id="fullCanvas" role="button" tabindex="0" aria-pressed="false" aria-describedby="fullCompareHint" aria-label="Bandingkan sebelum watermark"></canvas></div><span class="compare-state" id="fullCompareState" hidden>Sebelum watermark</span><div class="pdf-pages" id="fullPages" hidden><button id="fullPagePrev" type="button" aria-label="Halaman sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><span id="fullPageLabel" aria-live="polite"></span><button id="fullPageNext" type="button" aria-label="Halaman berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div><p class="note compare-hint" id="fullCompareHint">Tahan gambar untuk lihat sebelum watermark</p></dialog>
 <dialog id="sourceSheet" data-motion-kind="sheet" class="source-sheet" aria-labelledby="sourceTitle"><div class="source-card"><h2 id="sourceTitle">Pilih dokumen</h2><p id="sourceHint">Pilih file, foto, atau scan.</p><button type="button" id="sourceNewFolder" class="source-option" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/></svg><span><strong>Buat folder</strong><small>Kelompokkan dokumen pentingmu</small></span></button><button type="button" id="sourceScan" class="source-option"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6M7 12h10"/></svg><span><strong>Scan dokumen</strong><small>Koreksi sudut dan perjelas foto</small></span></button><button type="button" id="sourceFile" class="source-option"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg><span><strong>File</strong><small>JPG, PNG, WebP, atau PDF</small></span></button><button type="button" id="sourcePhotos" class="source-option"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="3"/><circle cx="8" cy="10" r="1.6"/><path d="m3 16 4-4 3 3 2-2 5 5M17 3h1a3 3 0 0 1 3 3v11"/></svg><span><strong>Foto</strong><small>Satu atau banyak foto, maks. 20</small></span></button></div><button type="button" id="sourceCancel" class="source-cancel">Batal</button></dialog>
 
-<dialog id="apkUpdateDialog" data-motion-kind="sheet" aria-labelledby="apkUpdateTitle"><div class="update-dialog-content"><div class="dialog-head"><h2 id="apkUpdateTitle">Pembaruan aplikasi</h2><button id="apkUpdateClose" type="button">Tutup</button></div><p id="apkUpdateStatus" role="status" aria-live="polite"></p><progress id="apkTransferProgress" max="100" value="0" aria-label="Progres unduhan pembaruan" hidden></progress><p id="apkTransferDetail" hidden></p><button type="button" id="apkTransferCancel" hidden>Batal unduh</button><p id="apkUpdateInfo" class="note" hidden>Unduh dari situs resmi ASK Studio lalu buka installer Android. Instal di atas versi lama agar dokumen lokal tetap tersedia.</p><button id="apkUpdateAction" class="primary" type="button" hidden>Unduh pembaruan</button><button id="apkUpdateRetry" type="button" hidden>Coba lagi</button></div></dialog><dialog id="appConfirm" data-motion-kind="alert" role="alertdialog" aria-labelledby="confirmTitle" aria-describedby="confirmDescription"><div class="confirm-content"><div class="confirm-copy"><h2 id="confirmTitle"></h2><p id="confirmDescription"></p></div><div class="confirm-actions"><button id="confirmCancel" type="button" autofocus>Batal</button><button id="confirmAction" type="button">Lanjutkan</button></div></div></dialog>
+<dialog id="apkUpdateDialog" data-motion-kind="sheet" aria-labelledby="apkUpdateTitle"><div class="update-dialog-content"><div class="dialog-head"><h2 id="apkUpdateTitle">Pembaruan aplikasi</h2><button id="apkUpdateClose" type="button">Tutup</button></div><p id="apkUpdateStatus" role="status" aria-live="polite"></p><div class="work-meter" hidden data-state="idle"><progress id="apkTransferProgress" max="100" value="0" aria-label="Progres unduhan pembaruan" hidden></progress><span class="work-meter-fill" aria-hidden="true"></span><span class="work-meter-pending" aria-hidden="true"></span></div><p id="apkTransferDetail" hidden></p><button type="button" id="apkTransferCancel" hidden>Batal unduh</button><p id="apkUpdateInfo" class="note" hidden>Unduh dari situs resmi ASK Studio lalu buka installer Android. Instal di atas versi lama agar dokumen lokal tetap tersedia.</p><button id="apkUpdateAction" class="primary" type="button" hidden>Unduh pembaruan</button><button id="apkUpdateRetry" type="button" hidden>Coba lagi</button></div></dialog><dialog id="appConfirm" data-motion-kind="alert" role="alertdialog" aria-labelledby="confirmTitle" aria-describedby="confirmDescription"><div class="confirm-content"><div class="confirm-copy"><h2 id="confirmTitle"></h2><p id="confirmDescription"></p></div><div class="confirm-actions"><button id="confirmCancel" type="button" autofocus>Batal</button><button id="confirmAction" type="button">Lanjutkan</button></div></div></dialog>
 <dialog id="inkDialog" data-motion-kind="picker" class="utility-picker" aria-labelledby="inkTitle"><div class="picker-head"><h2 id="inkTitle">Warna tinta</h2></div><div class="ink-editor"><div class="ink-sample"><span id="inkDraftSwatch" aria-hidden="true"></span><div style="flex:1;min-width:0"><label for="inkDraftHex">Kode HEX</label><input id="inkDraftHex" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="inkError"></div></div><p id="inkError" role="status" hidden>Masukkan kode HEX 6 digit, misalnya #22599B.</p>
 <div class="ink-channel"><label for="inkHue">Rona</label><input id="inkHue" type="range" min="0" max="359" value="0" style="--channel-track:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)"><output id="inkHueValue">0°</output></div>
 <div class="ink-channel"><label for="inkSat">Saturasi</label><input id="inkSat" type="range" min="0" max="100" value="70"><output id="inkSatValue">70%</output></div>
@@ -1500,7 +1519,7 @@ body[data-workspace=editor] #exportWork #status{width:100%;max-width:100%;min-wi
  <p class="lib-intro">Simpan asli sekali, buat watermark berbeda kapan saja.</p>
  <nav id="libraryPath" class="path-crumbs" aria-label="Lokasi folder" hidden><button id="folderBack" type="button">Dokumen Saya</button><span class="path-sep" aria-hidden="true">›</span><span id="libraryFolderName" class="path-current" aria-current="page"></span></nav><div class="folder-detail-tools"><span></span><button id="deleteFolder" type="button" hidden>Hapus folder</button></div><div id="libSave" class="lib-save"><input id="libName" type="text" maxlength="80" placeholder="Nama dokumen (mis. KTP)" aria-label="Nama dokumen"><button id="saveLocal" type="button" class="primary">Simpan asli</button></div>
  <p id="libraryStatus" role="status" aria-live="polite"></p><aside id="apkUpdateBanner" class="update-banner" hidden aria-label="Pembaruan aplikasi"><div class="update-copy"><strong id="apkUpdateBannerTitle">Pembaruan tersedia</strong><span id="apkUpdateBannerDetail"></span></div><button type="button" id="apkUpdateBannerButton" class="primary">Update</button></aside>
- <div id="savedList" class="saved-list"></div><div id="libraryEmpty"><div class="empty-folder-art" aria-hidden="true"><i></i></div><h3>Mulai dari satu folder.</h3><p>Simpan dokumen penting di perangkatmu.</p><button id="emptyFolderNew" class="primary" type="button">Tambah dokumen</button></div><div class="library-dock"><button id="libraryHome" type="button" aria-label="Semua folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h3m-3 9h3"/></svg></button><button id="libraryEditor" type="button">Editor</button><nav id="rootQuickNav" aria-label="Navigasi dokumen" hidden><button id="rootDocuments" type="button" aria-current="page" aria-label="Dokumen Saya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h7l2 3h9v10H3z"/></svg><span>Dokumen</span></button><button id="rootScan" type="button" aria-label="Scan dokumen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M6 12h12"/></svg><span>Scan</span></button><button id="rootPdf" type="button" aria-label="Alat PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v6h5M9 13h7M9 17h5"/></svg><span>Alat PDF</span></button></nav><span class="collection-count" id="collectionCount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/></svg><span id="collectionCountLabel">0 folder</span></span><button id="folderNew" type="button" aria-label="Tambah dokumen atau folder" class="primary-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+ <section id="libraryLoadState" data-state="loading" hidden><span class="radial-spinner" aria-hidden="true"></span><p id="libraryLoadMessage" role="status" aria-live="polite"></p><p id="libraryLoadDetail"></p><button type="button" class="primary" id="libraryLoadRetry" hidden>Coba lagi</button></section><div id="savedList" class="saved-list" aria-busy="true"></div><div id="libraryEmpty" hidden><div class="empty-folder-art" aria-hidden="true"><i></i></div><h3>Mulai dari satu folder.</h3><p>Simpan dokumen penting di perangkatmu.</p><button id="emptyFolderNew" class="primary" type="button">Tambah dokumen</button></div><div class="library-dock"><button id="libraryHome" type="button" aria-label="Semua folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h3m-3 9h3"/></svg></button><button id="libraryEditor" type="button">Editor</button><nav id="rootQuickNav" aria-label="Navigasi dokumen" hidden><button id="rootDocuments" type="button" aria-current="page" aria-label="Dokumen Saya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h7l2 3h9v10H3z"/></svg><span>Dokumen</span></button><button id="rootScan" type="button" aria-label="Scan dokumen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M6 12h12"/></svg><span>Scan</span></button><button id="rootPdf" type="button" aria-label="Alat PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v6h5M9 13h7M9 17h5"/></svg><span>Alat PDF</span></button></nav><span class="collection-count" id="collectionCount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/></svg><span id="collectionCountLabel">0 folder</span></span><button id="folderNew" type="button" aria-label="Tambah dokumen atau folder" class="primary-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
  <nav class="selection-dock" id="selectionDock" aria-label="Aksi dokumen terpilih" hidden></nav><p class="note">Tersimpan lokal di perangkat ini, tanpa sinkronisasi.</p>
 </dialog>
 <dialog id="docActions" data-motion-kind="sheet" aria-labelledby="docActionsTitle"><h2 id="docActionsTitle">Dokumen</h2><div id="docActionsList"></div><button id="docActionsClose" type="button">Batal</button></dialog>
@@ -1601,14 +1620,25 @@ function beginWork(status,message,button=null,{kind='spinner',onVisible=()=>{},d
   }}
   onVisible();
  },delay);
- return {update(text){current=text;if(visible&&node&&workingOwners.get(node)===token)node.textContent=text},finish(){
+ return {update(text){current=text;if(visible&&node&&workingOwners.get(node)===token)node.textContent=text},finish({preserveText=false}={}){
   finished=true;clearTimeout(timer);
-  if(node&&workingOwners.get(node)===token){workingOwners.delete(node);delete node.dataset.working;delete node.dataset.workVisible;delete node.dataset.workKind;if(visible&&node.textContent===current)node.textContent='';if(node.id==='scanWork'||node.id==='folderCreateStatus'&&!node.textContent)node.hidden=true}
+  if(node&&workingOwners.get(node)===token){workingOwners.delete(node);delete node.dataset.working;delete node.dataset.workVisible;delete node.dataset.workKind;if(!preserveText&&visible&&node.textContent===current)node.textContent='';if(node.id==='scanWork'||node.id==='folderCreateStatus'&&!node.textContent)node.hidden=true}
   if(overlay)overlay.remove();
   if(b&&workingOwners.get(b)===token){workingOwners.delete(b);delete b.dataset.working;delete b.dataset.workVisible;delete b.dataset.workKind;b.removeAttribute('aria-busy');if(oldLabel===null)b.removeAttribute('aria-label');else b.setAttribute('aria-label',oldLabel);b.disabled=wasDisabled}
  }};
 }
 const paintWork=()=>Promise.race([new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))),new Promise(resolve=>setTimeout(resolve,60))]);
+function workExitDelay(dialog,wasOpen=true){
+ if(!wasOpen||!CSS.supports('transition-behavior','allow-discrete')||!CSS.supports('overlay','auto')||matchMedia('(prefers-reduced-motion: reduce)').matches)return 0;
+ return dialog.dataset.motionKind==='progress'?150:220;
+}
+const workVisualTimers=new WeakMap();
+function resetWorkVisual(dialog){clearTimeout(workVisualTimers.get(dialog));workVisualTimers.delete(dialog)}
+function finishWorkVisual(dialog,cleanup,wasOpen=true){
+ resetWorkVisual(dialog);const wait=workExitDelay(dialog,wasOpen);
+ if(!wait){cleanup();return}
+ workVisualTimers.set(dialog,setTimeout(()=>{workVisualTimers.delete(dialog);if(!dialog.open)cleanup()},wait));
+}
 function setWorkMeterVisible(progress,visible){
  progress.hidden=!visible;progress.parentElement.hidden=!visible;
  if(!visible)progress.parentElement.dataset.state='idle';
@@ -1635,16 +1665,16 @@ document.addEventListener('cancel',e=>{if(importPickerIds.has(e.target.id))clear
 window.markvacyNativePickerReturned=()=>{
  if(!pendingPickerId||importWorkOwner)return false;
  pickerWork=beginImportWork('Mengimpor dokumen','File dari perangkat',1,'Menyiapkan file…');
- pickerTimeout=setTimeout(clearPickerWork,60000);return true;
+ pickerTimeout=setTimeout(()=>{clearPickerWork();notifyToast('File belum diterima. Silakan pilih lagi.','error',topOverlay()||null)},60000);return true;
 };
 importDialog.addEventListener('cancel',e=>e.preventDefault());
 function beginImportWork(title,target,total=1,message='Membaca file…'){
- const token={};importWorkOwner=token;
+ const token={},openedAt=performance.now();resetWorkVisual(importDialog);importWorkOwner=token;
  $('importWorkTitle').textContent=title;$('importWorkTarget').textContent=target;
  const progress=$('importProgress');progress.setAttribute('aria-label','Progres '+title.toLocaleLowerCase('id-ID'));setWorkMeterVisible(progress,true);
  const report=(done,step,detail='Dokumen tidak diunggah.')=>{if(importWorkOwner!==token)return;$('importStatus').textContent=step;$('importProgressDetail').textContent=detail;updateWorkMeter(progress,done,total,step)};
  report(0,message);if(!importDialog.open)importDialog.showModal();
- return {report,async complete(message='Dokumen siap.'){report(total,message);await paintWork()},finish(){if(importWorkOwner!==token)return;importWorkOwner=null;setWorkMeterVisible(progress,false);if(importDialog.open)importDialog.close()}};
+ return {report,async complete(message='Dokumen siap.'){if(importWorkOwner!==token)return;report(total,message);if(performance.now()-openedAt>=140)await showWorkComplete(progress);else await paintWork()},finish(){if(importWorkOwner!==token)return;importWorkOwner=null;const wasOpen=importDialog.open;if(wasOpen)importDialog.close();finishWorkVisual(importDialog,()=>setWorkMeterVisible(progress,false),wasOpen)}};
 }
 function editorWork(message,button,options){return beginWork($('libraryDialog').open?'libraryStatus':'status',message,button,options)}
 const base=document.createElement('canvas'), bctx=base.getContext('2d');
@@ -1985,7 +2015,7 @@ $('photos').addEventListener('change',async()=>{
     task.report(files.length,'Menyiapkan pratinjau…');await paintWork();if(id!==generation)return;releasePdf();photos=files.map(f=>({file:f,name:f.name}));photoIndex=0;replaceBase(first);
     hasImage=true;isSample=false;before=false;watermarkEnabled=true;afterImport(files.length===1?files[0].name:'Kumpulan '+files.length+' foto');
     if($('format').value==='application/pdf'&&photos.length===1)$('format').value='image/png';
-    say(photos.length===1?'1 foto siap.':photos.length+' foto siap. Watermark yang sama berlaku untuk semua foto.');task.report(files.length,'Menampilkan hasil…');
+    say(photos.length===1?'1 foto siap.':photos.length+' foto siap. Watermark yang sama berlaku untuk semua foto.');task.report(files.length+1,'Foto siap.')
   }catch(err){
     if(id===generation)say(err?.message==='photo-count'?'Maksimal 20 foto sekali pilih.':err?.message==='photo-size'?'Setiap foto maksimal 25 MB.':err?.message==='photo-total'?'Total foto maksimal 100 MB.':'Ada foto yang tidak dapat dibaca. Pilih foto JPG, PNG, atau WebP yang valid.',true);
   }finally{if(first)first.width=first.height=1;work.finish();if(id===generation){$('photos').value='';busy=false;render()}task.finish()}
@@ -2015,7 +2045,7 @@ $('file').addEventListener('change',async()=>{
     task.report(3,'Menyiapkan pratinjau…');await paintWork();if(id!==generation)return;const w=img.naturalWidth,ht=img.naturalHeight;if(!w||!ht)throw new Error('invalid');
     const ratio=Math.min(1,maxSide/Math.max(w,ht));releasePdf();photos=[];photoIndex=0;base.width=Math.max(1,Math.round(w*ratio));base.height=Math.max(1,Math.round(ht*ratio));bctx.fillStyle='#fff';bctx.fillRect(0,0,base.width,base.height);bctx.drawImage(img,0,0,base.width,base.height);hasImage=true;isSample=false;before=false;watermarkEnabled=true;afterImport(f.name);if($('format').value==='application/pdf')$('format').value='image/png';say(ratio<1?'Foto siap. Ukuran diperkecil agar ringan.':'Foto siap. Perubahan hanya terjadi di pratinjau.');
   }
-  task.report(3,'Menampilkan hasil…');
+  task.report(4,'Dokumen siap.')
  }catch(err){if(id===generation)say(err?.message==='page-limit'?'PDF maksimal 20 halaman.':err?.name==='PasswordException'?'PDF terkunci. Buka kunci file di perangkat terlebih dahulu.':'File tidak dapat dibaca. Pilih JPG, PNG, WebP atau PDF yang valid.',true)}
  finally{if(first){first.canvas.width=1;first.canvas.height=1}if(loaded)await loaded.destroy().catch(()=>{});else if(loading)await loading.destroy().catch(()=>{});if(url)URL.revokeObjectURL(url);work.finish();if(id===generation){$('file').value='';busy=false;render()}task.finish()}
 });
@@ -2078,7 +2108,7 @@ let exportCancelState=null;
 const exportDialog=$('exportDialog');
 function openExportProgress(mime,count){
  if(exportDialog.open)return;
- delete exportDialog.dataset.complete;
+ resetWorkVisual(exportDialog);delete exportDialog.dataset.complete;
  $('exportWorkTarget').textContent=({ 'application/pdf':'PDF','application/zip':'ZIP','image/jpeg':'JPG','image/png':'PNG'}[mime]||'File')+' · '+count+' halaman';
  $('exportCancel').disabled=false;exportDialog.showModal();setWorkMeterVisible($('exportProgress'),true);$('exportCancel').focus({preventScroll:true});
 }
@@ -2132,7 +2162,7 @@ async function exportDocument(original=false){
   report(finished);exportDialog.dataset.complete='true';await showWorkComplete(progress);
   say(confirmed?finished:window.AndroidBridge?finished:applyMark||activePath.baked?'Hasil berwatermark siap diunduh.':'File tanpa watermark siap diunduh.',false);downloadReadyToast('File siap diunduh.',null,confirmed);
  }catch(err){if(err?.name==='AbortError')say('Ekspor dibatalkan. Dokumen tetap terbuka.',false,'Ekspor dibatalkan.');else say(err?.message==='export-limit'?'Hasil terlalu besar. Kurangi jumlah foto/halaman atau pilih format lain.':exportCancelState?.committing?'Gagal menyimpan unduhan. Coba lagi.':'Gagal membuat file. Coba format lain.',true)}
- finally{if(page)page.dispose();out.width=1;out.height=1;work.finish();exportCancelState=null;setWorkMeterVisible(progress,false);if(exportDialog.open)exportDialog.close();delete exportDialog.dataset.complete;$('exportCancel').disabled=false;busy=false;controls()}
+ finally{if(page)page.dispose();out.width=1;out.height=1;const wasOpen=exportDialog.open;work.finish({preserveText:wasOpen});exportCancelState=null;if(wasOpen)exportDialog.close();finishWorkVisual(exportDialog,()=>{setWorkMeterVisible(progress,false);delete exportDialog.dataset.complete;$('exportCancel').disabled=false},wasOpen);busy=false;controls()}
 }
 $('download').addEventListener('click',()=>exportDocument());
 $('downloadOriginal').addEventListener('click',async()=>{
@@ -2491,7 +2521,7 @@ let scanSource=null, scanResult=null, scanMode='start', scanPoints=[], scanPages
 let scanDrag=null;
 const cornerButtons=[...document.querySelectorAll('.crop-point')], scanDialog=$('scanDialog');
 function startScanWork(message,button=null){
- const work=beginWork('scanWork',message,button,{delay:scanSource&&scanSource.width*scanSource.height>=2000000?0:140}),locked=[...scanDialog.querySelectorAll('button:not(.crop-point)')].filter(b=>b!==$(button||'')&&b!==button).map(b=>[b,b.disabled]);
+ const work=beginWork('scanWork',message,button,{delay:0}),locked=[...scanDialog.querySelectorAll('button:not(.crop-point)')].filter(b=>b!==$(button||'')&&b!==button).map(b=>[b,b.disabled]);
  scanBusy=true;hideScanLoupe();for(const [b] of locked)b.disabled=true;$('scanStage').setAttribute('aria-busy','true');
  return {update:work.update,finish(){work.finish();scanBusy=false;for(const [b,disabled] of locked)b.disabled=disabled;$('scanStage').removeAttribute('aria-busy');if(scanDialog.open){$('scanFinish').disabled=scanMode!=='start'||!scanPages.length||(scanKind==='id'&&scanPages.length!==2);$('takeScan').disabled=$('chooseScan').disabled=scanPages.length>=scanPageLimit()}}};
 }
@@ -2543,13 +2573,13 @@ function applyScanFilter(ctx,w,h,filter){
 }
 let filterPreviewSource=null,drawnScanSource=null,drawnScanFilter=null;
 function refreshScanPreviews(){if(!scanResult||filterPreviewSource===scanResult)return;filterPreviewSource=scanResult;for(const b of document.querySelectorAll('[data-scan-filter]')){const c=b.querySelector('canvas'),scale=Math.min(100/scanResult.width,76/scanResult.height),w=Math.max(1,Math.round(scanResult.width*scale)),h=Math.max(1,Math.round(scanResult.height*scale));c.width=w;c.height=h;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(scanResult,0,0,w,h);applyScanFilter(ctx,w,h,b.dataset.scanFilter)}}
-let scanKind='document',scanStream=null,scanLiveToken=0,scanLiveTimer=null,scanAutoCapture=true,lastCameraQuad=null,cameraStable=0;
+let scanKind='document',scanStream=null,scanLiveToken=0,scanLiveTimer=null,scanCameraWork=null,scanAutoCapture=true,lastCameraQuad=null,cameraStable=0;
 function scanPageLimit(){return scanKind==='id'?2:maxPhotos}
-function stopLiveCamera(){scanLiveToken++;clearInterval(scanLiveTimer);scanLiveTimer=null;if(scanStream)for(const t of scanStream.getTracks())t.stop();scanStream=null;$('scanVideo').srcObject=null;$('scanVideoOutline').querySelector('polygon').setAttribute('points','');cameraStable=0;lastCameraQuad=null}
+function stopLiveCamera(){scanCameraWork?.finish();scanCameraWork=null;scanLiveToken++;clearInterval(scanLiveTimer);scanLiveTimer=null;if(scanStream)for(const t of scanStream.getTracks())t.stop();scanStream=null;$('scanVideo').srcObject=null;$('scanVideoOutline').querySelector('polygon').setAttribute('points','');cameraStable=0;lastCameraQuad=null}
 function fitLiveCamera(){const v=$('scanVideo'),wrap=$('scanVideoWrap'),frame=$('scanVideoFrame');if(!v.videoWidth||!v.videoHeight||wrap.hidden)return;const r=Math.min(wrap.clientWidth/v.videoWidth,wrap.clientHeight/v.videoHeight);frame.style.width=Math.max(1,v.videoWidth*r)+'px';frame.style.height=Math.max(1,v.videoHeight*r)+'px'}
 function cameraFrame(max=2400){const v=$('scanVideo');if(!v.videoWidth||!v.videoHeight)return null;const s=Math.min(1,max/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c}
 function scanLiveTick(){if(scanMode!=='live'||!scanStream||scanBusy)return;const c=cameraFrame(236);if(!c)return;const result=detectDocumentEdges(c);c.width=c.height=1;const poly=$('scanVideoOutline').querySelector('polygon');if(!result){poly.setAttribute('points','');lastCameraQuad=null;cameraStable=0;$('scanLiveStatus').textContent='Arahkan kamera ke semua sudut dokumen.';return}poly.setAttribute('points',result.points.map(p=>p.map(x=>Math.round(x*1000)).join(',')).join(' '));const stable=lastCameraQuad&&result.points.every((p,i)=>Math.hypot(p[0]-lastCameraQuad[i][0],p[1]-lastCameraQuad[i][1])<.022);cameraStable=stable?cameraStable+1:1;lastCameraQuad=result.points;$('scanLiveStatus').textContent=scanAutoCapture?'Tepi dikenali. Tahan kamera tetap stabil.':'Tepi dikenali. Tekan Ambil foto.';if(scanAutoCapture&&result.confidence>=.82&&cameraStable>=4)captureLiveScan()}
-async function beginLiveScan(){if(scanBusy||scanPages.length>=scanPageLimit())return;if(!navigator.mediaDevices?.getUserMedia){selectImportInput('scanCamera');return}const token=++scanLiveToken;scanView('live');$('scanLiveStatus').textContent='Meminta izin kamera…';$('scanCapture').disabled=true;try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});if(token!==scanLiveToken||!scanDialog.open||scanMode!=='live'){stream.getTracks().forEach(t=>t.stop());return}scanStream=stream;const v=$('scanVideo');v.srcObject=stream;await v.play();if(token!==scanLiveToken)return;fitLiveCamera();$('scanCapture').disabled=false;$('scanLiveStatus').textContent='Arahkan kamera ke dokumen.';scanLiveTimer=setInterval(scanLiveTick,280)}catch{if(token===scanLiveToken){stopLiveCamera();scanView('start');$('scanCount').textContent='Kamera tidak dapat dibuka. Pilih foto dari perangkat atau periksa izin kamera.'}}}
+async function beginLiveScan(){if(scanBusy||scanPages.length>=scanPageLimit())return;if(!navigator.mediaDevices?.getUserMedia){selectImportInput('scanCamera');return}const token=++scanLiveToken;scanView('live');$('scanCapture').disabled=true;const work=beginWork('scanLiveStatus','Meminta izin kamera…',null,{delay:0});scanCameraWork=work;try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});if(token!==scanLiveToken||!scanDialog.open||scanMode!=='live'){stream.getTracks().forEach(t=>t.stop());return}scanStream=stream;work.update('Menyiapkan kamera…');const v=$('scanVideo');v.srcObject=stream;await v.play();if(token!==scanLiveToken)return;fitLiveCamera();$('scanCapture').disabled=false;$('scanLiveStatus').textContent='Arahkan kamera ke dokumen.';scanLiveTimer=setInterval(scanLiveTick,280)}catch{if(token===scanLiveToken){stopLiveCamera();scanView('start');$('scanCount').textContent='Kamera tidak dapat dibuka. Pilih foto dari perangkat atau periksa izin kamera.'}}finally{work.finish();if(scanCameraWork===work)scanCameraWork=null}}
 function captureLiveScan(){if(scanMode!=='live'||!scanStream||scanBusy)return;const c=cameraFrame();if(!c)return;stopLiveCamera();releaseScan();scanSource=c;scanFilter='color';document.querySelectorAll('[data-scan-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scanFilter==='color')));proposeScanEdges(c,false);scanView('crop');scanStatus('Periksa empat sudut sebelum lanjut.')}
 $('scanLiveCancel').onclick=()=>{stopLiveCamera();scanView('start')};$('scanCapture').onclick=captureLiveScan;$('scanAuto').onclick=()=>{scanAutoCapture=!scanAutoCapture;$('scanAuto').setAttribute('aria-pressed',String(scanAutoCapture));$('scanAuto').textContent=scanAutoCapture?'Otomatis':'Manual';cameraStable=0};new ResizeObserver(fitLiveCamera).observe($('scanVideoWrap'));document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanMode==='live'){stopLiveCamera();scanView('start');$('scanCount').textContent='Kamera dijeda. Ambil foto untuk melanjutkan.'}});
 function setScanKind(kind){if(scanPages.length)return;scanKind=kind;$('scanModeDocument').setAttribute('aria-pressed',String(kind==='document'));$('scanModeId').setAttribute('aria-pressed',String(kind==='id'));scanView('start')}
@@ -2627,7 +2657,7 @@ function renderScanPages(){const box=$('scanStored');box.replaceChildren();scanP
 async function readScan(input){
  const f=input.files?.[0];input.value='';if(!f||scanBusy||scanPages.length>=scanPageLimit())return;
  const work=startScanWork('Membaca foto…',input.id==='scanCamera'?'takeScan':'chooseScan'),task=beginImportWork('Membuka foto','Foto untuk pemindaian',2,'Membaca gambar…');
- try{await paintWork();if(!f.size||f.size>maxBytes)throw Error('Foto maksimal 25 MB.');const c=await decodePhoto(f);task.report(1,'Mendeteksi tepi dokumen…');await paintWork();if(!scanDialog.open){c.width=1;c.height=1;return}releaseScan();scanSource=c;const detection=proposeScanEdges(c,false);scanFilter='color';document.querySelectorAll('[data-scan-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scanFilter==='color'));scanView('crop');scanStatus(detection?'Tepi terdeteksi. Periksa dan sesuaikan empat sudut.':'Tepi belum terdeteksi dengan yakin. Sesuaikan empat sudut.');}
+ try{await paintWork();if(!f.size||f.size>maxBytes)throw Error('Foto maksimal 25 MB.');const c=await decodePhoto(f);task.report(1,'Mendeteksi tepi dokumen…');await paintWork();if(!scanDialog.open){c.width=1;c.height=1;return}releaseScan();scanSource=c;const detection=proposeScanEdges(c,false);scanFilter='color';document.querySelectorAll('[data-scan-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scanFilter==='color'));scanView('crop');scanStatus(detection?'Tepi terdeteksi. Periksa dan sesuaikan empat sudut.':'Tepi belum terdeteksi dengan yakin. Sesuaikan empat sudut.');task.report(2,'Foto siap.');}
  catch(e){say(e.message||'Foto tidak terbaca.',true);$('scanCount').textContent=e.message||'Foto tidak terbaca.'}
  finally{work.finish();task.finish();const failure=scanMode==='start'&&$('scanCount').textContent;scanView(scanMode);if(failure&&!scanPages.length&&failure!=='Belum ada halaman.')$('scanCount').textContent=failure}
 }
@@ -2651,7 +2681,7 @@ $('closeScan').onclick=()=>closeScanSafely();scanDialog.addEventListener('close'
 // Local-only collection. Original copies are never automatically persisted.
 const lib=$('libraryDialog');let libDb=null,libFolder=null,libBusy=false;
 function dbOpen(){if(libDb)return Promise.resolve(libDb);return new Promise((resolve,reject)=>{const r=indexedDB.open('privio-documents',1);r.onupgradeneeded=()=>r.result.createObjectStore('records',{keyPath:'id'});r.onsuccess=()=>{libDb=r.result;libDb.onversionchange=()=>{libDb.close();libDb=null};resolve(libDb)};r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Penyimpanan sedang dibuka di tab lain.'))})}
-async function dbOp(mode,method,arg){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction('records',mode),r=tx.objectStore('records')[method](arg);tx.oncomplete=()=>resolve(r.result);tx.onabort=tx.onerror=()=>reject(tx.error||r.error)})}
+async function dbOp(mode,method,arg){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction('records',mode),r=tx.objectStore('records')[method](arg);tx.oncomplete=()=>{if(mode==='readwrite')collectionEpoch++;resolve(r.result)};tx.onabort=tx.onerror=()=>reject(tx.error||r.error)})}
 function libSay(t,toast=null,tone='success'){
  $('libraryStatus').textContent=t;
  if(toast)notifyToast(toast,tone,$('libraryDialog'));
@@ -2664,19 +2694,26 @@ const docIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 // Only visible rows are decoded; the bounded cache never stores the full document.
 const thumbnailCache=new Map();let thumbnailQueue=[],thumbnailRunning=false;
 const thumbnailObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){thumbnailObserver.unobserve(entry.target);thumbnailQueue.push(entry.target)}loadDocumentThumbnails()},{root:$('savedList'),rootMargin:'100px'});
-function paintThumbnail(el,url){if(!el.isConnected)return;const img=el.querySelector('img');img.onload=()=>{if(el.isConnected)el.dataset.ready='true'};img.src=url}
+function paintThumbnail(el,url){if(!el.isConnected)return;const img=el.querySelector('img');img.onload=()=>{if(el.isConnected){delete el.dataset.thumbLoading;el.dataset.ready='true'}};img.onerror=()=>{delete el.dataset.thumbLoading;delete el.dataset.ready};img.src=url}
+async function decodeThumbnail(blob){
+ const url=URL.createObjectURL(blob),img=new Image();let thumb;
+ try{img.src=url;await img.decode();if(!img.naturalWidth||!img.naturalHeight)throw Error('Pratinjau tidak tersedia.');
+  const scale=Math.min(1,192/Math.max(img.naturalWidth,img.naturalHeight));thumb=document.createElement('canvas');thumb.width=Math.max(1,Math.round(img.naturalWidth*scale));thumb.height=Math.max(1,Math.round(img.naturalHeight*scale));const x=thumb.getContext('2d',{alpha:false});x.fillStyle='#fff';x.fillRect(0,0,thumb.width,thumb.height);x.drawImage(img,0,0,thumb.width,thumb.height);return thumb.toDataURL('image/jpeg',.84)
+ }finally{img.src='';URL.revokeObjectURL(url);if(thumb)thumb.width=thumb.height=1}
+}
 async function loadDocumentThumbnails(){
  if(thumbnailRunning)return;thumbnailRunning=true;
  try{while(thumbnailQueue.length){
   const el=thumbnailQueue.shift(),id=el.dataset.id;if(!el.isConnected||!lib.open)continue;
   if(thumbnailCache.has(id)){paintThumbnail(el,thumbnailCache.get(id));continue}
-  let source,thumb;
-  try{const record=await dbOp('readonly','get',id);if(!record?.pages?.[0]||!el.isConnected)continue;
-   source=await decodePhoto(record.pages[0]);thumb=document.createElement('canvas');const scale=Math.min(1,192/Math.max(source.width,source.height));
-   thumb.width=Math.max(1,Math.round(source.width*scale));thumb.height=Math.max(1,Math.round(source.height*scale));thumb.getContext('2d').drawImage(source,0,0,thumb.width,thumb.height);
-   if(!el.isConnected||(await dbOp('readonly','get',id))?.locked)continue;const url=thumb.toDataURL('image/jpeg',.84);if(thumbnailCache.size>=80)thumbnailCache.delete(thumbnailCache.keys().next().value);thumbnailCache.set(id,url);paintThumbnail(el,url);
+  let painted=false;
+  const timer=setTimeout(()=>{if(el.isConnected&&!el.dataset.ready)el.dataset.thumbLoading='true'},140);
+  try{const record=await dbOp('readonly','get',id);if(!record?.pages?.[0]||record.locked||!el.isConnected)continue;
+   const url=await decodeThumbnail(record.pages[0]);const current=await dbOp('readonly','get',id);
+   if(!el.isConnected||!lib.open||!current||current.locked||recordRevision(current)!==recordRevision(record))continue;
+   if(thumbnailCache.size>=80)thumbnailCache.delete(thumbnailCache.keys().next().value);thumbnailCache.set(id,url);painted=true;paintThumbnail(el,url);
   }catch{/* Keep the document icon when its preview cannot be decoded. */}
-  finally{if(source)source.width=source.height=1;if(thumb)thumb.width=thumb.height=1}
+  finally{clearTimeout(timer);if(!painted)delete el.dataset.thumbLoading}
  }}finally{thumbnailRunning=false}
 }
 let selectionMode=false,selectedDocuments=new Set(),visibleDocIds=[],folderLayout='list',docSort='newest';
@@ -2839,7 +2876,7 @@ $('docForm').addEventListener('close',()=>{if(!$('docForm').open){docFormSubmit=
 $('docFormBody').onsubmit=async e=>{e.preventDefault();if(libBusy||docFormPending||!docFormSubmit)return;const data=Object.fromEntries(new FormData(e.target));docFormPending=true;$('docFields').inert=true;$('docFormConfirm').disabled=$('docFormCancel').disabled=true;try{await docFormSubmit(data);$('docForm').close()}catch(err){$('docFormError').textContent=err.message||'Aksi gagal. Coba lagi.';notifyToast('Aksi belum berhasil. Periksa pesan di bawah.','error',$('docForm'))}finally{docFormPending=false;$('docFields').inert=false;$('docFormConfirm').disabled=$('docFormCancel').disabled=false;$('docFields').querySelectorAll('input[type=password]').forEach(i=>i.value='')}};
 function selectedRecords(ids){return Promise.all(ids.map(id=>dbOp('readonly','get',id))).then(all=>{if(all.some(r=>!r||r.kind!=='doc'))throw Error('Dokumen tidak tersedia.');return all})}
 async function mutateDocs(originals,updates,removals=[]){
- const db=await dbOpen();await new Promise((resolve,reject)=>{const tx=db.transaction('records','readwrite'),st=tx.objectStore('records');let error;tx.oncomplete=resolve;tx.onabort=()=>reject(error||tx.error||Error('Perubahan gagal.'));const q=st.getAll();q.onsuccess=()=>{const all=q.result;if(originals.some(old=>{const found=all.find(r=>r.id===old.id);return !found||recordRevision(found)!==recordRevision(old)})){error=Error('Dokumen berubah di tab lain. Buka ulang.');tx.abort();return}if(updates.some(r=>!all.some(f=>f.kind==='folder'&&f.id===r.folder))){error=Error('Folder tujuan tidak tersedia.');tx.abort();return}const replaced=new Set([...updates.map(r=>r.id),...removals]);if(all.filter(r=>r.kind==='doc'&&!replaced.has(r.id)).reduce((n,r)=>n+(r.size||0),0)+updates.reduce((n,r)=>n+(r.size||0),0)>250*1024*1024){error=Error('Koleksi mencapai batas 250 MB.');tx.abort();return}for(const r of updates)st.put(r);for(const id of removals)st.delete(id)}});for(const r of [...originals,...updates])thumbnailCache.delete(r.id);collectionCache=null;await listLibrary();
+ const db=await dbOpen();let snapshot;await new Promise((resolve,reject)=>{const tx=db.transaction('records','readwrite'),st=tx.objectStore('records');let error;tx.oncomplete=resolve;tx.onabort=()=>reject(error||tx.error||Error('Perubahan gagal.'));const q=st.getAll();q.onsuccess=()=>{const all=q.result;if(originals.some(old=>{const found=all.find(r=>r.id===old.id);return !found||recordRevision(found)!==recordRevision(old)})){error=Error('Dokumen berubah di tab lain. Buka ulang.');tx.abort();return}if(updates.some(r=>!all.some(f=>f.kind==='folder'&&f.id===r.folder))){error=Error('Folder tujuan tidak tersedia.');tx.abort();return}const replaced=new Set([...updates.map(r=>r.id),...removals]);if(all.filter(r=>r.kind==='doc'&&!replaced.has(r.id)).reduce((n,r)=>n+(r.size||0),0)+updates.reduce((n,r)=>n+(r.size||0),0)>250*1024*1024){error=Error('Koleksi mencapai batas 250 MB.');tx.abort();return}for(const r of updates)st.put(r);for(const id of removals)st.delete(id);snapshot=[...all.filter(r=>!replaced.has(r.id)),...updates].map(cacheMeta)}});collectionEpoch++;for(const r of [...originals,...updates])thumbnailCache.delete(r.id);applyCollectionSnapshot(snapshot);
 }
 const revised=(r,patch)=>({...r,...patch,updated:Date.now(),revision:crypto.randomUUID()});
 async function docWork(msg,fn,{total=null,target='Dokumen di perangkat'}={}){
@@ -2847,7 +2884,7 @@ async function docWork(msg,fn,{total=null,target='Dokumen di perangkat'}={}){
  libBusy=true;const work=$('docForm').open?beginWork('docFormError',msg,'docFormConfirm',{delay:0}):beginWork('libraryStatus',msg);
  const meter=total===null?null:beginImportWork(msg.replace(/…$/,''),target,total,msg);let done=0;
  const task={report(n,step,detail='Dokumen tidak diunggah.'){done=Math.max(done,n);work.update(step);meter?.report(done,step,detail)},update(step){this.report(done,step)}};
- syncSelection();try{if(meter)await paintWork();const result=await fn(task);if(meter){await meter.complete('Selesai.');await showWorkComplete($('importProgress'))}return result}finally{meter?.finish();libBusy=false;work.finish();syncSelection()}
+ syncSelection();try{if(meter)await paintWork();const result=await fn(task);if(meter){await meter.complete('Selesai.')}return result}finally{meter?.finish();libBusy=false;work.finish();syncSelection()}
 }
 async function deriveDocKey(password,salt){const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 let activeLockSession=null,lockTimer=null,hiddenAt=0;
@@ -3134,9 +3171,9 @@ function showBackupExport(ids){showDocForm('Cadangkan terenkripsi','Simpan cadan
 })}
 $('menuBackupImport').onclick=()=>{$('libraryMenu').close();selectImportInput('backupFile')};
 $('backupFile').onchange=()=>{const file=$('backupFile').files[0];$('backupFile').value='';if(!file)return;showDocForm('Pulihkan cadangan','Dokumen dipulihkan sebagai salinan ke folder baru, tanpa menimpa data saat ini.',[{id:'password',label:'Kata sandi cadangan',type:'password',required:true},{id:'folder',label:'Nama folder hasil',value:'Pulihan Markvacy',required:true}],'Pulihkan',async v=>{if(!v.folder.trim())throw Error('Isi nama folder.');await docWork('Membuka cadangan…',async task=>{await restoreBackup(file,v.password,v.folder.trim(),task);libSay('Cadangan berhasil dipulihkan.')},{total:5,target:'Cadangan terenkripsi'})})};
-async function restoreBackup(file,password,folderName,task=null){task?.report(0,'Membaca file cadangan…');if(task)await paintWork();if(file.size<52||file.size>backupLimit+1024*1024)throw Error('Ukuran cadangan tidak didukung.');const bytes=await file.arrayBuffer(),a=new Uint8Array(bytes);if(!backupMagic.every((v,i)=>a[i]===v))throw Error('Bukan cadangan Markvacy.');task?.report(1,'Menyiapkan kunci dekripsi…');if(task)await paintWork();const salt=a.slice(8,24),iv=a.slice(24,36),key=await deriveDocKey(password,salt);task?.report(2,'Mendekripsi cadangan…');if(task)await paintWork();let plain;try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:backupMagic},key,bytes.slice(36))}catch{throw Error('Kata sandi salah atau cadangan rusak.')}try{const len=new DataView(plain).getUint32(0);if(len<2||len>1024*1024||len+4>plain.byteLength)throw Error('Cadangan rusak.');const entries=JSON.parse(new TextDecoder().decode(plain.slice(4,4+len)));if(!Array.isArray(entries)||!entries.length||entries.length>100)throw Error('Cadangan tidak didukung.');let offset=4+len;const take=n=>{if(!Number.isInteger(n)||n<=0||offset+n>plain.byteLength)throw Error('Cadangan rusak.');const b=plain.slice(offset,offset+n);offset+=n;return b};const folder={id:crypto.randomUUID(),kind:'folder',name:folderName,created:Date.now()};const records=[];for(const [i,m] of entries.entries()){task?.report(3+i/entries.length,'Menyiapkan dokumen '+(i+1)+' dari '+entries.length+'…',i+' dokumen siap');if(task)await paintWork();if(typeof m.name!=='string'||!m.name.trim()||m.name.length>80||!Number.isInteger(m.pageCount)||m.pageCount<1||m.pageCount>maxPhotos)throw Error('Metadata cadangan tidak valid.');const r={id:crypto.randomUUID(),kind:'doc',folder:folder.id,name:m.name,created:Number(m.created)||Date.now(),updated:Date.now(),revision:crypto.randomUUID(),baked:!!m.baked,favorite:!!m.favorite,tag:String(m.tag||'').slice(0,80),pageCount:m.pageCount,pageSizes:Array.isArray(m.pageSizes)?m.pageSizes.map(safePageSize):null,size:0};if(m.lock){if(m.lock.salt?.length!==16||m.lock.iv?.length!==12)throw Error('Kunci cadangan tidak valid.');r.locked={version:1,salt:Uint8Array.from(m.lock.salt),iv:Uint8Array.from(m.lock.iv),ciphertext:take(m.lock.size)};r.size=m.lock.size}else{const unpack=arr=>{if(!Array.isArray(arr)||arr.length>maxPhotos)throw Error('Cadangan tidak valid.');return arr.map(([n,type])=>{if(!['image/png','image/jpeg','image/webp'].includes(type))throw Error('Tipe gambar tidak didukung.');return new Blob([take(n)],{type})})};r.pages=unpack(m.pages);if(r.pages.length!==m.pageCount)throw Error('Jumlah halaman tidak cocok.');const original=unpack(m.source);if(original.length){if(original.length!==r.pages.length)throw Error('Sumber cadangan tidak cocok.');r.sourcePages=original}r.editRecipe=m.recipe||null;r.size=[...r.pages,...original].reduce((n,b)=>n+b.size,0)}records.push(r)}if(offset!==plain.byteLength)throw Error('Cadangan rusak.');task?.report(4,'Menyimpan dokumen ke folder baru…',entries.length+' dokumen siap');if(task)await paintWork();const db=await dbOpen();await new Promise((resolve,reject)=>{const tx=db.transaction('records','readwrite'),st=tx.objectStore('records');let error;tx.oncomplete=resolve;tx.onabort=()=>reject(error||tx.error||Error('Pemulihan gagal.'));const q=st.getAll();q.onsuccess=()=>{const size=q.result.filter(r=>r.kind==='doc').reduce((n,r)=>n+(r.size||0),0)+records.reduce((n,r)=>n+r.size,0);if(size>250*1024*1024){error=Error('Koleksi mencapai batas 250 MB.');tx.abort();return}st.add(folder);for(const r of records)st.add(r)}});collectionCache=null;await listLibrary();setLibLevel(folder.id)}finally{new Uint8Array(plain).fill(0)}}
+async function restoreBackup(file,password,folderName,task=null){task?.report(0,'Membaca file cadangan…');if(task)await paintWork();if(file.size<52||file.size>backupLimit+1024*1024)throw Error('Ukuran cadangan tidak didukung.');const bytes=await file.arrayBuffer(),a=new Uint8Array(bytes);if(!backupMagic.every((v,i)=>a[i]===v))throw Error('Bukan cadangan Markvacy.');task?.report(1,'Menyiapkan kunci dekripsi…');if(task)await paintWork();const salt=a.slice(8,24),iv=a.slice(24,36),key=await deriveDocKey(password,salt);task?.report(2,'Mendekripsi cadangan…');if(task)await paintWork();let plain;try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:backupMagic},key,bytes.slice(36))}catch{throw Error('Kata sandi salah atau cadangan rusak.')}try{const len=new DataView(plain).getUint32(0);if(len<2||len>1024*1024||len+4>plain.byteLength)throw Error('Cadangan rusak.');const entries=JSON.parse(new TextDecoder().decode(plain.slice(4,4+len)));if(!Array.isArray(entries)||!entries.length||entries.length>100)throw Error('Cadangan tidak didukung.');let offset=4+len;const take=n=>{if(!Number.isInteger(n)||n<=0||offset+n>plain.byteLength)throw Error('Cadangan rusak.');const b=plain.slice(offset,offset+n);offset+=n;return b};const folder={id:crypto.randomUUID(),kind:'folder',name:folderName,created:Date.now()};const records=[];for(const [i,m] of entries.entries()){task?.report(3+i/entries.length,'Menyiapkan dokumen '+(i+1)+' dari '+entries.length+'…',i+' dokumen siap');if(task)await paintWork();if(typeof m.name!=='string'||!m.name.trim()||m.name.length>80||!Number.isInteger(m.pageCount)||m.pageCount<1||m.pageCount>maxPhotos)throw Error('Metadata cadangan tidak valid.');const r={id:crypto.randomUUID(),kind:'doc',folder:folder.id,name:m.name,created:Number(m.created)||Date.now(),updated:Date.now(),revision:crypto.randomUUID(),baked:!!m.baked,favorite:!!m.favorite,tag:String(m.tag||'').slice(0,80),pageCount:m.pageCount,pageSizes:Array.isArray(m.pageSizes)?m.pageSizes.map(safePageSize):null,size:0};if(m.lock){if(m.lock.salt?.length!==16||m.lock.iv?.length!==12)throw Error('Kunci cadangan tidak valid.');r.locked={version:1,salt:Uint8Array.from(m.lock.salt),iv:Uint8Array.from(m.lock.iv),ciphertext:take(m.lock.size)};r.size=m.lock.size}else{const unpack=arr=>{if(!Array.isArray(arr)||arr.length>maxPhotos)throw Error('Cadangan tidak valid.');return arr.map(([n,type])=>{if(!['image/png','image/jpeg','image/webp'].includes(type))throw Error('Tipe gambar tidak didukung.');return new Blob([take(n)],{type})})};r.pages=unpack(m.pages);if(r.pages.length!==m.pageCount)throw Error('Jumlah halaman tidak cocok.');const original=unpack(m.source);if(original.length){if(original.length!==r.pages.length)throw Error('Sumber cadangan tidak cocok.');r.sourcePages=original}r.editRecipe=m.recipe||null;r.size=[...r.pages,...original].reduce((n,b)=>n+b.size,0)}records.push(r)}if(offset!==plain.byteLength)throw Error('Cadangan rusak.');task?.report(4,'Menyimpan dokumen ke folder baru…',entries.length+' dokumen siap');if(task)await paintWork();const db=await dbOpen();let snapshot;await new Promise((resolve,reject)=>{const tx=db.transaction('records','readwrite'),st=tx.objectStore('records');let error;tx.oncomplete=resolve;tx.onabort=()=>reject(error||tx.error||Error('Pemulihan gagal.'));const q=st.getAll();q.onsuccess=()=>{const size=q.result.filter(r=>r.kind==='doc').reduce((n,r)=>n+(r.size||0),0)+records.reduce((n,r)=>n+r.size,0);if(size>250*1024*1024){error=Error('Koleksi mencapai batas 250 MB.');tx.abort();return}st.add(folder);for(const r of records)st.add(r);snapshot=[...q.result,folder,...records].map(cacheMeta)}});collectionEpoch++;applyCollectionSnapshot(snapshot,{render:false});setLibLevel(folder.id)}finally{new Uint8Array(plain).fill(0)}}
 
-let collectionCache=null,openingRecord=false;const folderNames=new Map();let libraryQuery='',listVersion=0,importFolder=null,editorDirty=false,watermarkEdited=false,editorOrigin=null,savedEditorState=null;
+let collectionCache=null,collectionRead=null,collectionEpoch=0,collectionLoadTimer=0,openingRecord=false;const folderNames=new Map();let libraryQuery='',importFolder=null,editorDirty=false,watermarkEdited=false,editorOrigin=null,savedEditorState=null;
 function editorState(){return JSON.stringify({marked:watermarkEnabled&&!!watermarkText(),fields:[...Object.keys(defaults),'purpose','recipient','date'].map(id=>$(id).value),uppercase:$('uppercase').checked,crops:[...photoCrops.entries()].sort((a,b)=>a[0]-b[0]).map(([i,g])=>[i,g.x,g.y,g.w,g.h])})}
 function refreshDirty(){editorDirty=hasImage&&(!activePath.id||savedEditorState===null||savedEditorState!==editorState());return editorDirty}
 function markSavedState(){savedEditorState=editorState();editorDirty=false;watermarkEdited=false}
@@ -3153,12 +3190,12 @@ function animateFolder(direction,fromDistance=null){
  const distance=fromDistance??(direction==='forward'?34:-28);
  for(const e of folderMotionNodes())if(e.animate){const a=e.animate([{transform:'translateX('+distance+'px)',opacity:fromDistance===null?.7:Math.max(.65,1-Math.abs(distance)/innerWidth*.35)},{transform:'translateX(0)',opacity:1}],{duration:fromDistance===null?285:230,easing:'cubic-bezier(.2,.82,.25,1)'});folderMotion.push(a)}
 }
-function setLibLevel(folder){
+function setLibLevel(folder,{refresh=false}={}){
  const previous=libFolder,nav=lib.open&&previous!==folder,oldScroll=$('savedList').scrollTop;
  stopFolderMotion();resetFolderSwipe();
  libFolder=folder;selectionMode=false;selectedDocuments.clear();clearSearch();libSay('');lib.dataset.level=folder?'folder':'root';$('libraryEmpty').hidden=true;$('savedList').replaceChildren();$('libraryPath').hidden=!folder;
  $('libraryTitle').textContent=folder==='__trash__'?'Baru dihapus':folder?(folderNames.get(folder)||(activePath.folder===folder?activePath.folderName:editorOrigin?.id===folder?editorOrigin.name:'Folder')):'Dokumen Saya';
- $('libraryFolderName').textContent=$('libraryTitle').textContent;listLibrary();
+ $('libraryFolderName').textContent=$('libraryTitle').textContent;listLibrary({refresh:refresh||!collectionCache});
  $('savedList').scrollTop=nav?0:oldScroll;
  if(nav){animateFolder(folder?'forward':'back');$('libraryTitle').focus({preventScroll:true})}
 }
@@ -3213,22 +3250,73 @@ function renderCollection(records){
    row.innerHTML='<button type="button" class="lib-name"><span class="lib-icon" aria-hidden="true">'+docIcon+'<img alt="" width="60" height="64"></span><span class="lib-text"><strong></strong><small></small></span><span class="select-check" aria-hidden="true" hidden>✓</span></button>';
    row.querySelector('strong').textContent=d.name;row.querySelector('small').textContent=[d.favorite?'Favorit':'',d.locked?'Terkunci':d.baked?'Watermark':'Asli',d.pageCount+' halaman',new Date(d.updated||d.created).toLocaleDateString('id-ID'),d.tag].filter(Boolean).join(' · ');
    const btn=row.querySelector('.lib-name');btn.setAttribute('aria-label','Edit '+d.name);
-   installDocGestures(btn,d);btn.onclick=async e=>{if(btn.dataset.held){delete btn.dataset.held;return}if(openingRecord||libBusy||busy)return;if(selectionMode){toggleDocument(d.id);return}if(trash){showDocumentActions([d.id]);return}openingRecord=true;const work=beginWork('libraryStatus','Membuka dokumen…',e.currentTarget),task=beginImportWork('Membuka dokumen','Dokumen tersimpan lokal',2);const folder=libFolder;try{await paintWork();const record=await dbOp('readonly','get',d.id);if(!lib.open||libFolder!==folder)return;if(record&&!record.deletedAt){if(record.locked){task.finish();requestTemporaryUnlock(record);return}task.report(1,'Menyiapkan pratinjau…');await paintWork();await openSaved(record)}else{libSay('Dokumen tidak tersedia.');listLibrary()}}catch{libSay('Dokumen tidak dapat dibuka.')}finally{work.finish();task.finish();openingRecord=false}};
+   installDocGestures(btn,d);btn.onclick=async e=>{if(btn.dataset.held){delete btn.dataset.held;return}if(openingRecord||libBusy||busy)return;if(selectionMode){toggleDocument(d.id);return}if(trash){showDocumentActions([d.id]);return}openingRecord=true;const work=beginWork('libraryStatus','Membuka dokumen…',e.currentTarget),task=beginImportWork('Membuka dokumen','Dokumen tersimpan lokal',2);const folder=libFolder;try{await paintWork();const record=await dbOp('readonly','get',d.id);if(!lib.open||libFolder!==folder)return;if(record&&!record.deletedAt){if(record.locked){task.finish();requestTemporaryUnlock(record);return}task.report(1,'Menyiapkan pratinjau…');await paintWork();if(await openSaved(record))task.report(2,'Dokumen siap.')}else{libSay('Dokumen tidak tersedia.');listLibrary()}}catch{libSay('Dokumen tidak dapat dibuka.')}finally{work.finish();task.finish();openingRecord=false}};
    l.append(row);const preview=row.querySelector('.lib-icon');preview.dataset.id=d.id;if(d.locked){preview.querySelector('svg').innerHTML=docIcons.lock;preview.setAttribute('title','Dokumen terkunci')}if(!d.locked){if(thumbnailCache.has(d.id))paintThumbnail(preview,thumbnailCache.get(d.id));else thumbnailObserver.observe(preview)}
   });syncSelection();
 
 }
 function cacheMeta(r){return r.kind==='folder'?r:{id:r.id,kind:r.kind,folder:r.folder,name:r.name,created:r.created,updated:r.updated||r.created,revision:r.revision||null,pageCount:r.pages?.length||r.pageCount||1,baked:!!r.baked,locked:!!r.locked,deletedAt:r.deletedAt||null,tag:r.tag||'',favorite:!!r.favorite,ocrText:validOcr(r)?r.ocr.pages.map(p=>p.text).join(' '):''}}
-async function listLibrary(){
- const version=++listVersion;
- if(collectionCache)renderCollection(collectionCache);
- const work=!collectionCache?beginWork('libraryStatus','Memuat koleksi…'):null;
- try{const records=await dbOp('readonly','getAll');if(version!==listVersion)return;const next=records.map(cacheMeta),changed=!collectionCache||JSON.stringify(next)!==JSON.stringify(collectionCache);collectionCache=next;if(changed)renderCollection(collectionCache)}
- catch(e){if(version===listVersion)libSay('Penyimpanan lokal tidak tersedia. Coba browser biasa, bukan mode privat.')}finally{work?.finish()}
+function collectionControls(state){
+ lib.dataset.collectionState=state;
+ const loading=state==='loading',unavailable=state==='error'&&!collectionCache;
+ $('savedList').setAttribute('aria-busy',String(loading));
+ for(const id of ['librarySearch','libraryMore','folderNew','rootPdf','rootScan'])$(id).disabled=loading||(unavailable&&id==='librarySearch');
+ // Keep the real navigation in place while data is unknown.
+ if(loading&&!libFolder)$('rootQuickNav').hidden=false;
 }
+function beginCollectionRead(){
+ clearTimeout(collectionLoadTimer);collectionControls('loading');$('libraryEmpty').hidden=true;
+ const box=$('libraryLoadState');box.hidden=true;box.dataset.state='loading';box.dataset.retained='false';$('libraryLoadRetry').hidden=true;
+ $('libraryLoadMessage').textContent='Memuat koleksi…';$('libraryLoadDetail').textContent='Membaca dokumen yang tersimpan di perangkat.';
+ collectionLoadTimer=setTimeout(()=>{if(!collectionCache&&lib.dataset.collectionState==='loading')box.hidden=false},140);
+}
+function collectionReadFailed(){
+ clearTimeout(collectionLoadTimer);collectionControls('error');
+ const box=$('libraryLoadState');box.dataset.state='error';box.dataset.retained=String(!!collectionCache);box.hidden=false;
+ $('libraryLoadMessage').textContent=collectionCache?'Koleksi belum diperbarui':'Koleksi tidak dapat dimuat';
+ $('libraryLoadDetail').textContent=collectionCache?'Dokumen yang sudah ditampilkan tetap tersedia.':'Penyimpanan lokal tidak dapat dibaca. Coba lagi.';
+ $('libraryLoadRetry').hidden=false;
+}
+function applyCollectionSnapshot(next,{render=true}={}){
+ const old=collectionCache;
+ const oldById=new Map((old||[]).map(r=>[r.id,r]));
+ const nextById=new Map(next.map(r=>[r.id,r]));
+ // A thumbnail must never survive deletion, encryption or an updated document revision.
+ for(const id of thumbnailCache.keys()){
+  const a=oldById.get(id),b=nextById.get(id);
+  if(!a||!b||b.locked||b.deletedAt||recordRevision(a)!==recordRevision(b))thumbnailCache.delete(id);
+ }
+ const changed=!old||old.length!==next.length||next.some(r=>JSON.stringify(r)!==JSON.stringify(oldById.get(r.id)));
+ collectionCache=next;clearTimeout(collectionLoadTimer);$('libraryLoadState').hidden=true;collectionControls('ready');
+ if(render&&lib.open&&changed){const scroll=$('savedList').scrollTop;renderCollection(next);$('savedList').scrollTop=scroll}
+ return next;
+}
+function listLibrary({refresh=true,render=true,announce=false}={}){
+ if(collectionCache&&render)renderCollection(collectionCache);
+ if(!refresh&&collectionCache)return Promise.resolve(collectionCache);
+ if(collectionRead)return collectionRead;
+ if(!collectionCache)beginCollectionRead();
+ else if(announce){
+  const box=$('libraryLoadState');box.hidden=false;box.dataset.state='loading';box.dataset.retained='true';$('libraryLoadRetry').hidden=true;
+  $('libraryLoadMessage').textContent='Memperbarui koleksi…';$('libraryLoadDetail').textContent='Dokumen tetap tersedia selama pemeriksaan.';
+ }else if($('libraryLoadState').dataset.state==='error')$('libraryLoadState').hidden=true;
+ let task;
+ task=(async()=>{
+  try{
+   let epoch,records;
+   // If a write commits while reading, repeat instead of publishing stale metadata.
+   do{epoch=collectionEpoch;records=await dbOp('readonly','getAll')}while(epoch!==collectionEpoch);
+   return applyCollectionSnapshot(records.map(cacheMeta));
+  }catch{collectionReadFailed();return collectionCache}
+  finally{if(collectionRead===task)collectionRead=null}
+ })();
+ collectionRead=task;return task;
+}
+$('libraryLoadRetry').onclick=()=>listLibrary({refresh:true,render:false,announce:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&lib.open&&!libBusy&&!openingRecord&&!busy)listLibrary({refresh:true,render:false})});
 function showLibrary(folder=null){
  if(busy)return;
- setLibLevel(folder);
+ setLibLevel(folder,{refresh:true});
  if(!lib.open){lib.showModal();$('libraryTitle').focus({preventScroll:true})}
 }
 function discardEditor(){finishFullVisual();clearNormalizedSources();clearLockSession();photoCrops.clear();$('purpose').value='';$('recipient').value='';$('date').value=today();$('fullCanvas').width=$('fullCanvas').height=1;
@@ -3270,9 +3358,9 @@ $('clearFolderName').onclick=()=>{folderNameInput.value='';folderError();syncFol
 newFolderDialog.addEventListener('cancel',e=>{e.preventDefault();cancelFolderPrompt()});
 newFolderDialog.addEventListener('close',()=>{folderNameInput.value='';folderError();syncFolderPrompt();if(!lib.open)return;if(folderCreated)$('libraryTitle').focus({preventScroll:true});else if(folderPromptReturn?.isConnected&&folderPromptReturn.getClientRects().length)folderPromptReturn.focus({preventScroll:true});else $('folderNew').focus({preventScroll:true})});
 window.visualViewport?.addEventListener('resize',placeFolderPrompt);window.visualViewport?.addEventListener('scroll',placeFolderPrompt);window.addEventListener('resize',placeFolderPrompt);
-$('librarySearch').onclick=()=>{const open=$('librarySearchWrap').hidden;if(open){$('librarySearchWrap').hidden=false;$('librarySearch').setAttribute('aria-expanded','true');$('librarySearchInput').focus()}else{clearSearch();listLibrary()}};
-$('librarySearchCancel').onclick=()=>{clearSearch();listLibrary();$('librarySearch').focus()};
-$('librarySearchInput').oninput=e=>{libraryQuery=e.target.value;listLibrary()};
+$('librarySearch').onclick=()=>{const open=$('librarySearchWrap').hidden;if(open){$('librarySearchWrap').hidden=false;$('librarySearch').setAttribute('aria-expanded','true');$('librarySearchInput').focus()}else{clearSearch();listLibrary({refresh:false})}};
+$('librarySearchCancel').onclick=()=>{clearSearch();listLibrary({refresh:false});$('librarySearch').focus()};
+$('librarySearchInput').oninput=e=>{libraryQuery=e.target.value;listLibrary({refresh:false})};
 async function deleteCurrentFolder(){
  if(!libFolder||libBusy||openingRecord||busy)return;const id=libFolder;if(!await askConfirmation('Hapus folder kosong?','Folder ini akan dihapus dari koleksi lokal.','Hapus',true))return;if(libBusy||openingRecord||busy||libFolder!==id)return;
  libBusy=true;const work=beginWork('libraryStatus','Menghapus folder…');try{const all=await dbOp('readonly','getAll');if(all.some(d=>d.kind==='doc'&&d.folder===id))return libSay('Folder masih berisi dokumen.');
@@ -3377,10 +3465,11 @@ function restoreSaveForm(){
 function lockSaveFields(locked){for(const id of ['saveName','saveNewFolder'])$(id).readOnly=locked;$('saveFolder').disabled=locked;if(locked){$('saveOriginal').disabled=$('saveCopy').disabled=$('saveUpdate').disabled=$('saveNew').disabled=true}else{$('saveUpdate').disabled=!activePath.id;$('saveNew').disabled=false;updateSaveMode();}syncThemedFields()}
 async function openSaveDialog(asNew=false){
  if(busy||!hasImage||(!asNew&&!refreshDirty()))return;
+ resetWorkVisual(saveDialog);if(saveDialog.dataset.saving==='true')restoreSaveForm();
  $('saveStatus').classList.remove('save-cancelled');$('saveStatus').textContent='';$('saveNewFolder').value='';$('saveName').value='';saveDefaultName='';
  $('confirmSave').disabled=true;saveDialog.showModal();placeSaveSheet();$('cancelSave').focus({preventScroll:true});const version=++saveLoadVersion;const work=beginWork('saveStatus','Memuat folder tujuan…','confirmSave');lockSaveFields(true);
  try{
-  const all=await dbOp('readonly','getAll');if(!saveDialog.open||version!==saveLoadVersion)return;pendingFolders=all.filter(x=>x.kind==='folder').sort((a,b)=>a.name.localeCompare(b.name,'id'));
+  const all=collectionCache??await dbOp('readonly','getAll');if(!saveDialog.open||version!==saveLoadVersion)return;pendingFolders=all.filter(x=>x.kind==='folder').sort((a,b)=>a.name.localeCompare(b.name,'id'));
   $('saveFolder').replaceChildren();
   for(const f of pendingFolders){let o=document.createElement('option');o.value=f.id;o.textContent=f.name;$('saveFolder').append(o)}
   let o=document.createElement('option');o.value='__new__';o.textContent='＋ Buat folder baru';$('saveFolder').append(o);
@@ -3435,7 +3524,7 @@ async function storeDocument({name,folder,copy=false,applyMark=false,newFolder=f
    pageSizes.push(outSize);pages.push(blob);if(page){page.dispose();page=null}if(output){output.width=1;output.height=1;output=null}completedPages=i;report(label.charAt(0).toUpperCase()+label.slice(1)+' siap.');
   }
   let sealed=null;if(lockedSession){report('Mengenkripsi dokumen…');await paintWork();throwIfCancelled(signal);sealed=await sealDocPayload(pages,hasTransform?sourcePages:[],{...editRecipe,sourcePageSizes},lockedSession.key,lockedSession.salt);done++}
-  report('Menyiapkan penyimpanan…');const db=await dbOpen(),id=updateId||crypto.randomUUID(),revision=crypto.randomUUID();done++;let record=null;size=sealed?sealed.ciphertext.byteLength:size+(hasTransform?sourceSize:0);report('Menyimpan ke folder…');await paintWork();throwIfCancelled(signal);onCommit();
+  report('Menyiapkan penyimpanan…');const db=await dbOpen(),id=updateId||crypto.randomUUID(),revision=crypto.randomUUID();done++;let record=null,collectionAfterSave=null;size=sealed?sealed.ciphertext.byteLength:size+(hasTransform?sourceSize:0);report('Menyimpan ke folder…');await paintWork();throwIfCancelled(signal);onCommit();
   // Size check and both writes happen in a single read-write transaction.
   await new Promise((resolve,reject)=>{
    const tx=db.transaction('records','readwrite'),st=tx.objectStore('records');let customError;
@@ -3451,15 +3540,17 @@ async function storeDocument({name,folder,copy=false,applyMark=false,newFolder=f
     if(hasTransform)record.sourcePages=sourcePages;
     if(sealed){record.locked=sealed;record.pageCount=pages.length;delete record.pages;delete record.sourcePages;delete record.editRecipe;delete record.ocr;delete record.saveEngineVersion;}
     if(updateId)st.put(record);else st.add(record);
+    collectionAfterSave=[...all.filter(r=>r.id!==id),...(newFolder?[folder]:[]),record].map(cacheMeta);
    };
   });
+  collectionEpoch++;
   if(!lockedSession){
    for(let i=0;i<sourcePages.length;i++)rememberNormalizedSource(i+1,sourcePages[i]);
    // The just-committed blobs are valid even when imported from JPG/PDF rather than a saved record.
    savedPageReuse=await Promise.all(sourcePages.map(async(source,i)=>({source,srcDim:await normalizedPngDimensions(source).catch(()=>null),srcSize:sourcePageSizes[i],result:pages[i],outSize:pageSizes[i],key:pageRenderKey(editRecipe,i),verified:true,trusted:true})));
    savedPageReuse=savedPageReuse.map(r=>r.srcDim?r:null);
   }
-  folderNames.set(folder.id,folder.name);thumbnailCache.delete(id);if(collectionCache){if(newFolder)collectionCache.push(folder);collectionCache=collectionCache.filter(r=>r.id!==id);collectionCache.push(cacheMeta(record))}libFolder=folder.id;editorOrigin={id:folder.id,name:folder.name};watermarkEdited=false;
+  folderNames.set(folder.id,folder.name);thumbnailCache.delete(id);applyCollectionSnapshot(collectionAfterSave,{render:false});libFolder=folder.id;editorOrigin={id:folder.id,name:folder.name};watermarkEdited=false;
   // The editor title reflects the most recently saved record, while its editable canvas stays unchanged.
   if(copy&&applyMark){activePath={...activePath,name,folder:folder.id,folderName:folder.name,id,lastCopyPurpose:$('purpose').value.trim()};updatePath()}
   else setDocumentPath(name,folder.id,folder.name,id,!!activePath.baked);
@@ -3480,7 +3571,9 @@ $('confirmSave').onclick=async()=>{
  $('saveStatus').classList.remove('save-cancelled');const progress=$('saveProgress'),controller=new AbortController();
  showSaveProgress(name,folder);const work=beginWork('saveStatus','Menyiapkan dokumen…','confirmSave',{kind:'progress',delay:0});saveCancelState={controller,work,committing:false};lockSaveFields(true);$('cancelSave').disabled=false;let failure=null;
  try{const result=await storeDocument({name,folder,copy,applyMark,newFolder,updateId,expectedRevision,onProgress:(t,done,total,pagesReady,pages)=>{work.update(t);updateWorkMeter(progress,done,total,t);$('saveProgressDetail').textContent=pagesReady+' dari '+pages+' halaman siap';},signal:controller.signal,onCommit:()=>{saveCancelState.committing=true;$('cancelSave').disabled=$('saveCancelWork').disabled=true}});$('saveWorkPanel').dataset.complete='true';await showWorkComplete(progress);saveDialog.close();say((result.updated?'Dokumen diperbarui':result.copy?'Salinan disimpan':'Dokumen disimpan')+' di '+result.folder.name+' · '+result.name+'.',false,result.updated?'Perubahan disimpan.':result.copy?'Salinan disimpan.':'Dokumen disimpan.');}
- catch(e){failure=e}finally{work.finish();saveCancelState=null;restoreSaveForm();lockSaveFields(false);$('cancelSave').disabled=false;$('confirmSave').disabled=false;syncSaveConfirmation();
+ catch(e){failure=e}finally{const closed=!saveDialog.open;work.finish({preserveText:closed&&!failure});saveCancelState=null;
+ const cleanup=()=>{restoreSaveForm();lockSaveFields(false);$('cancelSave').disabled=false;$('confirmSave').disabled=false;syncSaveConfirmation()};
+ if(closed&&!failure)finishWorkVisual(saveDialog,cleanup);else cleanup();
  if(failure){notifyToast(failure.name==='AbortError'?'Penyimpanan dibatalkan.':'Gagal menyimpan.',failure.name==='AbortError'?'info':'error',saveDialog);$('saveStatus').textContent=failure.name==='AbortError'?'Penyimpanan dibatalkan. Dokumen tetap terbuka.':failure.message||'Gagal menyimpan.';$('saveStatus').classList.toggle('save-cancelled',failure.name==='AbortError');$('confirmSave').focus({preventScroll:true})}
  }
 };
@@ -3519,7 +3612,7 @@ function backAction(){
  if(lib.open){
   if(libBusy||openingRecord||busy)return true;
   if(selectionMode){exitSelection();return true}
-  if(!$('librarySearchWrap').hidden){clearSearch();listLibrary();$('librarySearch').focus();return true}
+  if(!$('librarySearchWrap').hidden){clearSearch();listLibrary({refresh:false});$('librarySearch').focus();return true}
   if(libFolder){setLibLevel(null);return true}
   return false;
  }
@@ -3605,9 +3698,9 @@ function openInlineSearch(){
  }
 }
 $('librarySearch').onclick=openInlineSearch;
-$('clearSearchQuery').onclick=()=>{$('librarySearchInput').value='';libraryQuery='';$('clearSearchQuery').hidden=true;listLibrary();$('librarySearchInput').focus({preventScroll:true})};
-$('librarySearchInput').oninput=e=>{libraryQuery=e.target.value;$('clearSearchQuery').hidden=!libraryQuery;listLibrary()};
-$('librarySearchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('librarySearchInput').blur()}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();clearSearch();listLibrary();$('librarySearch').focus()}});
+$('clearSearchQuery').onclick=()=>{$('librarySearchInput').value='';libraryQuery='';$('clearSearchQuery').hidden=true;listLibrary({refresh:false});$('librarySearchInput').focus({preventScroll:true})};
+$('librarySearchInput').oninput=e=>{libraryQuery=e.target.value;$('clearSearchQuery').hidden=!libraryQuery;listLibrary({refresh:false})};
+$('librarySearchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('librarySearchInput').blur()}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();clearSearch();listLibrary({refresh:false});$('librarySearch').focus()}});
 
 let historyArmed=false,handlingPop=false;
 try{history.replaceState({...history.state,privioNavBase:true},'')}catch{}
@@ -3764,7 +3857,7 @@ cropFrame.addEventListener('pointermove',e=>{if(cropDrag?.id!==e.pointerId||crop
 for(const type of ['pointerup','pointercancel'])cropFrame.addEventListener(type,e=>{if(cropDrag?.id===e.pointerId)cropDrag=null});
 $('cropOpen').onclick=openCrop;$('menuCrop').onclick=()=>{$('editorMenu').close();openCrop()};
 $('cropCancel').onclick=()=>{if(!cropBusy)cropDialog.close()};$('cropReset').onclick=()=>{if(!cropBusy){cropDraft=fullCrop();renderCrop()}};cropDialog.addEventListener('cancel',e=>{if(cropBusy)e.preventDefault()});
-$('cropApply').onclick=async()=>{if(!cropDraft||cropBusy)return;cropBusy=true;const work=beginWork('cropSize','Menerapkan crop…','cropApply');$('cropCancel').disabled=$('cropReset').disabled=true;try{await paintWork();const current=cropForPage(),g=cropGeometry(base,cropDraft),key=photos.length?photoIndex:0;if(g.w===base.width&&g.h===base.height&&g.x===0&&g.y===0)photoCrops.delete(key);else photoCrops.set(key,{...cropDraft});if(JSON.stringify(current)!==JSON.stringify(cropForPage()))markDirty();before=false;render();cropDialog.close();say('Crop diterapkan. Sumber asli tidak diubah.')}catch{ $('cropSize').textContent='Crop gagal diterapkan. Coba lagi.' }finally{work.finish();cropBusy=false;$('cropCancel').disabled=$('cropReset').disabled=false}};
+$('cropApply').onclick=async()=>{if(!cropDraft||cropBusy)return;cropBusy=true;const work=beginWork('cropSize','Menerapkan crop…','cropApply',{delay:0});$('cropCancel').disabled=$('cropReset').disabled=true;try{await paintWork();const current=cropForPage(),g=cropGeometry(base,cropDraft),key=photos.length?photoIndex:0;if(g.w===base.width&&g.h===base.height&&g.x===0&&g.y===0)photoCrops.delete(key);else photoCrops.set(key,{...cropDraft});if(JSON.stringify(current)!==JSON.stringify(cropForPage()))markDirty();before=false;render();cropDialog.close();say('Crop diterapkan. Sumber asli tidak diubah.')}catch{ $('cropSize').textContent='Crop gagal diterapkan. Coba lagi.' }finally{work.finish();cropBusy=false;$('cropCancel').disabled=$('cropReset').disabled=false}};
 cropDialog.addEventListener('close',()=>{clearCanvasAfterDismiss(cropDialog,cropCanvas);cropDraft=null;cropDrag=null;hideCropLoupe();$('cropLoupeCanvas').getContext('2d').clearRect(0,0,256,256);if(!$('cropOpen').hidden)$('cropOpen').focus({preventScroll:true})});
 new ResizeObserver(fitCrop).observe($('cropStage'));
 
@@ -3798,8 +3891,8 @@ function renderNativeUpdate(){
  const active=t.status==='downloading'||t.status==='verifying';
  if(!active&&((installedVersion&&/^\d+\.\d+\.\d+$/.test(t.version||'')&&compareVersion(t.version,installedVersion)<=0)||(releaseInfo&&t.version!==releaseInfo.version)))return false;
  const progress=$('apkTransferProgress'),detail=$('apkTransferDetail'),action=$('apkUpdateAction');
- progress.hidden=!active;detail.hidden=!active;$('apkTransferCancel').hidden=t.status!=='downloading';$('apkUpdateRetry').hidden=true;$('apkUpdateInfo').hidden=false;
- if(active){progress.max=Math.max(1,Number(t.total)||1);progress.value=Math.min(progress.max,Number(t.received)||0);detail.textContent=Math.round(progress.value/progress.max*100)+'%';action.hidden=true;$('apkUpdateStatus').textContent=t.status==='verifying'?'Memverifikasi pembaruan…':'Mengunduh versi '+t.version+'…';$('apkUpdateInfo').textContent='File disimpan sementara di aplikasi. Kamu tetap bisa menutup dialog.'}
+ setWorkMeterVisible(progress,active);detail.hidden=!active;$('apkUpdateStatus').dataset.verifying=String(t.status==='verifying');$('apkTransferCancel').hidden=t.status!=='downloading';$('apkUpdateRetry').hidden=true;$('apkUpdateInfo').hidden=false;
+ if(active){const total=Number(t.total)||0,received=Math.max(0,Number(t.received)||0),verifying=t.status==='verifying',status=verifying?'Memverifikasi pembaruan…':'Mengunduh versi '+t.version+'…';updateWorkMeter(progress,total>0?Math.min(total,received):0,total||1,status);detail.textContent=total>0?nativeWriteDetail(Math.min(total,received),total)+' · '+Math.round(Math.min(1,received/total)*100)+'%':nativeWriteDetail(received,Math.max(received,1024)).split(' dari ')[0]+' diterima';action.hidden=true;$('apkUpdateStatus').textContent=status;$('apkUpdateInfo').textContent='File disimpan sementara di aplikasi. Kamu tetap bisa menutup dialog.'}
  else if(t.status==='ready'||t.status==='permission'){action.hidden=false;action.textContent=t.status==='permission'?'Izinkan instalasi':'Pasang pembaruan';$('apkUpdateStatus').textContent=t.status==='permission'?'Android memerlukan izin pemasangan dari Markvacy.':'Versi '+t.version+' siap dipasang.';$('apkUpdateInfo').textContent=t.status==='permission'?'Aktifkan izin untuk Markvacy di pengaturan, kembali, lalu tekan Pasang pembaruan.':'Verifikasi selesai. Pastikan pekerjaan sudah disimpan sebelum memasang versi baru.'}
  else{action.hidden=!releaseInfo;$('apkUpdateRetry').hidden=!!releaseInfo;action.textContent='Unduh ulang';$('apkUpdateStatus').textContent=t.message||(t.status==='cancelled'?'Unduhan dibatalkan.':'Unduhan gagal. Coba lagi.');$('apkUpdateInfo').textContent='Tidak ada pemasangan yang dilakukan.'}
  return true
@@ -3826,7 +3919,7 @@ function renderRelease(error=false){
  $('menuAppUpdate').hidden=!isNativeWorkspace;
  $('menuAppUpdate').querySelector('span').textContent=newer?'Pembaruan tersedia · '+releaseInfo.version:webNewer?'Pembaruan tampilan tersedia':'Periksa pembaruan';
  $('apkUpdateInfo').hidden=!(newer||legacy||webNewer);$('apkUpdateAction').hidden=releaseChecking||!(newer||legacy||webNewer);$('apkUpdateRetry').hidden=!error;
- $('apkTransferProgress').hidden=$('apkTransferDetail').hidden=$('apkTransferCancel').hidden=true;
+ setWorkMeterVisible($('apkTransferProgress'),false);$('apkTransferDetail').hidden=$('apkTransferCancel').hidden=true;delete $('apkUpdateStatus').dataset.verifying;
  $('apkUpdateAction').textContent=webNewer?'Muat ulang sekarang':'Unduh pembaruan';
  $('apkUpdateInfo').textContent=webNewer?'Muat ulang di dalam Markvacy untuk menggunakan tampilan terbaru. Dokumen tersimpan tetap ada.':inAppUpdate?'Unduh langsung di Markvacy, lalu pasang melalui konfirmasi Android. Instal menimpa versi lama tanpa uninstall.':'Versi lama perlu satu kali instalasi dari CDN resmi untuk mendapatkan pembaruan langsung di Markvacy. Jangan uninstall aplikasi.';
  const current=installedVersion?'Versi terpasang '+installedVersion+'. ':'';

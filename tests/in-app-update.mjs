@@ -19,7 +19,7 @@ try{for(const [w,theme] of [[320,'light'],[390,'dark'],[1440,'light']]){
  await p.route('**/downloads/android.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify(release)}));
  await p.goto('http://127.0.0.1:'+server.address().port+'/app');await p.locator('#apkUpdateBannerButton').click();await p.getByRole('button',{name:'Unduh pembaruan'}).click();await p.locator('#apkTransferProgress').waitFor();
  assert.deepEqual(await p.evaluate(()=>window.calls),[['download',release.url,release.sha256,release.sizeBytes,release.versionCode]]);
- await p.evaluate(()=>window.transfer.received=35000);await p.waitForFunction(()=>document.querySelector('#apkTransferDetail').textContent==='25%');if(w===390)await p.screenshot({path:'/tmp/markvacy-inapp-update.png'});
+ await p.evaluate(()=>window.transfer.received=35000);await p.waitForFunction(()=>document.querySelector('#apkTransferDetail').textContent.endsWith(' · 25%'));if(w===390)await p.screenshot({path:'/tmp/markvacy-inapp-update.png'});
  await p.locator('#apkTransferCancel').click();await p.getByRole('button',{name:'Unduh ulang'}).waitFor();assert.match(await p.locator('#apkUpdateStatus').textContent(),/dibatalkan/);
  await p.getByRole('button',{name:'Unduh ulang'}).click();await p.evaluate(()=>{window.transfer.status='verifying';window.transfer.received=window.transfer.total});await p.waitForFunction(()=>document.querySelector('#apkUpdateStatus').textContent.includes('Memverifikasi'));assert.equal(await p.locator('#apkTransferCancel').isVisible(),false);
  await p.evaluate(()=>window.transfer.status='ready');await p.getByRole('button',{name:'Pasang pembaruan'}).waitFor();assert.ok(!(await p.evaluate(()=>window.calls.includes('install'))),'no silent install');
