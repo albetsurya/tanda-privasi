@@ -14,7 +14,7 @@ export default {
     const isHtml = meta.type.startsWith('text/html');
     return new Response(bytes, { headers: {
       'content-type': meta.type,
-      'cache-control': isHtml ? 'public, max-age=0, must-revalidate' : 'public, max-age=86400',
+      'cache-control': (isHtml || url.pathname === '/ocr-cache-sw.js') ? 'public, max-age=0, must-revalidate' : 'public, max-age=86400',
       'content-security-policy': "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src data: blob:; manifest-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'",
       'permissions-policy': appRoute ? 'camera=(self), microphone=(), geolocation=()' : 'camera=(), microphone=(), geolocation=()',
       'referrer-policy': 'no-referrer',

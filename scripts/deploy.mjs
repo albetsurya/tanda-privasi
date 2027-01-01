@@ -14,6 +14,7 @@ const assets = [
   ["/app", "index.html", "text/html; charset=utf-8"],
   ["/app/", "index.html", "text/html; charset=utf-8"],
   ["/index.html", "index.html", "text/html; charset=utf-8"],
+  ["/ocr-cache-sw.js", "ocr-cache-sw.js", "application/javascript; charset=utf-8"],
   ["/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json; charset=utf-8"],
   ["/icons/privio.svg", "icons/privio.svg", "image/svg+xml"],
   ["/icons/privio-180.png", "icons/privio-180.png", "image/png"],
