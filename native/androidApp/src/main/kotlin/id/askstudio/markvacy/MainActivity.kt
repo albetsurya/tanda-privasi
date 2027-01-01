@@ -34,6 +34,10 @@ class MainActivity : ComponentActivity() {
         val storage = AndroidWorkspaceStore(this)
         setContent { MarkvacyApp(storage, services) }
     }
+    override fun onTrimMemory(level:Int) {
+        super.onTrimMemory(level)
+        if (::services.isInitialized) services.clearPreviews()
+    }
     override fun onDestroy() {
         if (::services.isInitialized) services.close()
         super.onDestroy()
@@ -90,12 +94,15 @@ private class AndroidServices(private val activity:MainActivity):PlatformService
     override fun finishFrameProbe():String{
         val sampler=probe?:return "Belum ada perekaman."
         probe=null
-        return sampler.finish()
+        val report=sampler.finish()
+        val fontAdjustment=if(Build.VERSION.SDK_INT>=31)activity.resources.configuration.fontWeightAdjustment else 0
+        return report+"\nPenyesuaian ketebalan font sistem: "+(if(fontAdjustment==Int.MAX_VALUE)"default" else fontAdjustment.toString())
     }
     override fun copyText(text:String) {
         (activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Markvacy Native",text))
     }
-    fun close(){probe?.stop();probe=null}
+    fun clearPreviews(){files.clearPreviews()}
+    fun close(){clearPreviews();probe?.stop();probe=null}
 }
 
 private class FrameProbe(private val window:Window) {

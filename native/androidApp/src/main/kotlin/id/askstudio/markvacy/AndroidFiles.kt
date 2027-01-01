@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
+import android.util.LruCache
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.graphics.ImageBitmap
@@ -37,6 +38,19 @@ internal class AndroidFiles(private val activity: MainActivity) {
     private val vault=File(activity.filesDir,"markvacy-vault").apply{mkdirs()}
     private val capture=File(activity.cacheDir,"capture").apply{mkdirs()}
     private val cr=activity.contentResolver
+    // Only immutable local previews; no disk cache and no full-resolution export bitmaps.
+    private val previewGuard=Any()
+    private var cacheGeneration=0L
+    private val previewCache=object:LruCache<String,Bitmap>(16*1024*1024){
+        override fun sizeOf(key:String,value:Bitmap)=value.allocationByteCount
+    }
+    fun clearPreviews(){synchronized(previewGuard){cacheGeneration++;previewCache.evictAll()}}
+    private fun evictAssets(assetKeys:Set<String>){
+        synchronized(previewGuard){
+            cacheGeneration++
+            assetKeys.forEach{key->previewCache.remove("$key:thumb");previewCache.remove("$key:page")}
+        }
+    }
     private var picked:CompletableDeferred<List<Uri>>?=null
     private var created:CompletableDeferred<Uri?>?=null
     private var camera:CompletableDeferred<Boolean>?=null
@@ -133,7 +147,16 @@ internal class AndroidFiles(private val activity: MainActivity) {
     }
     suspend fun load(a:PageAsset,thumbnail:Boolean):ImageBitmap?=withContext(Dispatchers.IO){
         val f=file(a);if(!f.isFile)return@withContext null
-        decode(f,if(thumbnail)160 else 1600).asImageBitmap()
+        val key=a.key+if(thumbnail)":thumb" else ":page"
+        val generation=synchronized(previewGuard){
+            previewCache.get(key)?.let{return@withContext it.asImageBitmap()}
+            cacheGeneration
+        }
+        val bitmap=decode(f,if(thumbnail)160 else 1600)
+        synchronized(previewGuard){
+            if(generation==cacheGeneration&&f.isFile)previewCache.put(key,bitmap)
+        }
+        bitmap.asImageBitmap()
     }
     suspend fun crop(a:PageAsset,l:Float,t:Float,r:Float,b:Float):PageAsset=withContext(Dispatchers.IO){
         require(l in 0f..1f&&t in 0f..1f&&r in 0f..1f&&b in 0f..1f&&r-l>=.05f&&b-t>=.05f)
@@ -351,6 +374,7 @@ internal class AndroidFiles(private val activity: MainActivity) {
     }
     suspend fun lock(docs:List<SampleDocument>,password:String,progress:(String)->Unit):List<SampleDocument> = withContext(Dispatchers.IO){
         require(docs.isNotEmpty()&&docs.none{it.isLocked})
+        evictAssets(docs.flatMap{it.assets+it.sourceAssets}.map{it.key}.toSet())
         val made=mutableListOf<File>()
         try{docs.mapIndexed{i,d->progress("Mengunci dokumen ${i+1} dari ${docs.size}…");val plain=pack(listOf(d));try{
             val encrypted=NativeCrypto.seal(plain,password);val id=key();val f=vaultFile(id);made+=f;FileOutputStream(f).use{it.write(encrypted);it.fd.sync()}
@@ -364,6 +388,10 @@ internal class AndroidFiles(private val activity: MainActivity) {
     }
     suspend fun prune(workspace:Workspace)=withContext(Dispatchers.IO){
         val keys=(workspace.folders.flatMap{it.documents}+workspace.trash).flatMap{it.assets+it.sourceAssets}.map{it.key+".png"}.toSet()
+        synchronized(previewGuard){
+            cacheGeneration++
+            previewCache.snapshot().keys.filter{it.substringBefore(':')+".png" !in keys}.forEach{previewCache.remove(it)}
+        }
         root.listFiles()?.filter{it.isFile&&it.name.endsWith(".png")&&it.name !in keys}?.forEach{check(it.delete()||!it.exists()){ "Sebagian file sementara belum terhapus." }}
         val vaultKeys=(workspace.folders.flatMap{it.documents}+workspace.trash).mapNotNull{it.lockedKey}.map{it+".vault"}.toSet()
         vault.listFiles()?.filter{it.isFile&&it.name.endsWith(".vault")&&it.name !in vaultKeys}?.forEach{check(it.delete()||!it.exists()){ "Sebagian file cadangan sementara belum terhapus." }}

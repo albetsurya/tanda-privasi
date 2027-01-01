@@ -482,6 +482,78 @@ class AppUiTest {
         mainClock.autoAdvance=true
         snapshot(captureToImage(),"35-inspector-reclaimed")
     }
+    @Test fun keyboardImeNextDoneAndOutsideTapKeepDraft()=runDesktopComposeUiTest(width=411,height=857){
+        val store=MemoryStore(Workspace().addSamples())
+        setContent{MarkvacyApp(store,FakeServices)}
+        onNodeWithTag("search").performClick()
+        onNodeWithTag("searchInput").performTextInput("identitas")
+        onNodeWithTag("searchInput").performImeAction().assertIsNotFocused()
+        onNodeWithTag("searchInput").assertTextContains("identitas")
+        onNodeWithTag("cancelSearch").performClick()
+        onNodeWithTag("add").performClick()
+        onNodeWithText("Buat folder").performClick()
+        onNodeWithTag("folderName").performTextInput("IME fixture")
+        onNodeWithTag("folderName").performImeAction().assertIsNotFocused()
+        onNodeWithTag("folderName").assertTextContains("IME fixture")
+        onNodeWithContentDescription("Tutup formulir").performClick()
+        onNodeWithTag("folder-1").performClick()
+        onNodeWithTag("document-"+Workspace().addSamples().folders.first().documents.first().id).performClick()
+        onNodeWithTag("editorContent").performClick()
+        onNodeWithTag("purpose").performTextClearance()
+        onNodeWithTag("purpose").performTextInput("Verifikasi")
+        onNodeWithTag("purpose").performImeAction()
+        onNodeWithTag("recipient").assertIsFocused().performTextInput("Instansi uji")
+        onNodeWithTag("recipient").performImeAction().assertIsNotFocused()
+        onNodeWithTag("purpose").assertTextContains("Verifikasi")
+        onNodeWithTag("recipient").performTouchInput{click(center)}
+        onNodeWithTag("recipient").assertIsFocused()
+        onNodeWithText("Isi watermark").performTouchInput{click(center)}
+        onNodeWithTag("recipient").assertIsNotFocused().assertTextContains("Instansi uji")
+        snapshot(captureToImage(),"36-ime-draft")
+    }
+    @Test fun passwordNextDoneDoesNotCommit()=runDesktopComposeUiTest(width=411,height=857){
+        val asset=PageAsset("c".repeat(32),800,1200)
+        val fixture=Workspace().createFolder("Privat").addDocument(1,ImportedDocument("Kunci uji",listOf(asset)),"2027-01-01")
+        val store=MemoryStore(fixture)
+        val services=object:PlatformServices by FakeServices {
+            override val supportsVault=true
+            override val supportsFiles=true
+            override suspend fun loadPage(asset:PageAsset,thumbnail:Boolean)=ImageBitmap(80,120)
+        }
+        setContent{MarkvacyApp(store,services)}
+        onNodeWithTag("folder-1").performClick()
+        onNodeWithTag("document-"+fixture.folders.first().documents.first().id).performTouchInput{longClick()}
+        onNodeWithText("Lainnya").performClick()
+        onNodeWithText("Kunci").performClick()
+        onNodeWithTag("password").performTextInput("fixture-only-123")
+        onNodeWithTag("password").performImeAction()
+        onNodeWithTag("confirmPassword").assertIsFocused().performTextInput("fixture-only-123")
+        onNodeWithTag("confirmPassword").performImeAction().assertIsNotFocused()
+        assertTrue(!WorkspaceCodec.decode(store.raw!!).folders.first().documents.first().isLocked)
+    }
+    @Test fun folderEntryAnimatesThenSettlesWithoutRelayout()=runDesktopComposeUiTest(width=411,height=857){
+        val store=MemoryStore(Workspace().addSamples().copy(theme=ThemeMode.Dark))
+        val services=object:PlatformServices by FakeServices{override val motionEnabled=true}
+        setContent{MarkvacyApp(store,services)}
+        val folder=onNodeWithTag("folder-1")
+        val bounds=folder.fetchSemanticsNode().boundsInRoot
+        folder.performClick()
+        mainClock.autoAdvance=false
+        onNodeWithContentDescription("Kembali").performClick()
+        mainClock.advanceTimeBy(250)
+        val middle=captureToImage()
+        mainClock.advanceTimeBy(800)
+        val end=captureToImage()
+        val a=IntArray(middle.width*middle.height);val b=IntArray(end.width*end.height)
+        middle.readPixels(a);end.readPixels(b)
+        assertTrue(!a.contentEquals(b))
+        assertEquals(bounds,folder.fetchSemanticsNode().boundsInRoot)
+        mainClock.advanceTimeBy(800)
+        val settled=captureToImage();val c=IntArray(settled.width*settled.height);settled.readPixels(c)
+        assertTrue(b.contentEquals(c))
+        mainClock.autoAdvance=true
+        snapshot(end,"37-folder-entry-settled")
+    }
     @Test fun invalidPersistenceAndDuplicateRecovery()=runDesktopComposeUiTest(width=360,height=720) {
         val store=MemoryStore().apply{raw="invalid"}
         setContent { MarkvacyApp(store,FakeServices) }
