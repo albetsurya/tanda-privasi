@@ -123,14 +123,15 @@ private val IconSize=22.dp
 private val MenuIconSize=20.dp
 /** Semantic text specifications in sp. UI and document rendering intentionally have separate typography. */
 internal enum class TypeRole(val size:TextUnit,val leading:TextUnit,val weight:FontWeight){
-    PageTitle(22.sp,28.sp,FontWeight.SemiBold),
-    SheetTitle(20.sp,25.sp,FontWeight.SemiBold),
-    Navigation(17.sp,22.sp,FontWeight.SemiBold),
-    Headline(17.sp,22.sp,FontWeight.Medium),
-    Body(17.sp,22.sp,FontWeight.Normal),
-    Description(15.sp,20.sp,FontWeight.Normal),
-    Label(15.sp,20.sp,FontWeight.Medium),
-    Action(15.sp,20.sp,FontWeight.Medium),
+    PageTitle(20.sp,25.sp,FontWeight.SemiBold),
+    SheetTitle(18.sp,23.sp,FontWeight.SemiBold),
+    Navigation(16.sp,21.sp,FontWeight.SemiBold),
+    Headline(16.sp,21.sp,FontWeight.Medium),
+    Body(16.sp,21.sp,FontWeight.Normal),
+    Description(13.sp,18.sp,FontWeight.Normal),
+    Label(14.sp,19.sp,FontWeight.Medium),
+    Action(14.sp,19.sp,FontWeight.Medium),
+    Breadcrumb(13.sp,18.sp,FontWeight.Medium),
     Metadata(13.sp,18.sp,FontWeight.Normal),
     Error(13.sp,18.sp,FontWeight.Medium),
     Data(13.sp,18.sp,FontWeight.Medium),
@@ -460,7 +461,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                     }
                                     folder!=null -> Column(Modifier.fillMaxSize()){
                                         if(!choosing)Row(Modifier.fillMaxWidth().padding(horizontal=PageInset).heightIn(min=44.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                                            TextAction("Dokumen Saya",horizontalPadding=4.dp,tag="breadcrumbHome"){navigate(Route())}
+                                            TextAction("Dokumen Saya",horizontalPadding=4.dp,tag="breadcrumbHome",typeRole=TypeRole.Breadcrumb){navigate(Route())}
                                             Glyph("next",p.muted,Modifier.size(14.dp))
                                             Text(folder.name,Modifier.weight(1f),color=p.muted,style=uiType(TypeRole.Metadata),maxLines=1,overflow=TextOverflow.Ellipsis)
                                         }
@@ -868,7 +869,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         Glyph(kind,if(primary)Color.White else if(enabled)p.text else p.muted,Modifier.size(if(big)26.dp else IconSize).graphicsLayer{rotationZ=rotation()})
     }
 }
-@Composable private fun TextAction(text:String,enabled:Boolean=true,color:Color=LocalPalette.current.accent,tag:String?=null,description:String?=null,horizontalPadding:Dp=12.dp,modifier:Modifier=Modifier,onClick:()->Unit){
+@Composable private fun TextAction(text:String,enabled:Boolean=true,color:Color=LocalPalette.current.accent,tag:String?=null,description:String?=null,horizontalPadding:Dp=12.dp,modifier:Modifier=Modifier,typeRole:TypeRole=TypeRole.Action,onClick:()->Unit){
     val p=LocalPalette.current
     val source=remember{MutableInteractionSource()}
     val pressed by source.collectIsPressedAsState()
@@ -877,7 +878,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         .clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick)
         .then(if(description!=null)Modifier.semantics{contentDescription=description}else Modifier)
         .padding(horizontal=horizontalPadding,vertical=8.dp)
-    Box(if(tag==null)m else m.testTag(tag),contentAlignment=Alignment.Center){Text(text,color=if(enabled)color else p.muted.copy(alpha=.65f),style=uiType(TypeRole.Action),maxLines=if(LargeType)3 else 1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)}
+    Box(if(tag==null)m else m.testTag(tag),contentAlignment=Alignment.Center){Text(text,color=if(enabled)color else p.muted.copy(alpha=.65f),style=uiType(typeRole),maxLines=if(LargeType)3 else 1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)}
 }
 @Composable private fun PrimaryButton(text:String,enabled:Boolean=true,tag:String?=null,onClick:()->Unit){
     val p=LocalPalette.current

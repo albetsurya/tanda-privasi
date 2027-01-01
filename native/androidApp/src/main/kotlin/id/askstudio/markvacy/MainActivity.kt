@@ -89,14 +89,14 @@ private class AndroidServices(private val activity:MainActivity):PlatformService
         controller.isAppearanceLightNavigationBars=!dark
     }
     override fun startFrameProbe(){
-        close();probe=FrameProbe(activity.window).also { it.start() }
+        close();probe=FrameProbe(activity.window,installedVersion()).also { it.start() }
     }
     override fun finishFrameProbe():String{
         val sampler=probe?:return "Belum ada perekaman."
         probe=null
         val report=sampler.finish()
         val fontAdjustment=if(Build.VERSION.SDK_INT>=31)activity.resources.configuration.fontWeightAdjustment else 0
-        return report+"\nPenyesuaian ketebalan font sistem: "+(if(fontAdjustment==Int.MAX_VALUE)"default" else fontAdjustment.toString())
+        return report+"\nPenyesuaian ketebalan font sistem: "+(if(fontAdjustment==Int.MAX_VALUE)"default" else fontAdjustment.toString())+"\nSkala font sistem: "+activity.resources.configuration.fontScale
     }
     override fun copyText(text:String) {
         (activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Markvacy Native",text))
@@ -105,7 +105,7 @@ private class AndroidServices(private val activity:MainActivity):PlatformService
     fun close(){clearPreviews();probe?.stop();probe=null}
 }
 
-private class FrameProbe(private val window:Window) {
+private class FrameProbe(private val window:Window,private val version:String) {
     private val handlerThread=HandlerThread("MarkvacyNativeFrameProbe")
     private val total=ArrayList<Long>(1000)
     private val gpu=ArrayList<Long>(1000)
@@ -144,7 +144,7 @@ private class FrameProbe(private val window:Window) {
             fun ms(value:Long)=String.format(java.util.Locale.US,"%.1f",value/1e6)
             fun p95(list:List<Long>):String=if(list.isEmpty())"-" else ms(list.sorted()[(ceil(list.size*.95).toInt()-1).coerceIn(0,list.lastIndex)])
             return buildString {
-                appendLine("Markvacy Native 2.0.0-preview.4")
+                appendLine("Markvacy Native $version")
                 appendLine("Android ${Build.VERSION.RELEASE} | Compose, tanpa WebView")
                 appendLine("Window FrameMetrics (bukan FPS presentasi)")
                 appendLine("Frame: ${total.size} | callback terlewat: $dropped")
