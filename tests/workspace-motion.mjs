@@ -22,9 +22,9 @@ try{
   const cards=p.locator('.folder-card');assert.equal(await cards.count(),4);
   assert.deepEqual(await cards.evaluateAll(cs=>cs.map(c=>c.querySelectorAll('.folder-paper').length)),[0,1,2,3]);
   if(!reduced)assert.ok(await p.evaluate(()=>{const c=document.querySelectorAll('.folder-card')[1];if(!c.hasAttribute('data-arriving'))animateFolderArt();return c.querySelector('.folder-paper').getAnimations().some(a=>a.playState==='running'||a.pending)}),'folder artwork arrives with collection');
-  const info=id=>p.locator(id).evaluate(d=>({open:d.open,animations:d.getAnimations().filter(a=>a.playState==='running').length,height:d.offsetHeight,children:d.children.length,opacity:getComputedStyle(d).opacity,visibility:getComputedStyle(d).visibility,rect:d.getBoundingClientRect().toJSON()}));
-  async function settle(id){await p.waitForFunction(id=>document.querySelector(id).getAnimations().every(a=>a.playState!=='running'),id)}
-  async function active(id){const d=await info(id);assert.equal(d.open,true);assert.equal(d.animations>0,!reduced,JSON.stringify(d));await settle(id)}
+  const info=id=>p.locator(id).evaluate(d=>({open:d.open,animations:[...d.getAnimations(),...(d.id==='sourceSheet'?d.querySelector('.source-card').getAnimations():[])].filter(a=>a.playState==='running').length,height:d.offsetHeight,children:d.children.length,opacity:getComputedStyle(d).opacity,visibility:getComputedStyle(d).visibility,rect:d.getBoundingClientRect().toJSON()}));
+  async function settle(id){await p.waitForFunction(id=>{const d=document.querySelector(id);return [...d.getAnimations(),...(d.id==='sourceSheet'?d.querySelector('.source-card').getAnimations():[])].every(a=>a.playState!=='running')},id)}
+  async function active(id){const d=await info(id);assert.equal(d.open,true);assert.equal(d.animations>0,!reduced,JSON.stringify(d));assert.equal(d.opacity,'1','surface stays opaque while moving');if(id==='#sourceSheet')assert.equal(await p.locator('#sourceSheet .source-card').evaluate(e=>getComputedStyle(e).opacity),'1','anchored create menu does not fade');await settle(id)}
   async function exit(id,close){const before=await info(id);await close();const d=await info(id);assert.equal(d.open,false);if(!reduced){assert.equal(d.visibility,'visible','not hidden during exit');assert.ok(d.animations>0,'real exit '+id);assert.ok(Math.abs(d.height-before.height)<3,'preserves measured layout '+id+' '+d.height+' / '+before.height)}await p.locator(id).waitFor({state:'hidden'})}
   // Source sheet, PDF form, and scanner from their actual workspace entry points.
   await settle('#libraryDialog');const fab=await p.locator('#folderNew').boundingBox();await p.locator('#folderNew').click();await active('#sourceSheet');const sh=await info('#sourceSheet');assert.ok(sh.rect.bottom>h-30,'sheet anchored at bottom');
@@ -63,6 +63,10 @@ try{
   await p.locator('#libraryBack').click();await p.locator('#libraryDialog[data-level=root]').waitFor();assert.equal(await p.locator('.folder-flight').count(),0);
   await p.locator('#libraryMore').click();await p.locator('#menuLayout').click();await p.locator('input[name=layout][value=grid]').check();await p.locator('#docFormConfirm').click();await p.locator('#savedList[data-layout=grid]').waitFor();
   assert.equal(await p.locator('#savedList').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),2);
+  await p.waitForTimeout(450);
+  const geometry=await cards.evaluateAll(cs=>cs.map(c=>{const v=c.querySelector('.folder-visual'),r=v.getBoundingClientRect(),backTop=r.top+r.height*.28;return {count:v.dataset.papers,overflow:getComputedStyle(v).overflow,papers:[...v.querySelectorAll('.folder-paper')].map(e=>({top:e.getBoundingClientRect().top,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right,visible:e.getBoundingClientRect().top<backTop-4})),x:r.left,right:r.right}}));
+  for(const g of geometry){assert.equal(g.overflow,'visible');for(const paper of g.papers){assert.ok(paper.visible,'paper protrudes above folder back');assert.ok(paper.left>=g.x-2&&paper.right<=g.right+2,'paper fits horizontally')}}
+  if(w===390)await p.screenshot({path:'/tmp/markvacy-paper-grid.png'});
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
   console.log('PASS workspace source, PDF, scan, popover geometry at entry and exit, folder artwork, true long-press selection, multi-select, rename and protected delete, grid, reduced motion',w,h,theme,reduced);
   await p.close();
