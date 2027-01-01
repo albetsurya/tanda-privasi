@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
     private static final int MAX_PICKED = 20;
     private PermissionRequest pendingCameraPermission;
     private WebView web;
+    private NativeContextMenu nativeContextMenu;
     private volatile NativeFrameProbe nativeFrameProbe;
     private ValueCallback<Uri[]> fileCallback;
     private String nextImportSource;
@@ -482,6 +483,23 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        @JavascriptInterface public boolean showNativeContextMenu(String json){
+            NativeContextMenu.Request request=NativeContextMenu.parse(json);if(request==null)return false;
+            runOnUiThread(()->{
+                if(!trustedWebPage()||isFinishing()||isDestroyed()){nativeMenuResult(request.token,"__fallback");return;}
+                if(nativeContextMenu!=null)nativeContextMenu.closeNow();
+                NativeContextMenu menu=new NativeContextMenu(MainActivity.this,web,request,(token,action)->{
+                    if(nativeContextMenu!=null&&nativeContextMenu.token()==token)nativeContextMenu=null;
+                    nativeMenuResult(token,action);
+                });
+                nativeContextMenu=menu;
+                if(!menu.show()){nativeContextMenu=null;nativeMenuResult(request.token,"__fallback");}
+                else nativeMenuResult(request.token,"__shown");
+            });return true;
+        }
+        @JavascriptInterface public void dismissNativeContextMenu(int token){
+            runOnUiThread(()->{if(nativeContextMenu!=null&&nativeContextMenu.token()==token)nativeContextMenu.dismiss("",true);});
+        }
         @JavascriptInterface public void startNativeFrameProbe(){
             runOnUiThread(()->{
                 NativeFrameProbe old=nativeFrameProbe;if(old!=null)old.stopOnMain();
@@ -981,6 +999,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                if(nativeContextMenu!=null)nativeContextMenu.closeNow();
                 view.evaluateJavascript(HOOK, null);
             }
 
@@ -1065,6 +1084,7 @@ public class MainActivity extends Activity {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        if(nativeContextMenu!=null)nativeContextMenu.closeNow();
         applySystemBars();
         refreshSystemTheme();
     }
@@ -1079,6 +1099,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause(){
+        if(nativeContextMenu!=null)nativeContextMenu.closeNow();
         NativeFrameProbe p=nativeFrameProbe;if(p!=null)p.stopOnMain();
         super.onPause();
     }
@@ -1103,6 +1124,7 @@ public class MainActivity extends Activity {
     }
     @Override
     protected void onDestroy(){
+        if(nativeContextMenu!=null)nativeContextMenu.closeNow();
         NativeFrameProbe p=nativeFrameProbe;if(p!=null)p.stopOnMain();nativeFrameProbe=null;
         if(android.os.Build.VERSION.SDK_INT>=30)DocBiometrics.cancel(this);
         if(pendingCameraPermission!=null){try{pendingCameraPermission.deny();}catch(RuntimeException ignored){}pendingCameraPermission=null;}
@@ -1134,11 +1156,16 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if(nativeContextMenu!=null){nativeContextMenu.dismiss("",true);return;}
         if(web==null){super.onBackPressed();return;}
         web.evaluateJavascript("(typeof window.__tandaCloseTop==='function' && window.__tandaCloseTop())", result->{
             if("true".equals(result))return;
             if(web.canGoBack())web.goBack();else MainActivity.super.onBackPressed();
         });
+    }
+
+    private void nativeMenuResult(int token,String action){
+        if(web!=null&&trustedWebPage()&&!isDestroyed())web.evaluateJavascript("window.markvacyNativeMenuResult&&window.markvacyNativeMenuResult("+token+","+org.json.JSONObject.quote(action)+")",null);
     }
 
     @Override

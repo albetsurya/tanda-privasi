@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="markvacy-web-revision" content="20270101072825">
+<meta name="markvacy-web-revision" content="20270101074755">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" id="themeColor" content="#f5f5f7">
 <script>
@@ -4109,6 +4109,40 @@ document.addEventListener('click',e=>{
 
 // Native-dialog popover fallback for Android WebView, anchored to the trigger.
 const popovers=new Map([[$('libraryMenu'),$('libraryMore')],[$('editorMenu'),$('editorMore')]]);
+let nativeMenuRequest=null,nativeMenuSerial=0,lastNativeMenuPath='';
+const nativeMenuAvailable=()=>typeof window.AndroidBridge?.showNativeContextMenu==='function'&&typeof window.AndroidBridge?.dismissNativeContextMenu==='function';
+function requestNativeMenu(menu,trigger){
+ if(!nativeMenuAvailable()||!inlineMenuIds.has(menu.id)||menu.id==='themeDialog')return false;
+ if(nativeMenuRequest)return true;
+ const v=window.visualViewport,r=trigger.getBoundingClientRect();
+ const width=v?.width||innerWidth,height=v?.height||innerHeight;
+ const rows=[...menu.querySelectorAll('button.context-action,#clear')].filter(b=>!b.hidden&&getComputedStyle(b).display!=='none'&&!['menuLanding','menuEditorLanding'].includes(b.id)).map(b=>({id:b.id,label:b.textContent.trim().replace(/\s+/g,' '),enabled:!b.disabled}));
+ if(!rows.length)return false;
+ const token=++nativeMenuSerial;
+ const request={token,kind:menu.id==='libraryMenu'?'library':'editor',dark:document.documentElement.dataset.effectiveTheme==='dark',reduced:motionPreference.matches,width,height,x:Math.max(0,r.x-(v?.offsetLeft||0)),y:Math.max(0,r.y-(v?.offsetTop||0)),w:r.width,h:r.height,rows};
+ const s={token,menu,trigger,rows,shown:false,timer:0};nativeMenuRequest=s;
+ try{if(!window.AndroidBridge.showNativeContextMenu(JSON.stringify(request))){nativeMenuRequest=null;return false}}
+ catch{nativeMenuRequest=null;return false}
+ trigger.setAttribute('aria-expanded','true');
+ s.timer=setTimeout(()=>{if(nativeMenuRequest===s&&!s.shown){try{window.AndroidBridge.dismissNativeContextMenu(token)}catch{}window.markvacyNativeMenuResult(token,'__fallback')}},2000);
+ return true;
+}
+window.markvacyNativeMenuResult=(token,action)=>{
+ const s=nativeMenuRequest;if(!s||s.token!==token)return;
+ clearTimeout(s.timer);
+ if(action==='__shown'){s.shown=true;lastNativeMenuPath='native Android View';return}
+ nativeMenuRequest=null;s.trigger.setAttribute('aria-expanded','false');
+ if(action==='__fallback'){if(!topOverlay()&&s.trigger.isConnected&&s.trigger.getClientRects().length)openPopover(s.menu,s.trigger,true);return}
+ if(s.trigger.isConnected&&s.trigger.getClientRects().length)s.trigger.focus({preventScroll:true});
+ const row=s.rows.find(r=>r.id===action&&r.enabled),button=row?$(row.id):null;
+ if(!button||button.hidden||button.disabled)return;
+ // A file chooser needs a real WebView gesture; the extra confirmation
+ // grants that gesture without asking the native bridge to read a file.
+ if(action==='menuBackupImport'){
+  askConfirmation('Pulihkan cadangan?','Pilih berkas cadangan Markvacy dari perangkat ini.','Pilih berkas').then(ok=>{if(ok)selectImportInput('backupFile')});return
+ }
+ button.click();
+};
 function positionPopover(menu,trigger){
  const a=trigger.getBoundingClientRect(),v=window.visualViewport;
  const leftEdge=(v?.offsetLeft||0)+10,topEdge=(v?.offsetTop||0)+10,rightEdge=(v?.offsetLeft||0)+(v?.width||innerWidth)-10,bottomEdge=(v?.offsetTop||0)+(v?.height||innerHeight)-10;
@@ -4129,8 +4163,10 @@ function animateAnchoredSurface(menu){
  if(!motionPreference.matches)void menu.offsetWidth;
  menu.setAttribute('data-positioned','');
 }
-function openPopover(menu,trigger){
+function openPopover(menu,trigger,inlineFallback=false){
  if(menu.open){dismissSurface(menu);return}
+ if(!inlineFallback&&requestNativeMenu(menu,trigger))return;
+ lastNativeMenuPath=usesInlineMenu(menu)?'inline layar aktif':'dialog top-layer';
  menu.removeAttribute('data-positioned');showAnchoredDialog(menu);positionPopover(menu,trigger);animateAnchoredSurface(menu);
  trigger.setAttribute('aria-expanded','true');
  const first=[...menu.querySelectorAll('button')].find(b=>!b.hidden&&b.offsetParent!==null&&!b.disabled);first?.focus({preventScroll:true})
@@ -4501,7 +4537,7 @@ function finishMotionProbe(){
   'APK: '+nativeVersion,
   'Viewport: '+innerWidth+' × '+innerHeight+' CSS px | DPR '+devicePixelRatio,
   'Reduced motion: '+(motionPreference.matches?'ya':'tidak')+' | Overlay diskret: '+(CSS.supports('transition-behavior','allow-discrete')&&CSS.supports('overlay','auto')?'ya':'tidak'),
-  'Jalur popover: '+(usesInlineMenu($('libraryMenu'))?'inline layar aktif':'dialog top-layer'),
+  'Jalur popover: '+(lastNativeMenuPath||(nativeMenuAvailable()?'native Android View (belum diuji)':usesInlineMenu($('libraryMenu'))?'inline layar aktif':'dialog top-layer')),
   'Jeda callback RAF (bukan FPS GPU); p95/max dalam ms.',''];
  for(const s of p.samples){
   const tasks=p.longTasks.filter(e=>e.start>=s.start&&e.start<s.end);
