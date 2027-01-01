@@ -21,17 +21,17 @@ try{for(const [width,height,dark] of [[320,568,false],[390,844,false],[430,932,t
  const orig=await pixels();
  const tab=async (i)=>{if(mobile){const b=page.locator('[data-dock-step="'+i+'"]');if(await b.getAttribute('aria-pressed')!=='true')await b.click()}else await page.locator(['#tab-content','#tab-style','#tab-result'][i]).click()};
  await tab(0);await page.locator('#purpose').fill('Verifikasi bank');const first=await pixels();
- assert.notEqual(first,orig,'typing immediately paints watermark');assert.equal(await page.locator('#after').getAttribute('aria-pressed'),'true');
- await page.locator('#compare').click();assert.equal(await pixels(),orig);
+ assert.notEqual(first,orig,'typing immediately paints watermark');assert.equal(await page.locator('#preview').getAttribute('aria-pressed'),'false');
+ await page.locator('#preview').focus();await page.keyboard.down('Space');assert.equal(await pixels(),orig);await page.keyboard.up('Space');
  await tab(1);if(mobile)await page.locator('[data-style-choice="color"]').click();
- await page.locator('#inkOpen').click();await page.locator('#inkDraftHex').fill('#174cc0');await page.locator('#inkApply').click();const recolored=await pixels();assert.notEqual(recolored,first);assert.notEqual(recolored,orig);assert.equal(await page.locator('#after').getAttribute('aria-pressed'),'true');
+ await page.locator('#inkOpen').click();await page.locator('#inkDraftHex').fill('#174cc0');await page.locator('#inkApply').click();const recolored=await pixels();assert.notEqual(recolored,first);assert.notEqual(recolored,orig);assert.equal(await page.locator('#preview').getAttribute('aria-pressed'),'false');
  if(dir)await page.screenshot({path:join(dir,width+'-watermark-color.png')});
  await tab(2);assert.equal(await page.locator('#withWatermark').count(),0);assert.match(await page.locator('#exportState').textContent(),/dengan watermark/);
  await page.locator('#format').selectOption('image/png');assert.match(await page.locator('#download').getAttribute('aria-label'),/berwatermark/);
  if(dir)await page.screenshot({path:join(dir,width+'-watermark-export.png')});
  const download=async id=>{const pending=page.waitForEvent('download');await page.locator(id).click();if(id==='#downloadOriginal')await page.locator('#confirmAction').click();const file=await pending;return {name:file.suggestedFilename(),bytes:readFileSync(await file.path()).toString('base64')}};
- // Even when preview is Asli, the primary export stays marked.
- await page.locator('#compare').click();assert.equal(await pixels(),orig);
+ // Comparison is transient; the primary export stays marked.
+ await page.locator('#preview').focus();await page.keyboard.down('Space');assert.equal(await pixels(),orig);await page.keyboard.up('Space');
  const marked=await download('#download');assert.match(marked.name,/watermark-dokumen/);assert.equal(marked.bytes,recolored.split(',')[1]);
  const plain=await download('#downloadOriginal');assert.match(plain.name,/dokumen-tanpa-watermark/);assert.equal(plain.bytes,orig.split(',')[1]);
  assert.equal(await page.evaluate(()=>watermarkEnabled),true,'original export does not toggle watermark off');
