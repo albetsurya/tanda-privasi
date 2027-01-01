@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="markvacy-web-revision" content="20270101061127">
+<meta name="markvacy-web-revision" content="20270101062402">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" id="themeColor" content="#f5f5f7">
 <script>
@@ -1550,6 +1550,35 @@ body:has(#sourceSheet[data-fab-source=true][open]) #folderNew{opacity:0}
  @keyframes addMorph{from{transform:rotate(0deg)}to{transform:rotate(45deg)}}
 }
 @media(prefers-reduced-motion:reduce){#sourceCancel svg,#folderNew svg,#sourceSheet .source-card{animation:none!important;transition:none!important;translate:none;scale:none}}
+
+/* Mobile frosted materials: retain tint, rim highlights, depth and transparency
+   without recomputing a live backdrop for each frame of a moving surface. */
+@media(max-width:760px){
+ #libraryDialog .folder-glass{
+  background-color:color-mix(in srgb,var(--folder-back) 84%,transparent);
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  box-shadow:inset 0 2px 3px #fff8,0 3px 7px #17283b19;
+ }
+ #libraryDialog :is(#rootQuickNav,.selection-dock,.collection-count),
+ body[data-workspace=editor] .download-inner,
+ :is(#libraryMenu,#editorMenu,#themeDialog,#newFolderDialog,.utility-picker){
+  background-color:color-mix(in srgb,var(--surface) 96%,var(--bg));
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ dialog::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ .stage canvas,#fullCanvas{box-shadow:0 3px 10px #0002}
+ body[data-workspace=editor] .layout{position:relative}
+ body[data-workspace=editor] .layout[data-inspector-motion]{overflow:hidden}
+ body[data-workspace=editor] .layout[data-inspector-motion] .preview,
+ body[data-workspace=editor] .layout[data-inspector-motion] .stage{overflow:visible}
+ body[data-workspace=editor] .layout[data-inspector-motion]::after{content:'';height:var(--inspector-reserve,0px);flex:none}
+ #settingsSheet[data-inspector-motion]{position:absolute;inset:auto 0 0;width:100%;z-index:3}
+}
+@media(max-width:760px) and (prefers-reduced-transparency:reduce), (max-width:760px) and (prefers-contrast:more){
+ #libraryDialog :is(#rootQuickNav,.selection-dock,.collection-count),
+ body[data-workspace=editor] .download-inner,
+ :is(#libraryMenu,#editorMenu,#themeDialog,#newFolderDialog,.utility-picker){background-color:var(--surface)}
+}
 </style>
 </head>
 <body data-workspace="empty">
@@ -1887,6 +1916,15 @@ function draw(target,original=false,source=base,crop=cropForPage()){const c=targ
 const diagonal=Math.hypot(w,h), min=Math.min(w,h);const font=Math.max(7,min*Number($('size').value)/100);c.save();c.translate(w/2,h/2);c.rotate(Number($('angle').value)*Math.PI/180);c.font=($('italic').value==='1'?'italic ':'')+($('bold').value==='1'?'700 ':'400 ')+font+'px '+(watermarkFonts[$('fontFamily').value]||watermarkFonts.system);c.textBaseline='middle';c.fillStyle=$('color').value;c.globalAlpha=Number($('opacity').value)/100;const measured=c.measureText(label).width,underlined=$('underline').value==='1';const factor={dense:1.35,normal:2.3,sparse:3.5}[$('density').value], stepY=font*factor;const maxText=diagonal*1.4, textWidth=Math.min(measured,maxText), stepX=textWidth+font*2;for(let row=-Math.ceil(diagonal/stepY);row<=Math.ceil(diagonal/stepY);row++){const y=row*stepY;const shift=row%2===0?0:stepX*.5;for(let x=-diagonal-stepX;x<diagonal+stepX;x+=stepX){const start=x+shift;c.fillText(label,start,y,maxText);if(underlined)c.fillRect(start,y+font*.42,textWidth,Math.max(1,font*.055))}}c.restore();}
 const motionTracks=new Map();
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+let uiMotionUntil=0;
+function reserveMotionTime(ms=340){if(!motionPreference.matches)uiMotionUntil=Math.max(uiMotionUntil,performance.now()+ms)}
+// Do not start speculative document work on the same frames as a navigation or modal transition.
+async function waitForMotionIdle(){
+ while(!document.hidden&&performance.now()<uiMotionUntil)
+  await new Promise(resolve=>setTimeout(resolve,Math.max(12,Math.ceil(uiMotionUntil-performance.now()))));
+}
+const motionOpenObserver=new MutationObserver(records=>{if(records.some(r=>r.attributeName==='open'))reserveMotionTime(360)});
+document.querySelectorAll('dialog[data-motion-kind]').forEach(d=>motionOpenObserver.observe(d,{attributes:true,attributeFilter:['open']}));
 function motionSwap(el,{x=0,y=0,scale=1,duration=220}={}){
  if(!el||!el.animate||motionPreference.matches||!el.getClientRects().length)return;
  const running=motionTracks.get(el)?.playState==='running',current=running?getComputedStyle(el):null;
@@ -1895,6 +1933,7 @@ function motionSwap(el,{x=0,y=0,scale=1,duration=220}={}){
 }
 function trackMotion(el,keyframes,timing){
  if(!el?.animate||motionPreference.matches)return;
+ reserveMotionTime(Number(timing.duration)||220);
  motionTracks.get(el)?.cancel();
  const a=el.animate(keyframes,timing);motionTracks.set(el,a);
  a.finished.catch(()=>{}).finally(()=>{if(motionTracks.get(el)===a)motionTracks.delete(el)});
@@ -1909,6 +1948,7 @@ function springCarousel(el,x,target=0,velocity=0){
  stopPageSpring({keep:true});
  if(!el||motionPreference.matches){el&&resetCarouselVisual(el);return Promise.resolve(false)}
  if(Math.abs(x-target)<.4){carouselOffset(el,target);if(!target)resetCarouselVisual(el);return Promise.resolve(true)}
+ reserveMotionTime(420);
  return new Promise(resolve=>{
   const g={el,x,target,v:Math.max(-1800,Math.min(1800,velocity)),last:performance.now(),start:performance.now(),frame:0,resolve};pageSpring=g;
   const omega=2*Math.PI/.30,damping=target===0&&Math.abs(g.v)>350?.88:1;
@@ -1923,7 +1963,7 @@ function springCarousel(el,x,target=0,velocity=0){
 }
 function motionSettle(el,x,velocity=0){if(!el||motionPreference.matches){el&&resetCarouselVisual(el);return}void springCarousel(el,x,0,velocity)}
 function flushMotion(){for(const a of motionTracks.values())a.cancel();motionTracks.clear();stopPageSpring()}
-motionPreference.addEventListener?.('change',()=>{if(motionPreference.matches){flushMotion();resetPageSwipe();dropCarouselCache();stopFolderMotion();resetFolderSwipe();if(mobile.matches&&sheetOpen&&!drag)settleSheet(true,{instant:true,velocity:0});}else primeCarousel()});
+motionPreference.addEventListener?.('change',()=>{if(motionPreference.matches){flushMotion();resetPageSwipe();dropCarouselCache();stopFolderMotion();resetFolderSwipe();if(mobile.matches&&(sheetOpen||sheetCompositor)&&!drag)settleSheet(sheetOpen,{instant:true,velocity:0});}else primeCarousel()});
 const pressedMotion=new Map();
 function releaseMotionButton(id){const b=pressedMotion.get(id);if(b){delete b.dataset.motionPressed;pressedMotion.delete(id)}}
 document.addEventListener('pointerdown',e=>{
@@ -1992,7 +2032,7 @@ function primeCarousel(){
  pruneCarousel();const n=pagePosition();if(!carouselCache.has(n)&&base.width>1)rememberCarousel(n,scaledPreview(base));
  if(carouselScheduled||[n-1,n+1].every(k=>k<1||k>pageTotal()||carouselCache.has(k)||carouselPending.has(k)))return;
  const epoch=carouselEpoch;carouselScheduled=true;
- const start=()=>{if(epoch!==carouselEpoch)return;carouselScheduled=false;if(!busy&&!motionPreference.matches){[pagePosition()+1,pagePosition()-1].forEach(k=>{if(k>=1&&k<=pageTotal())void requestCarouselPage(k)})}};
+  const start=async()=>{await waitForMotionIdle();if(epoch!==carouselEpoch)return;carouselScheduled=false;if(!busy&&!motionPreference.matches){[pagePosition()+1,pagePosition()-1].forEach(k=>{if(k>=1&&k<=pageTotal())void requestCarouselPage(k)})}};
  if(window.requestIdleCallback)requestIdleCallback(start,{timeout:240});else setTimeout(start,16);
 }
 function carouselSurface(visual){
@@ -2004,7 +2044,7 @@ function carouselSurface(visual){
   const waiting=document.createElement('span');waiting.className='carousel-wait';waiting.innerHTML='<span class="radial-spinner" aria-hidden="true"></span>Memuat halaman…';waiting.hidden=true;
   el.append(c,waiting);stage.append(el);panes[side]={el,canvas:c,waiting,n:0,ready:false};
  }
- const f={stage,visual,panes,pivot:0,active:false,token:0,offset:0};carouselSurfaces.set(visual,f);return f;
+  const f={stage,visual,panes,pivot:0,active:false,token:0,offset:0,stride:0};carouselSurfaces.set(visual,f);return f;
 }
 function carouselStride(visual){return Math.max(1,visual.parentElement.clientWidth)+12}
 function paintCarouselPane(f,p,raw){
@@ -2014,7 +2054,7 @@ function paintCarouselPane(f,p,raw){
 function prepareCarouselVisual(visual,pivot=pagePosition()){
  if(motionPreference.matches||pageTotal()<2||!visual.getClientRects().length)return null;
  const f=carouselSurface(visual);if(f.active&&f.pivot===pivot)return f;
- f.active=true;f.pivot=pivot;f.token++;f.offset=0;
+  f.active=true;f.pivot=pivot;f.token++;f.offset=0;f.stride=carouselStride(visual);
  const token=f.token,model=syncCarouselModel();
  for(const side of [-1,1]){
   const p=f.panes[side];p.n=pivot+side;p.ready=false;p.canvas.hidden=true;p.waiting.hidden=true;
@@ -2030,7 +2070,7 @@ function carouselOffset(visual,x){
  const f=carouselSurfaces.get(visual);
  if(x)visual.style.translate=x+'px 0';else visual.style.removeProperty('translate');
  if(!f?.active)return;
- f.offset=x;const stride=carouselStride(visual);
+  f.offset=x;const stride=f.stride;
  for(const side of [-1,1])f.panes[side].el.style.transform='translate3d('+(x+side*stride)+'px,0,0)';
 }
 function resetCarouselVisual(visual){
@@ -2422,7 +2462,7 @@ for(const surface of compareSurfaces){
 document.addEventListener('selectionchange',clearPreviewSelection);
 bindPreviewHold(canvas);bindPreviewHold(fullCanvas);bindPreviewHold($('compareHint'));bindPreviewHold($('fullCompareHint'));bindPreviewHold(canvas.parentElement,true);bindPreviewHold(fullFrame,true);
 document.addEventListener('pointerdown',e=>{if(pageSwipe&&pageSwipe.id!==e.pointerId)resetPageSwipe();if(compareHold&&compareHold.id!==e.pointerId)cancelPreviewHold();else if(!compareHold&&before&&e.target!==canvas&&e.target!==fullCanvas&&e.target!==$('compareHint')&&e.target!==$('fullCompareHint'))cancelPreviewHold()},true);
-window.addEventListener('blur',()=>{cancelPreviewHold();resetPageSwipe()});window.addEventListener('pagehide',()=>{cancelPreviewHold();resetPageSwipe()});
+window.addEventListener('blur',()=>{cancelPreviewHold();resetPageSwipe()});window.addEventListener('pagehide',()=>{cancelPreviewHold();resetPageSwipe()});window.addEventListener('resize',()=>{if(pageSwipe||pageSpring)resetPageSwipe()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelPreviewHold();resetPageSwipe()}});
 function resetFullZoom(){fullZoomed=false;fullCanvas.style.removeProperty('width');fullCanvas.style.removeProperty('height');fullFrame.classList.remove('is-zoomed');fullZoom.textContent='2×';fullZoom.setAttribute('aria-pressed','false');fullZoom.setAttribute('aria-label','Perbesar dokumen');fullFrame.scrollTo(0,0)}
 function toggleFullZoom(){
@@ -2489,7 +2529,7 @@ motionPreference.addEventListener?.('change',()=>{if(motionPreference.matches&&!
 const sheet=$('settingsSheet'),handle=$('sheetHandle'),dock=$('dockTabs'),inspectorInner=sheet.querySelector('.inspector-inner');
 const mobile=matchMedia('(max-width:760px)'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const previewHeader=document.querySelector('.section-line'),clearHome=document.querySelector('.actions'),expandHome=$('canvasActions');
-let sheetOpen=false,sheetFrame=0,springVelocity=0,inspectorHeight=0,drag=null,sheetDetent='regular',sheetGoal=0,lastEditorViewportHeight=window.visualViewport?.height||innerHeight;
+let sheetOpen=false,sheetFrame=0,springVelocity=0,inspectorHeight=0,drag=null,sheetDetent='regular',sheetGoal=0,lastEditorViewportHeight=window.visualViewport?.height||innerHeight,sheetCompositor=null;
 let styleChoice='font';
 const styleGroups={font:['font','size'],angle:['angle','density'],color:['color','opacity']};
 function setStyleChoice(choice){
@@ -2522,7 +2562,38 @@ function sheetStops(){
 function targetHeight(detent=sheetDetent){return sheetStops()[detent]}
 function positionSheet(h){inspectorHeight=Math.max(0,h);sheet.style.height=inspectorHeight+'px'}
 function updateDock(){dock.style.setProperty('--dock-index',String(step));dock.classList.toggle('is-open',sheetOpen);dock.querySelectorAll('[data-dock-step]').forEach((button,i)=>button.setAttribute('aria-pressed',String(sheetOpen&&i===step)))}
-function cancelSheet(){if(sheetFrame)cancelAnimationFrame(sheetFrame);sheetFrame=0}
+function clearSheetCompositor(h){
+ const state=sheetCompositor;if(!state)return;
+ sheetCompositor=null;
+ for(const a of state.animations)a.cancel();
+ delete state.layout.dataset.inspectorMotion;state.layout.style.removeProperty('--inspector-reserve');delete sheet.dataset.inspectorMotion;
+ positionSheet(h);
+}
+function cancelSheet(){
+ if(sheetFrame)cancelAnimationFrame(sheetFrame);sheetFrame=0;
+ // On interruption, commit the visible height, not the old logical target.
+ if(sheetCompositor){const r=sheet.getBoundingClientRect(),bottom=sheetCompositor.layout.getBoundingClientRect().bottom;clearSheetCompositor(Math.max(0,Math.min(r.height,bottom-r.top)))}
+}
+function compositeSheet(from,target,finish){
+ if(!sheet.animate||!CSS.supports('translate','0 0')||!CSS.supports('scale','1')||Math.abs(from-target)<1||pageSpring||document.body.dataset.editorKeyboard==='true')return false;
+ const layout=document.querySelector('.layout'),nodes=[canvas,$('canvasTools'),$('exportWork')].filter(n=>n.getClientRects().length),old=nodes.map(n=>n.getBoundingClientRect());
+ const height=Math.max(from,target),duration=320,easing='cubic-bezier(.22,.78,.24,1)';
+ layout.dataset.inspectorMotion='';layout.style.setProperty('--inspector-reserve',target+'px');sheet.dataset.inspectorMotion='';sheet.style.height=height+'px';inspectorHeight=target;
+ const state={layout,animations:[]};sheetCompositor=state;
+ // Lay out the destination only once. Use inverse transforms to keep the canvas and
+ // controls in their current visual positions, then let the compositor move them.
+ const next=nodes.map(n=>n.getBoundingClientRect());
+ for(let i=0;i<nodes.length;i++){
+  const a=old[i],b=next[i];if(!a.width||!a.height||!b.width||!b.height)continue;
+  const x=a.left+a.width/2-b.left-b.width/2,y=a.top+a.height/2-b.top-b.height/2;
+  const sx=nodes[i]===canvas?a.width/b.width:1,sy=nodes[i]===canvas?a.height/b.height:1;
+  state.animations.push(nodes[i].animate([{translate:x+'px '+y+'px',scale:sx+' '+sy},{translate:'0px 0px',scale:'1 1'}],{duration,easing,fill:'both'}));
+ }
+ const moving=sheet.animate([{translate:'0px '+(height-from)+'px'},{translate:'0px '+(height-target)+'px'}],{duration,easing,fill:'both'});state.animations.push(moving);
+ reserveMotionTime(duration);
+ moving.finished.then(()=>{if(sheetCompositor===state){clearSheetCompositor(target);finish()}},()=>{});
+ return true;
+}
 function settleSheet(open,{velocity=springVelocity,instant=false,gesture=false,detent=sheetDetent}={}){
   if(!mobile.matches)return;
   cancelSheet();sheetOpen=open;sheetDetent=open?detent:'regular';sheet.dataset.detent=sheetDetent;updateDock();
@@ -2536,6 +2607,8 @@ function settleSheet(open,{velocity=springVelocity,instant=false,gesture=false,d
   let target=open?stops[sheetDetent]:0,h=inspectorHeight,v=velocity,last=performance.now();sheetGoal=target;
   function finish(){positionSheet(target);springVelocity=0;sheetFrame=0;if(!sheetOpen){sheet.classList.remove('sheet-visible');sheet.inert=true}}
   if(instant||reduce.matches){finish();return}
+  if(!gesture&&compositeSheet(h,target,finish))return;
+  reserveMotionTime(420);
   const omega=2*Math.PI/.36,damping=gesture ? .84 : 1;
   function frame(now){
     let dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;
@@ -2560,12 +2633,12 @@ dock.querySelectorAll('[data-dock-step]').forEach(b=>b.addEventListener('click',
 handle.addEventListener('click',()=>{if(handle.dataset.dragged){delete handle.dataset.dragged;return}const stops=sheetStops();if(stops.expanded<=stops.regular+2){settleSheet(false);dock.querySelector('[data-dock-step="'+step+'"]').focus({preventScroll:true});return}settleSheet(true,{detent:sheetDetent==='expanded'?'regular':'expanded'})});
 handle.addEventListener('pointerdown',e=>{
   if(!mobile.matches||e.button!==0)return;cancelSheet();
-  const now=performance.now();drag={id:e.pointerId,start:e.clientY,origin:inspectorHeight,history:[{y:e.clientY,t:now}],moved:false,detent:sheetDetent};springVelocity=0;handle.setPointerCapture(e.pointerId);delete handle.dataset.dragged;
+   const now=performance.now();drag={id:e.pointerId,start:e.clientY,origin:inspectorHeight,history:[{y:e.clientY,t:now}],moved:false,detent:sheetDetent,limit:targetHeight('expanded')};springVelocity=0;handle.setPointerCapture(e.pointerId);delete handle.dataset.dragged;
 });
 handle.addEventListener('pointermove',e=>{
   if(!drag||drag.id!==e.pointerId)return;const now=performance.now(),dy=e.clientY-drag.start;
   drag.history.push({y:e.clientY,t:now});drag.history=drag.history.filter(p=>now-p.t<95);drag.moved ||= Math.abs(dy)>6;
-  let h=drag.origin-dy,limit=targetHeight('expanded');if(h<0)h=0;else if(h>limit)h=limit+Math.min(10,(h-limit)*.12);
+   let h=drag.origin-dy,limit=drag.limit;if(h<0)h=0;else if(h>limit)h=limit+Math.min(10,(h-limit)*.12);
   positionSheet(h);if(drag.moved)handle.dataset.dragged='1';
 });
 function releaseDrag(e,cancelled=false){
@@ -2818,7 +2891,40 @@ const docIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const thumbnailCache=new Map();let thumbnailQueue=[],thumbnailRunning=false;
 const thumbnailObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){thumbnailObserver.unobserve(entry.target);thumbnailQueue.push(entry.target)}loadDocumentThumbnails()},{root:$('savedList'),rootMargin:'100px'});
 function paintThumbnail(el,url){if(!el.isConnected)return;const img=el.querySelector('img');img.onload=()=>{if(el.isConnected){delete el.dataset.thumbLoading;el.dataset.ready='true'}};img.onerror=()=>{delete el.dataset.thumbLoading;delete el.dataset.ready};img.src=url}
+function thumbnailWorkerMain(){
+ self.onmessage=async e=>{
+  let bitmap;
+  try{
+   bitmap=await createImageBitmap(e.data);
+   const ratio=Math.min(1,192/Math.max(bitmap.width,bitmap.height)),c=new OffscreenCanvas(Math.max(1,Math.round(bitmap.width*ratio)),Math.max(1,Math.round(bitmap.height*ratio)));
+   const x=c.getContext('2d',{alpha:false});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bitmap,0,0,c.width,c.height);
+   const b=await c.convertToBlob({type:'image/jpeg',quality:.84});self.postMessage({url:new FileReaderSync().readAsDataURL(b)});
+  }catch{self.postMessage({error:true})}finally{bitmap?.close()}
+ };
+}
+let thumbWorker=null,thumbWorkerTimer=0,thumbWorkerUnavailable=false;
+function stopThumbWorker(){clearTimeout(thumbWorkerTimer);thumbWorker?.terminate();thumbWorker=null}
+async function workerThumbnail(blob){
+ if(thumbWorkerUnavailable||!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)throw Error('Worker thumbnail unavailable');
+ if(!thumbWorker){
+  const url=URL.createObjectURL(new Blob(['('+thumbnailWorkerMain.toString()+')()'],{type:'text/javascript'}));
+  try{thumbWorker=new Worker(url)}finally{URL.revokeObjectURL(url)}
+ }
+ clearTimeout(thumbWorkerTimer);
+ const w=thumbWorker;
+ try{return await new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>{cleanup();reject(Error('Worker thumbnail timeout'))},8000);
+  function cleanup(){clearTimeout(timer);w.onmessage=w.onerror=null}
+  w.onmessage=({data})=>{cleanup();data?.url?resolve(data.url):reject(Error('Worker thumbnail decode'))};
+  w.onerror=()=>{cleanup();reject(Error('Worker thumbnail error'))};
+  w.postMessage(blob);
+ })}catch(e){thumbWorkerUnavailable=true;stopThumbWorker();throw e}
+ finally{if(thumbWorker===w)thumbWorkerTimer=setTimeout(stopThumbWorker,15000)}
+}
 async function decodeThumbnail(blob){
+ try{return await workerThumbnail(blob)}catch{}
+ // Compatibility path for older WebViews. Run only once motion is settled.
+ await waitForMotionIdle();
  const url=URL.createObjectURL(blob),img=new Image();let thumb;
  try{img.src=url;await img.decode();if(!img.naturalWidth||!img.naturalHeight)throw Error('Pratinjau tidak tersedia.');
   const scale=Math.min(1,192/Math.max(img.naturalWidth,img.naturalHeight));thumb=document.createElement('canvas');thumb.width=Math.max(1,Math.round(img.naturalWidth*scale));thumb.height=Math.max(1,Math.round(img.naturalHeight*scale));const x=thumb.getContext('2d',{alpha:false});x.fillStyle='#fff';x.fillRect(0,0,thumb.width,thumb.height);x.drawImage(img,0,0,thumb.width,thumb.height);return thumb.toDataURL('image/jpeg',.84)
@@ -2829,10 +2935,11 @@ async function loadDocumentThumbnails(){
  try{while(thumbnailQueue.length){
   const el=thumbnailQueue.shift(),id=el.dataset.id;if(!el.isConnected||!lib.open)continue;
   if(thumbnailCache.has(id)){paintThumbnail(el,thumbnailCache.get(id));continue}
-  let painted=false;
+   await waitForMotionIdle();if(!el.isConnected||!lib.open)continue;
+   let painted=false;
   const timer=setTimeout(()=>{if(el.isConnected&&!el.dataset.ready)el.dataset.thumbLoading='true'},140);
   try{const record=await dbOp('readonly','get',id);if(!record?.pages?.[0]||record.locked||!el.isConnected)continue;
-   const url=await decodeThumbnail(record.pages[0]);const current=await dbOp('readonly','get',id);
+    const url=await decodeThumbnail(record.pages[0]);await waitForMotionIdle();const current=await dbOp('readonly','get',id);
    if(!el.isConnected||!lib.open||!current||current.locked||recordRevision(current)!==recordRevision(record))continue;
    if(thumbnailCache.size>=80)thumbnailCache.delete(thumbnailCache.keys().next().value);thumbnailCache.set(id,url);painted=true;paintThumbnail(el,url);
   }catch{/* Keep the document icon when its preview cannot be decoded. */}
@@ -2920,6 +3027,7 @@ function openFolderArt(card){
  const source=card.querySelector('.folder-visual'),r=source.getBoundingClientRect();
  if(!r.width||!r.height)return;
  if(!source.animate)return;
+ reserveMotionTime(320);
  const art=source.cloneNode(true);art.classList.add('folder-flight');art.setAttribute('aria-hidden','true');art.inert=true;
  art.style.cssText='position:fixed;pointer-events:none;z-index:4;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;margin:0;transform-origin:center top';
  art.style.setProperty('--folder-back',getComputedStyle(source).getPropertyValue('--folder-back'));art.querySelector('.folder-glass').style.background=getComputedStyle(source.querySelector('.folder-glass')).background;
@@ -2931,7 +3039,10 @@ function openFolderArt(card){
 }
 function animateFolderArt(){
  if(motionPreference.matches||libFolder||!lib.open||selectionMode)return;
- const list=$('savedList');for(const card of [...list.querySelectorAll('.folder-card')].slice(0,8)){
+ const list=$('savedList'),viewport=list.getBoundingClientRect();
+ const visible=[...list.querySelectorAll('.folder-card')].filter(card=>{const r=card.getBoundingClientRect();return r.bottom>viewport.top&&r.top<viewport.bottom}).slice(0,6);
+ if(visible.length)reserveMotionTime(410);
+ for(const card of visible){
   if(card.hasAttribute('data-arriving'))continue;
   card.setAttribute('data-arriving','');setTimeout(()=>card.removeAttribute('data-arriving'),435)
  }
@@ -3381,6 +3492,7 @@ function stopFolderMotion(){for(const a of folderMotion)a.cancel();folderMotion=
 function resetFolderSwipe(){for(const e of folderMotionNodes()){e.style.removeProperty('transform');e.style.removeProperty('opacity')}folderSwipe=null}
 function animateFolder(direction,fromDistance=null){
  if(reduce.matches||!lib.open)return;
+ reserveMotionTime(330);
  stopFolderMotion();
  const distance=fromDistance??(direction==='forward'?innerWidth:-Math.min(innerWidth*.32,124));
  for(const e of folderMotionNodes())if(e.animate){const offset=e.id==='libraryTitle'?distance*.32:distance;const a=e.animate([{transform:'translateX('+offset+'px)'},{transform:'translateX(0)'}],{duration:fromDistance===null?320:230,easing:'cubic-bezier(.2,.82,.25,1)'});folderMotion.push(a)}
@@ -3397,14 +3509,14 @@ function setLibLevel(folder,{refresh=false}={}){
 function canSwipeFolder(){return !selectionMode&&mobile.matches&&lib.open&&!!libFolder&&!libBusy&&$('librarySearchWrap').hidden&&!topOverlay()}
 lib.addEventListener('pointerdown',e=>{
  if(!canSwipeFolder()||!e.isPrimary||e.button!==0||e.clientX>44||e.target.closest('button,input,select,a'))return;
- stopFolderMotion();resetFolderSwipe();folderSwipe={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),lastX:e.clientX,lastT:performance.now(),distance:0,active:false};
+ stopFolderMotion();resetFolderSwipe();folderSwipe={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),lastX:e.clientX,lastT:performance.now(),distance:0,active:false,nodes:folderMotionNodes()};
 });
 lib.addEventListener('pointermove',e=>{
  const g=folderSwipe;if(!g||g.id!==e.pointerId)return;
  const dx=e.clientX-g.x,dy=e.clientY-g.y;
  if(!g.active){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){resetFolderSwipe();return}if(dx<10||dx<Math.abs(dy)*1.3)return;g.active=true;try{lib.setPointerCapture(e.pointerId)}catch{}}
  e.preventDefault();const now=performance.now();g.velocity=(e.clientX-g.lastX)/Math.max(16,now-g.lastT);g.lastX=e.clientX;g.lastT=now;g.distance=Math.min(innerWidth*.72,Math.max(0,dx));
- if(!reduce.matches)for(const n of folderMotionNodes()){n.style.transform='translateX('+(n.id==='libraryTitle'?g.distance*.32:g.distance)+'px)'}
+ if(!reduce.matches){reserveMotionTime(180);for(const n of g.nodes){n.style.transform='translateX('+(n.id==='libraryTitle'?g.distance*.32:g.distance)+'px)'}}
 });
 function endFolderSwipe(e,cancelled=false){
  const g=folderSwipe;if(!g||g.id!==e.pointerId)return;
@@ -3421,7 +3533,9 @@ function renderCollection(records){
   folders.forEach(f=>folderNames.set(f.id,f.name));let folder=folders.find(f=>f.id===libFolder);if(libFolder&&!folder&&!trash)libFolder=null;
   const q=libraryQuery.trim().toLocaleLowerCase('id-ID'),match=s=>String(s).toLocaleLowerCase('id-ID').includes(q);
   const currentDocs=trash?deleted:docs.filter(d=>d.folder===libFolder),visibleDocs=currentDocs.filter(d=>!q||match(d.name)||match(d.tag||'')||match(d.ocrText||''));visibleDocIds=visibleDocs.map(d=>d.id);
-  const visibleFolders=folders.filter(f=>!q||match(f.name)||docs.some(d=>d.folder===f.id&&(match(d.name)||match(d.tag||'')||match(d.ocrText||''))));visibleFolderIds=visibleFolders.map(f=>f.id);for(const id of selectedDocuments)if(!selectionIds().includes(id))selectedDocuments.delete(id);
+  const counts=new Map(),matchingFolders=new Set();
+  for(const d of docs){counts.set(d.folder,(counts.get(d.folder)||0)+1);if(q&&(match(d.name)||match(d.tag||'')||match(d.ocrText||'')))matchingFolders.add(d.folder)}
+  const visibleFolders=folders.filter(f=>!q||match(f.name)||matchingFolders.has(f.id));visibleFolderIds=visibleFolders.map(f=>f.id);for(const id of selectedDocuments)if(!selectionIds().includes(id))selectedDocuments.delete(id);
   const l=$('savedList');thumbnailObserver.disconnect();thumbnailQueue=[];l.replaceChildren();
   const empty=libFolder?visibleDocs.length===0:visibleFolders.length===0;
   $('libraryEmpty').hidden=!empty;
@@ -3438,16 +3552,21 @@ function renderCollection(records){
   $('librarySearchInput').placeholder=libFolder?'Cari di folder ini':'Cari folder atau dokumen';
   $('rootQuickNav').hidden=!!libFolder;l.classList.toggle('folder-grid',!libFolder);l.dataset.layout=folderLayout;$('menuSelect').hidden=libFolder?!currentDocs.length:!visibleFolders.length;$('menuSelect').textContent=libFolder?'Pilih dokumen':'Pilih folder';$('menuLayout').hidden=!!libFolder;$('menuSort').hidden=!libFolder||trash;$('menuTrash').hidden=trash;$('menuBackupImport').hidden=!!libFolder;syncSelection();
   if(!libFolder){
-   visibleFolders.forEach(f=>{const count=docs.filter(d=>d.folder===f.id).length,papers=Math.min(3,count);const btn=document.createElement('button');btn.type='button';btn.className='folder-card';btn.dataset.id=f.id;btn.dataset.tone=String(folders.indexOf(f)%4);btn.innerHTML='<span class="folder-visual" data-papers="'+papers+'" aria-hidden="true">'+Array.from({length:papers},(_,i)=>'<span class="folder-paper p'+(i+1)+'">'+docIcon+'</span>').join('')+'<span class="folder-glass"><span class="folder-plus">›</span></span></span><strong></strong><small></small>';btn.querySelector('strong').textContent=f.name;btn.querySelector('small').textContent=count+' dokumen';installFolderGestures(btn,f);btn.onclick=()=>{if(libBusy||openingRecord||busy)return;if(selectionMode){toggleDocument(f.id);return}openFolderArt(btn);setLibLevel(f.id);$('libraryTitle').textContent=f.name;$('libraryFolderName').textContent=f.name;};l.append(btn)});syncSelection();return;
+   const fragment=document.createDocumentFragment(),tones=new Map(folders.map((f,i)=>[f.id,i%4]));
+   visibleFolders.forEach(f=>{const count=counts.get(f.id)||0,papers=Math.min(3,count);const btn=document.createElement('button');btn.type='button';btn.className='folder-card';btn.dataset.id=f.id;btn.dataset.tone=String(tones.get(f.id));btn.innerHTML='<span class="folder-visual" data-papers="'+papers+'" aria-hidden="true">'+Array.from({length:papers},(_,i)=>'<span class="folder-paper p'+(i+1)+'">'+docIcon+'</span>').join('')+'<span class="folder-glass"><span class="folder-plus">›</span></span></span><strong></strong><small></small>';btn.querySelector('strong').textContent=f.name;btn.querySelector('small').textContent=count+' dokumen';installFolderGestures(btn,f);btn.onclick=()=>{if(libBusy||openingRecord||busy)return;if(selectionMode){toggleDocument(f.id);return}openFolderArt(btn);setLibLevel(f.id);$('libraryTitle').textContent=f.name;$('libraryFolderName').textContent=f.name;};fragment.append(btn)});l.append(fragment);syncSelection();return;
   }
+  const fragment=document.createDocumentFragment(),previews=[];
+  const fmt=new Intl.DateTimeFormat('id-ID');
   visibleDocs.sort((a,b)=>docSort==='name'?a.name.localeCompare(b.name,'id'):docSort==='oldest'?(a.updated||a.created)-(b.updated||b.created):docSort==='favorite'?Number(!!b.favorite)-Number(!!a.favorite)||(b.updated||b.created)-(a.updated||a.created):(b.updated||b.created)-(a.updated||a.created)).forEach(d=>{
    const row=document.createElement('div');row.className='saved-item';row.dataset.id=d.id;
    row.innerHTML='<button type="button" class="lib-name"><span class="lib-icon" aria-hidden="true">'+docIcon+'<img alt="" width="60" height="64"></span><span class="lib-text"><strong></strong><small></small></span><span class="select-check" aria-hidden="true" hidden>✓</span></button>';
-   row.querySelector('strong').textContent=d.name;row.querySelector('small').textContent=[d.favorite?'Favorit':'',d.locked?'Terkunci':d.baked?'Watermark':'Asli',d.pageCount+' halaman',new Date(d.updated||d.created).toLocaleDateString('id-ID'),d.tag].filter(Boolean).join(' · ');
+   row.querySelector('strong').textContent=d.name;row.querySelector('small').textContent=[d.favorite?'Favorit':'',d.locked?'Terkunci':d.baked?'Watermark':'Asli',d.pageCount+' halaman',fmt.format(new Date(d.updated||d.created)),d.tag].filter(Boolean).join(' · ');
    const btn=row.querySelector('.lib-name');btn.setAttribute('aria-label','Edit '+d.name);
    installDocGestures(btn,d);btn.onclick=async e=>{if(btn.dataset.held){delete btn.dataset.held;return}if(openingRecord||libBusy||busy)return;if(selectionMode){toggleDocument(d.id);return}if(trash){showDocumentActions([d.id]);return}openingRecord=true;const work=beginWork('libraryStatus','Membuka dokumen…',e.currentTarget),task=beginImportWork('Membuka dokumen','Dokumen tersimpan lokal',2);const folder=libFolder;try{await paintWork();const record=await dbOp('readonly','get',d.id);if(!lib.open||libFolder!==folder)return;if(record&&!record.deletedAt){if(record.locked){task.finish();requestTemporaryUnlock(record);return}task.report(1,'Menyiapkan pratinjau…');await paintWork();if(await openSaved(record))task.report(2,'Dokumen siap.')}else{libSay('Dokumen tidak tersedia.');listLibrary()}}catch{libSay('Dokumen tidak dapat dibuka.')}finally{work.finish();task.finish();openingRecord=false}};
-   l.append(row);const preview=row.querySelector('.lib-icon');preview.dataset.id=d.id;if(d.locked){preview.querySelector('svg').innerHTML=docIcons.lock;preview.setAttribute('title','Dokumen terkunci')}if(!d.locked){if(thumbnailCache.has(d.id))paintThumbnail(preview,thumbnailCache.get(d.id));else thumbnailObserver.observe(preview)}
-  });syncSelection();
+   fragment.append(row);const preview=row.querySelector('.lib-icon');preview.dataset.id=d.id;if(d.locked){preview.querySelector('svg').innerHTML=docIcons.lock;preview.setAttribute('title','Dokumen terkunci')}else previews.push(preview)
+  });l.append(fragment);
+  for(const preview of previews){const id=preview.dataset.id;if(thumbnailCache.has(id))paintThumbnail(preview,thumbnailCache.get(id));else thumbnailObserver.observe(preview)}
+  syncSelection();
 
 }
 function cacheMeta(r){return r.kind==='folder'?r:{id:r.id,kind:r.kind,folder:r.folder,name:r.name,created:r.created,updated:r.updated||r.created,revision:r.revision||null,pageCount:r.pages?.length||r.pageCount||1,baked:!!r.baked,locked:!!r.locked,deletedAt:r.deletedAt||null,tag:r.tag||'',favorite:!!r.favorite,ocrText:validOcr(r)?r.ocr.pages.map(p=>p.text).join(' '):''}}
