@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="markvacy-web-revision" content="20270101064034">
+<meta name="markvacy-web-revision" content="20270101070135">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" id="themeColor" content="#f5f5f7">
 <script>
@@ -1580,6 +1580,25 @@ body:has(#sourceSheet[data-fab-source=true][open]) #folderNew{opacity:0}
  :is(#libraryMenu,#editorMenu,#themeDialog,#newFolderDialog,.utility-picker){background-color:var(--surface)}
 }
 /* Opt-in performance test; the normal workspace and private documents are unaffected. */
+/* Android WebView: anchored menus use one compositor transform, not a
+   discrete top-layer transition plus an animated full-window backdrop. */
+body[data-native=true] dialog[data-motion-kind=popover],
+body[data-native=true] dialog[data-motion-kind=popover][open]{
+ opacity:1;translate:none;scale:none;transform:none;transition:none!important;animation:none!important
+}
+body[data-native=true] dialog[data-motion-kind=popover]::backdrop,
+body[data-native=true] dialog[data-motion-kind=popover][open]::backdrop{
+ opacity:1;transition:none!important;animation:none!important
+}
+body[data-native=true] dialog[data-motion-kind=popover][data-native-motion]{
+ will-change:transform
+}
+body[data-native=true] dialog[data-motion-kind=popover][data-native-motion=exit]{
+ pointer-events:none
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-native=true] dialog[data-motion-kind=popover][data-native-motion]{will-change:auto}
+}
 #motionProbeDialog{width:min(390px,calc(100% - 32px));max-width:none;padding:18px;border-radius:24px;background:var(--surface);color:var(--ink);border:1px solid var(--rule)}
 #motionProbeDialog .dialog-head{padding:0 0 10px}
 #motionProbeDialog .probe-help{font-size:13px;line-height:1.5;color:var(--muted);margin:4px 0 14px}
@@ -3922,8 +3941,32 @@ function closeScanSafely(){
 $('closeScan').onclick=closeScanSafely;
 $('scanDialog').addEventListener('cancel',e=>{e.preventDefault();closeScanSafely()});
 const legacyDismissals=new WeakMap();
+const nativePopoverTracks=new WeakMap();
+function usesNativePopover(d){return document.body.dataset.native==='true'&&d?.dataset.motionKind==='popover'}
+function clearNativePopover(d){
+ const a=nativePopoverTracks.get(d);nativePopoverTracks.delete(d);delete d.dataset.nativeMotion;a?.cancel()
+}
+function animateNativePopover(d,exit=false,result){
+ if(!d.open)return;
+ if(exit&&d.dataset.nativeMotion==='exit')return;
+ if(motionPreference.matches||!d.animate||document.hidden){clearNativePopover(d);if(exit)d.close(result);return}
+ const start='translate3d(0,-3px,0) scale(.88)',end='translate3d(0,0,0) scale(1)';
+ // Capture only when reversing an animation already in flight.
+ const from=nativePopoverTracks.has(d)?getComputedStyle(d).transform:(exit?end:start);
+ clearNativePopover(d);d.dataset.nativeMotion=exit?'exit':'enter';
+ const a=d.animate([{transform:from},{transform:exit?start:end}],{
+  duration:exit?180:240,easing:'cubic-bezier(.22,.78,.24,1)',fill:'both'
+ });
+ nativePopoverTracks.set(d,a);
+ a.finished.then(()=>{
+  if(nativePopoverTracks.get(d)!==a)return;
+  if(exit&&d.open)d.close(result);
+  clearNativePopover(d)
+ },()=>{});
+}
 function dismissSurface(d,result){
  if(!d?.open)return;
+ if(usesNativePopover(d)){animateNativePopover(d,true,result);return}
  const discrete=CSS.supports('transition-behavior','allow-discrete')&&CSS.supports('overlay','auto')&&CSS.supports('translate','0 0');
  if(discrete||motionPreference.matches||!d.animate||document.hidden){d.close(result);return}
  if(legacyDismissals.has(d))return;
@@ -3937,9 +3980,9 @@ function dismissSurface(d,result){
  a.finished.then(finish,()=>{});
 }
 document.querySelectorAll('dialog[data-motion-kind]').forEach(d=>{
- d.addEventListener('cancel',e=>{if(e.defaultPrevented||motionPreference.matches||CSS.supports('transition-behavior','allow-discrete')&&CSS.supports('overlay','auto'))return;if(['libraryDialog','scanDialog','fullPreview','newFolderDialog','pageToolsDialog','compressDialog','ocrDialog','redactDialog','saveDialog','exportDialog','importDialog','docForm','cropDialog'].includes(d.id))return;e.preventDefault();dismissOverlay(d,'back')});
+ d.addEventListener('cancel',e=>{if(e.defaultPrevented)return;if(usesNativePopover(d)){e.preventDefault();dismissOverlay(d,'back');return}if(motionPreference.matches||CSS.supports('transition-behavior','allow-discrete')&&CSS.supports('overlay','auto'))return;if(['libraryDialog','scanDialog','fullPreview','newFolderDialog','pageToolsDialog','compressDialog','ocrDialog','redactDialog','saveDialog','exportDialog','importDialog','docForm','cropDialog'].includes(d.id))return;e.preventDefault();dismissOverlay(d,'back')});
  d.addEventListener('pointerdown',e=>{if(!legacyDismissals.has(d)||e.target===d)return;const a=legacyDismissals.get(d);legacyDismissals.delete(d);delete d.dataset.legacyClosing;a.cancel()},true);
- d.addEventListener('close',()=>{const a=legacyDismissals.get(d);if(a){legacyDismissals.delete(d);delete d.dataset.legacyClosing;a.cancel()}});
+ d.addEventListener('close',()=>{if(!d.open)clearNativePopover(d);const a=legacyDismissals.get(d);if(a){legacyDismissals.delete(d);delete d.dataset.legacyClosing;a.cancel()}});
 });
 function dismissOverlay(d,reason='back'){
  if(!d?.open||d===lib)return false;
@@ -4018,6 +4061,7 @@ function positionPopover(menu,trigger){
  menu.style.setProperty('--menu-origin',Math.min(width,Math.max(12,a.left+a.width/2-left))+'px '+origin);
 }
 function animateAnchoredSurface(menu){
+ if(usesNativePopover(menu)){menu.setAttribute('data-positioned','');animateNativePopover(menu);return}
  // Measure while invisible, flush the initial anchor style, then reveal once.
  // Native transitions interpolate from the current presentation on a quick reversal.
  if(!motionPreference.matches)void menu.offsetWidth;
