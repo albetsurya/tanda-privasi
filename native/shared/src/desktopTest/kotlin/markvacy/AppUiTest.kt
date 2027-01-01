@@ -35,6 +35,7 @@ class AppUiTest {
         waitUntil(timeoutMillis=5000){store.raw!=null}
         snapshot(captureToImage(),"01-collection-light")
         onNodeWithTag("add").performClick()
+        onNodeWithText("Buat folder").performClick()
         snapshot(captureToImage(),"02-create-sheet")
         onNodeWithTag("folderName").performTextInput("Identitas uji")
         onNodeWithTag("submitFolder").performClick()
@@ -48,11 +49,14 @@ class AppUiTest {
         setContent { Box(Modifier.requiredSize(411.dp,857.dp)){MarkvacyApp(store,FakeServices)} }
         onNodeWithTag("more").performClick()
         snapshot(captureToImage(),"03-popover")
-        onNodeWithText("Tampilkan grid").performClick()
+        onNodeWithText("Tampilan folder").performClick()
+        onNodeWithText("Grid 2 kolom").performClick()
+        onNodeWithText("Terapkan").performClick()
         onNodeWithText("Contoh pekerjaan").assertExists()
         onNodeWithTag("more").performClick()
-        onNodeWithText("Tampilan",substring=false).performClick()
+        onNodeWithText("Tema tampilan",substring=false).performClick()
         onNodeWithText("Gelap").performClick()
+        onNodeWithText("Selesai").performClick()
         snapshot(captureToImage(),"04-grid-dark")
         onNodeWithTag("search").performClick()
         onNodeWithTag("searchInput").performTextInput("pekerjaan")
@@ -73,7 +77,7 @@ class AppUiTest {
         repeat(5) {
             onNodeWithTag("more").performClick()
             onNodeWithTag("menu").assertExists()
-            onNodeWithContentDescription("Tutup menu atau formulir").performClick()
+            onNodeWithContentDescription("Tutup menu atau formulir").performTouchInput{click(Offset(5f,height-20f))}
             onNodeWithTag("menu").assertDoesNotExist()
         }
         repeat(3) {
@@ -112,7 +116,7 @@ class AppUiTest {
         onNodeWithTag("folderForm").assertExists()
         onNodeWithTag("sheetHandle").performTouchInput { swipe(center,center+Offset(0f,140f),durationMillis=180) }
         onNodeWithTag("folderForm").assertDoesNotExist()
-        onNodeWithContentDescription("Buat folder").assertExists()
+        onNodeWithContentDescription("Tambah dokumen atau folder").assertExists()
         onNodeWithTag("add").performClick()
         onNodeWithTag("add").performClick()
         onNodeWithTag("folderForm").assertDoesNotExist()
@@ -121,7 +125,7 @@ class AppUiTest {
         val store=MemoryStore(Workspace().addSamples())
         setContent { MarkvacyApp(store,FakeServices) }
         onNodeWithTag("more").performClick()
-        onNodeWithContentDescription("Tutup menu atau formulir").performClick()
+        onNodeWithContentDescription("Tutup menu atau formulir").performTouchInput{click(Offset(5f,height-20f))}
         onNodeWithTag("menu").assertDoesNotExist()
         onNodeWithTag("folder-1").performTouchInput { longClick() }
         onNodeWithText("1 dipilih").assertExists()
@@ -210,21 +214,137 @@ class AppUiTest {
         val store=MemoryStore(Workspace().addSamples().copy(theme=ThemeMode.Dark))
         setContent { MarkvacyApp(store,FakeServices) }
         onNodeWithContentDescription("Scan (belum tersedia dalam pratinjau)").assertIsNotEnabled()
-        onNodeWithContentDescription("Alat PDF (belum tersedia dalam pratinjau)").assertIsNotEnabled()
+        onNodeWithContentDescription("Alat PDF").assertIsEnabled()
         onNodeWithTag("folder-1").performClick()
         onNodeWithText("Contoh surat").performClick()
         onNodeWithTag("editorCanvas").performTouchInput { swipe(Offset(width*.8f,height*.5f),Offset(width*.15f,height*.5f),durationMillis=280) }
         onNodeWithText("2 / 2").assertExists()
         onNodeWithContentDescription("Pratinjau layar penuh").performClick()
-        onNodeWithText("Pratinjau contoh").assertExists()
-        onNodeWithContentDescription("Tutup pratinjau").performClick()
+        onNodeWithText("Pratinjau penuh").assertExists()
+        onNodeWithText("Tutup").performClick()
         onNodeWithTag("editorStyle").performClick()
-        onNodeWithText("Opasitas",substring=false).performClick()
+        onNodeWithText("Warna",substring=false).performClick()
         onNodeWithText("32%").assertExists()
         snapshot(captureToImage(),"12-editor-dark-compact")
         onNodeWithTag("editorStyle").performClick()
         onNodeWithTag("editorInspector").assertDoesNotExist()
         onNodeWithContentDescription("Ekspor (belum tersedia dalam pratinjau)").assertIsNotEnabled()
+    }
+    @Test fun referenceMenusSelectionAndTrash()=runDesktopComposeUiTest(width=411,height=857) {
+        val store=MemoryStore(Workspace().addSamples().copy(theme=ThemeMode.Dark))
+        setContent { MarkvacyApp(store,FakeServices) }
+        onNodeWithTag("add").performClick()
+        onNodeWithText("Pilih dokumen").assertExists()
+        onNodeWithText("Scan dokumen").assertExists()
+        snapshot(captureToImage(),"20-source-sheet")
+        onNodeWithTag("add").performClick()
+        onNodeWithTag("more").performClick()
+        onNodeWithText("Tampilan folder").assertExists()
+        onNodeWithText("Baru dihapus").assertExists()
+        snapshot(captureToImage(),"21-full-menu")
+        onNodeWithText("Tampilan folder").performClick()
+        snapshot(captureToImage(),"22-layout")
+        onNodeWithText("Grid 2 kolom").performClick()
+        onNodeWithText("Terapkan").performClick()
+        onNodeWithContentDescription("Alat PDF").performClick()
+        onNodeWithText("Kompres PDF").assertExists()
+        snapshot(captureToImage(),"23-pdf-tools")
+        onNodeWithText("Batal").performClick()
+        onNodeWithTag("folder-1").performClick()
+        onNodeWithTag("document-2").performTouchInput{longClick()}
+        onNodeWithTag("document-3").performClick()
+        onNodeWithText("2 dipilih").assertExists()
+        snapshot(captureToImage(),"24-multi-select")
+        onNodeWithContentDescription("Lainnya").performClick()
+        onNodeWithText("Favorit").performClick()
+        onNodeWithContentDescription("Batal memilih").performClick()
+        assertTrue(WorkspaceCodec.decode(store.raw!!).folders.first().documents.take(2).all{it.favorite})
+        onNodeWithTag("document-2").performTouchInput{longClick()}
+        onNodeWithTag("delete").performClick()
+        onNodeWithTag("confirmDelete").performClick()
+        onNodeWithContentDescription("Kembali").performClick()
+        onNodeWithTag("more").performClick()
+        onNodeWithText("Baru dihapus").performClick()
+        onNodeWithTag("document-2").assertExists()
+        onNodeWithTag("more").performClick()
+        onNodeWithText("Pilih dokumen").performClick()
+        onNodeWithTag("selectAll").performClick()
+        onNodeWithText("1 dipilih").assertExists()
+        onNodeWithContentDescription("Pulihkan").performClick()
+        onNodeWithText("Contoh identitas").performClick()
+        onNodeWithText("Pulihkan").performClick()
+        assertTrue(WorkspaceCodec.decode(store.raw!!).trash.isEmpty())
+    }
+    @Test fun nativeReferenceEditorControls()=runDesktopComposeUiTest(width=411,height=857) {
+        val store=MemoryStore(Workspace().addSamples().copy(theme=ThemeMode.Dark))
+        val services=object:PlatformServices by FakeServices {override fun today()="2027-01-01"}
+        setContent { MarkvacyApp(store,services) }
+        onNodeWithTag("folder-1").performClick();onNodeWithTag("document-2").performClick()
+        onNodeWithTag("editorContent").performClick()
+        onNodeWithText("Preset").performClick()
+        onNodeWithText("Lamaran kerja").performClick()
+        onNodeWithTag("purpose").assertTextContains("Hanya untuk lamaran kerja")
+        onNodeWithText("Pilih tanggal").performClick()
+        onNodeWithText("Hari ini").performClick()
+        onNodeWithText("1 Jan 2027").assertExists()
+        val canvas=onNodeWithTag("editorCanvas").fetchSemanticsNode().boundsInRoot
+        snapshot(captureToImage(),"25-content")
+        onNodeWithTag("editorStyle").performClick()
+        onNodeWithText("Teks").assertExists()
+        onNodeWithText("Sans serif").performClick()
+        onNodeWithText("Serif").performClick()
+        onNodeWithContentDescription("Miring").performClick()
+        snapshot(captureToImage(),"26-text")
+        onNodeWithText("Pola").performClick()
+        onNodeWithText("Sedang").performClick()
+        onNodeWithText("Rapat").performClick()
+        snapshot(captureToImage(),"27-pattern")
+        onNodeWithText("Warna").performClick()
+        onNodeWithText("Kustom").performClick()
+        onNodeWithTag("customHex").performTextClearance()
+        onNodeWithTag("customHex").performTextInput("#112233")
+        onNodeWithText("Terapkan").performClick()
+        snapshot(captureToImage(),"28-color")
+        onNodeWithTag("editorResult").performClick()
+        onNodeWithText("PDF",substring=false).performClick()
+        assertEquals(canvas,onNodeWithTag("editorCanvas").fetchSemanticsNode().boundsInRoot)
+        snapshot(captureToImage(),"29-output")
+        onNodeWithTag("saveSample").performClick()
+        val recipe=WorkspaceCodec.decode(store.raw!!).folders.first().documents.first().watermark
+        assertEquals("2027-01-01",recipe.date);assertEquals(1,recipe.font);assertEquals(4,recipe.density);assertEquals("#112233",recipe.customHex)
+    }
+    @Test fun platformImportExportAndUpdateEntryPoints()=runDesktopComposeUiTest(width=411,height=857) {
+        val store=MemoryStore(Workspace().createFolder("Identitas"))
+        val asset=PageAsset("a".repeat(32),1200,800)
+        var source:ImportKind?=null
+        var exported:OutputFormat?=null
+        val services=object:PlatformServices by FakeServices{
+            override val supportsFiles=true
+            override val supportsUpdates=true
+            override fun today()="2027-01-01"
+            override fun installedVersion()="2.0.0-preview.4"
+            override suspend fun checkUpdate():UpdateInfo?=null
+            override suspend fun importDocument(kind:ImportKind,onProgress:(String)->Unit):ImportedDocument{source=kind;onProgress("Memuat");return ImportedDocument("Foto fixture",listOf(asset))}
+            override suspend fun loadPage(asset:PageAsset,thumbnail:Boolean)=ImageBitmap(320,210)
+            override suspend fun exportDocument(doc:SampleDocument,recipe:SampleWatermark,format:OutputFormat,page:Int,onProgress:(String)->Unit):Boolean{exported=format;return true}
+        }
+        setContent{MarkvacyApp(store,services)}
+        onNodeWithTag("add").performClick()
+        onNodeWithText("Foto",substring=false).performClick()
+        onNodeWithText("Lanjutkan").performClick()
+        onNodeWithText("Foto fixture").assertExists()
+        assertEquals(ImportKind.Photo,source)
+        assertEquals(asset,WorkspaceCodec.decode(store.raw!!).folders.first().documents.first().assets.first())
+        onNodeWithTag("editorResult").performClick()
+        onNodeWithText("JPG",substring=false).performClick()
+        onNodeWithContentDescription("Ekspor").performClick()
+        assertEquals(OutputFormat.JPG,exported)
+        onNodeWithContentDescription("Kembali").performClick()
+        onNodeWithContentDescription("Kembali").performClick()
+        onNodeWithTag("more").performClick()
+        onNodeWithText("Periksa pembaruan").performClick()
+        onNodeWithText("Kamu menggunakan versi terbaru.").assertExists()
+        onNodeWithText("Selesai").performClick()
     }
     @Test fun invalidPersistenceAndDuplicateRecovery()=runDesktopComposeUiTest(width=360,height=720) {
         val store=MemoryStore().apply{raw="invalid"}
@@ -233,6 +353,7 @@ class AppUiTest {
         store.raw=WorkspaceCodec.encode(Workspace().createFolder("Uji"))
         onNodeWithText("Coba lagi").performClick()
         onNodeWithTag("add").performClick()
+        onNodeWithText("Buat folder").performClick()
         onNodeWithTag("submitFolder").assertIsNotEnabled()
         onNodeWithTag("folderName").performTextInput("uji")
         onNodeWithTag("submitFolder").performClick()

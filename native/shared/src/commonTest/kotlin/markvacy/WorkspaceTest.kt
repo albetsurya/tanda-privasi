@@ -46,4 +46,27 @@ class WorkspaceTest {
         assertFails { saved.updateSampleWatermark(1,2,changed.copy(opacity=2f)) }
         assertFails { saved.updateSampleWatermark(1,99,changed) }
     }
+    @Test fun realAssetsSelectionAndTrash() {
+        val asset=PageAsset("a".repeat(32),1200,800)
+        val w=Workspace().createFolder("Identitas").createFolder("Pekerjaan").addDocument(1,ImportedDocument("Kartu",listOf(asset)),"2027-01-01")
+        val id=w.folders.first().documents.first().id
+        val copied=w.moveDocuments(setOf(id),2,true)
+        assertEquals(asset,copied.folders[1].documents.first().assets.first())
+        val trashed=copied.trashDocuments(1,setOf(id))
+        assertTrue(trashed.folders.first().documents.isEmpty())
+        assertEquals(id,trashed.trash.single().id)
+        val restored=trashed.restoreDocuments(setOf(id),1)
+        assertEquals(id,restored.folders.first().documents.first().id)
+        assertEquals(restored,WorkspaceCodec.decode(WorkspaceCodec.encode(restored)))
+        assertTrue("2024-02-29".validDate());assertFalse("2027-02-29".validDate())
+    }
+    @Test fun vaultMetadataAndBackupRestoreKeepOriginalIds() {
+        val original=SampleDocument(1,"Dokumen",2,lockedKey="b".repeat(32))
+        assertTrue(original.isLocked);assertFalse(original.isSample);assertTrue(original.valid())
+        assertFalse(original.copy(assets=listOf(PageAsset("a".repeat(32),100,100))).valid())
+        val next=Workspace().createFolder("Asli").restoreBackup("Pulihan",listOf(original))
+        assertEquals("Asli",next.folders.first().name)
+        assertTrue(next.folders.last().documents.first().isLocked)
+        assertEquals(next,WorkspaceCodec.decode(WorkspaceCodec.encode(next)))
+    }
 }

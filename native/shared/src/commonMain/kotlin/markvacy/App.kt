@@ -5,6 +5,8 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
@@ -35,8 +37,11 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
@@ -53,15 +58,27 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlin.math.roundToInt
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.max
 
 private data class Palette(val bg:Color,val panel:Color,val secondary:Color,val text:Color,val muted:Color,val line:Color,val accent:Color,val primary:Color,val selected:Color,val danger:Color)
 private val light=Palette(Color(0xFFF2F5F6),Color.White,Color(0xFFF1F3F4),Color(0xFF1D1D1F),Color(0xFF6E6E73),Color(0xFFD8DDDD),Color(0xFF176F58),Color(0xFF146B53),Color(0xFFDDEDE7),Color(0xFFBA3030))
@@ -75,12 +92,12 @@ private val NavControl=44.dp
 private val NavGap=8.dp
 private val DockInset=12.dp
 
-private enum class Overlay { None, Menu, Create, Rename, Appearance, Delete, Probe, Discard }
-private data class Route(val folder:Long?=null,val document:Long?=null) {
-    val depth get()=if(document!=null)2 else if(folder!=null)1 else 0
+private enum class Overlay { None, Menu, Source, Create, Rename, Appearance, Layout, PdfTools, PdfTarget, ImportFolder, SelectionMore, Move, Tag, RenameDocument, Privacy, Order, Backup, Restore, Lock, Unlock, Compress, Ocr, Update, Delete, Probe, Discard, Merge }
+private data class Route(val folder:Long?=null,val document:Long?=null,val trash:Boolean=false) {
+    val depth get()=if(document!=null)2 else if(folder!=null||trash)1 else 0
 }
 private fun Overlay.isPopover()=this==Overlay.Menu||this==Overlay.Appearance
-private fun Overlay.isForm()=this==Overlay.Create||this==Overlay.Rename
+private fun Overlay.isForm()=this in listOf(Overlay.Source,Overlay.Create,Overlay.Rename,Overlay.Layout,Overlay.PdfTools,Overlay.PdfTarget,Overlay.ImportFolder,Overlay.SelectionMore,Overlay.Move,Overlay.Tag,Overlay.RenameDocument,Overlay.Privacy,Overlay.Order,Overlay.Backup,Overlay.Restore,Overlay.Lock,Overlay.Unlock,Overlay.Compress,Overlay.Ocr,Overlay.Update)
 private fun Overlay.isInline()=isPopover()||isForm()
 private fun <T> spatialSpring(motion:Boolean,stiffness:Float=650f):FiniteAnimationSpec<T> =
     if(motion) spring(dampingRatio=1f,stiffness=stiffness) else snap()
@@ -105,10 +122,36 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     var notice by remember { mutableStateOf<String?>(null) }
     var measuring by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf("") }
+    var workStatus by remember { mutableStateOf<String?>(null) }
+    var autoScan by remember{mutableStateOf<Long?>(null)}
+    var pendingImport by remember { mutableStateOf<ImportKind>(ImportKind.File) }
+    var destination by remember { mutableStateOf<Long?>(null) }
+    var copyFiles by remember { mutableStateOf(false) }
+    var layoutChoice by remember { mutableStateOf(CollectionLayout.List) }
+    var pdfChoice by remember { mutableIntStateOf(0) }
+    var secret by remember{mutableStateOf("")}
+    var secretAgain by remember{mutableStateOf("")}
+    var vaultDoc by remember{mutableStateOf<SampleDocument?>(null)}
+    var vaultFolder by remember{mutableStateOf<Long?>(null)}
+    var compressTarget by remember{mutableIntStateOf(500_000)}
+    var updateInfo by remember{mutableStateOf<UpdateInfo?>(null)}
+    var updateChecked by remember{mutableStateOf(false)}
+    var ocrText by remember{mutableStateOf("")}
+    var orderDoc by remember { mutableStateOf<SampleDocument?>(null) }
+    var order by remember { mutableStateOf(listOf<Int>()) }
+    var exportFormat by remember(route.document){mutableStateOf(OutputFormat.PNG)}
+    var activePage by remember(route.document){mutableIntStateOf(0)}
+
     val selectedFolder=workspace.folders.find{it.id==route.folder}
-    val selectedDoc=selectedFolder?.documents?.find{it.id==route.document}
+    val selectedDoc=selectedFolder?.documents?.find{it.id==route.document&&!it.isLocked}
+    val selectableIds=if(route.trash)workspace.trash.map{it.id}.toSet() else if(route.folder!=null)selectedFolder?.documents?.map{it.id}?.toSet().orEmpty() else workspace.folders.map{it.id}.toSet()
+    val selectedDocuments=(if(route.trash)workspace.trash else selectedFolder?.documents.orEmpty()).filter{it.id in selection}
+    val docSelection=route.folder!=null||route.trash
+
     var editDraft by remember(route.document){mutableStateOf(selectedDoc?.watermark?:SampleWatermark())}
-    val dirty=selectedDoc!=null&&editDraft!=selectedDoc.watermark
+    var editAssets by remember(route.document){mutableStateOf(selectedDoc?.assets.orEmpty())}
+    LaunchedEffect(selectedDoc?.pages){if(selectedDoc!=null&&editAssets.size!=selectedDoc.pages)editAssets=selectedDoc.assets}
+    val dirty=selectedDoc!=null&&(editDraft!=selectedDoc.watermark||editAssets!=selectedDoc.assets)
     val scope=rememberCoroutineScope()
     val keyboard=LocalSoftwareKeyboardController.current
     val focusManager=LocalFocusManager.current
@@ -122,7 +165,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         if(it.isForm()) .25f else 0f
     }
     val plusAngle by overlayMotion.animateFloat({spatialSpring(motion,850f)},label="add close rotation") {
-        if(it==Overlay.Create)45f else 0f
+        if(it==Overlay.Source||it==Overlay.Create)45f else 0f
     }
     LaunchedEffect(overlay,overlayMotion.currentState,pendingRoute) {
         // Selecting a newly created folder after the sheet has left prevents two competing page motions.
@@ -136,13 +179,14 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         try {
             val raw=store.read()
             workspace=if(raw==null) Workspace().addSamples().also { store.write(WorkspaceCodec.encode(it)) } else WorkspaceCodec.decode(raw)
+            runCatching{services.cleanupUnreferenced(workspace)}.onFailure{notice="Koleksi dapat dibuka, tetapi ada file sementara yang belum dibersihkan."}
             loaded=true
         } catch(e:Exception) { loadError=e.message ?: "Koleksi gagal dimuat." }
     }
     LaunchedEffect(notice) { if(notice!=null){ kotlinx.coroutines.delay(2300);notice=null } }
-    fun close(){if(!busy){if(overlay.isForm()){focusManager.clearFocus();keyboard?.hide()};overlay=Overlay.None;error=null}}
+    fun close(){if(!busy){if(overlay.isForm()){focusManager.clearFocus();keyboard?.hide()};overlay=Overlay.None;error=null;secret="";secretAgain=""}}
     fun endSearch(){focusManager.clearFocus();keyboard?.hide();search=false;query=""}
-    fun navigate(next:Route){endSearch();route=next}
+    fun navigate(next:Route){endSearch();if(next.document!=autoScan)autoScan=null;route=next}
     fun back(){
         if(busy)return
         when{
@@ -150,17 +194,17 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
             choosing -> {choosing=false;selection=emptySet()}
             search -> endSearch()
             route.document!=null -> if(dirty)overlay=Overlay.Discard else navigate(route.copy(document=null))
-            route.folder!=null -> navigate(Route())
+            route.folder!=null||route.trash -> navigate(Route())
         }
     }
-    fun change(update:(Workspace)->Workspace,done:(Workspace)->Unit={}){
+    fun change(update:(Workspace)->Workspace,cleanup:Boolean=false,done:(Workspace)->Unit={}){
         if(busy||!loaded)return
         busy=true; error=null
         scope.launch {
             try {
                 val next=update(workspace).validated()
                 store.write(WorkspaceCodec.encode(next))
-                workspace=next; done(next)
+                workspace=next; if(cleanup)services.cleanupUnreferenced(next); done(next)
             } catch(e:Exception) {
                 error=e.message ?: "Perubahan tidak dapat disimpan."
                 notice=error
@@ -168,18 +212,68 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         }
     }
     fun openCreate(){input="";error=null;overlay=Overlay.Create}
+    fun finishSelection(){choosing=false;selection=emptySet();overlay=Overlay.None}
+    fun runWork(label:String,action:suspend (onProgress:(String)->Unit)->Unit){
+        if(busy)return
+        busy=true;error=null;workStatus=label
+        scope.launch {
+            try{action{msg->scope.launch{if(busy)workStatus=msg}}}
+            catch(e:CancellationException){throw e}
+            catch(e:Throwable){error=e.message?:"Aksi tidak dapat diselesaikan.";notice=error}
+            finally{busy=false;workStatus=null}
+        }
+    }
+    fun importTo(kind:ImportKind,folderId:Long){
+        overlay=Overlay.None
+        runWork("Memilih dokumen…"){progress->
+            val imported=services.importDocument(kind,progress)?:return@runWork
+            try {
+                val next=workspace.addDocument(folderId,imported,services.today()).validated()
+                progress("Menyimpan dokumen asli…");store.write(WorkspaceCodec.encode(next));workspace=next
+                finishSelection();autoScan=if(kind==ImportKind.Scan)next.nextId-1 else null;navigate(Route(folderId,next.nextId-1));notice="Dokumen diimpor."
+            }catch(e:Throwable){services.cleanupUnreferenced(workspace);throw e}
+        }
+    }
+    fun pickImport(kind:ImportKind){
+        if(!services.supportsFiles)return
+        val f=route.folder
+        if(f!=null&&!route.trash)importTo(kind,f) else {
+            pendingImport=kind;destination=workspace.folders.firstOrNull()?.id;input="";overlay=Overlay.ImportFolder
+        }
+    }
+    fun exportCurrent(doc:SampleDocument){
+        runWork("Menyiapkan ekspor…"){progress->
+            if(services.exportDocument(doc.copy(assets=editAssets),editDraft,exportFormat,activePage.coerceIn(0,doc.pages-1),progress))notice="Hasil tersimpan."
+        }
+    }
+    fun openDocument(folderId:Long,doc:SampleDocument){
+        if(doc.isLocked){vaultDoc=doc;vaultFolder=folderId;secret="";secretAgain="";overlay=Overlay.Unlock}
+        else navigate(Route(folderId,doc.id))
+    }
+    fun startVault(action:Overlay){secret="";secretAgain="";input=if(action==Overlay.Restore)"Pulihan Markvacy" else "";overlay=action}
+    fun launchPdfTool(doc:SampleDocument){
+        orderDoc=doc
+        when(pdfChoice){
+            1->{order=(0 until doc.pages).toList();overlay=Overlay.Order}
+            2->{compressTarget=500_000;overlay=Overlay.Compress}
+            3->{ocrText="";overlay=Overlay.Ocr}
+        }
+    }
+    fun beginOrder(doc:SampleDocument){orderDoc=doc;order=(0 until doc.pages).toList();overlay=Overlay.Order}
+    fun openMove(){destination=workspace.folders.firstOrNull{it.id!=route.folder}?.id;copyFiles=false;overlay=Overlay.Move}
+
     fun openRename(id:Long){selection=setOf(id);input=workspace.folders.find{it.id==id}?.name.orEmpty();error=null;overlay=Overlay.Rename}
     fun select(id:Long){
         selection=if(!choosing)setOf(id) else if(id in selection)selection-id else selection+id
         choosing=true;endSearch()
     }
-    PlatformBackHandler(blocksBackground||choosing||search||route.folder!=null){if(overlay!=Overlay.None)back() else if(!blocksBackground)back()}
+    PlatformBackHandler(blocksBackground||choosing||search||route.folder!=null||route.trash){if(overlay!=Overlay.None)back() else if(!blocksBackground)back()}
     CompositionLocalProvider(LocalPalette provides p, LocalMotion provides motion, LocalContentColor provides p.text) {
         MaterialTheme(typography=Typography(bodyLarge=TextStyle(fontSize=16.sp,letterSpacing=0.sp),bodyMedium=TextStyle(fontSize=14.sp,letterSpacing=0.sp),bodySmall=TextStyle(fontSize=12.sp,letterSpacing=0.sp)),colorScheme=if(isDark) darkColorScheme(primary=p.accent,onPrimary=Color.White,surface=p.panel,onSurface=p.text,background=p.bg,onBackground=p.text) else lightColorScheme(primary=p.accent,onPrimary=Color.White,surface=p.panel,onSurface=p.text,background=p.bg,onBackground=p.text)) {
             Box(Modifier.fillMaxSize().background(p.bg).safeDrawingPadding().onPreviewKeyEvent {
-                if(it.type==KeyEventType.KeyDown&&it.key==Key.Escape&&(blocksBackground||choosing||search||route.folder!=null)){if(overlay!=Overlay.None||!blocksBackground)back();true}else false
+                if(it.type==KeyEventType.KeyDown&&it.key==Key.Escape&&(blocksBackground||choosing||search||route.folder!=null||route.trash)){if(overlay!=Overlay.None||!blocksBackground)back();true}else false
             }) {
-                val floatAdd=loaded&&!choosing&&route.folder==null
+                val floatAdd=loaded&&!choosing&&route.document==null&&!route.trash
                 val floatMore=loaded&&!choosing&&!search
                 Column(Modifier.fillMaxSize().then(if(blocksBackground) Modifier.clearAndSetSemantics{} else Modifier)) {
                     Box(Modifier.fillMaxWidth().padding(start=PageInset,end=PageInset,top=NavTop).height(NavHeight).testTag("topBar"),contentAlignment=Alignment.Center){
@@ -190,7 +284,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                             }
                         } else Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(NavGap)){
                             Box(Modifier.size(NavControl).testTag("navLeading"),contentAlignment=Alignment.Center){
-                                if(choosing||route.folder!=null)CircleControl(if(choosing)"close" else "back",if(choosing)"Batal memilih" else "Kembali",onClick={back()})
+                                if(choosing||route.folder!=null||route.trash)CircleControl(if(choosing)"close" else "back",if(choosing)"Batal memilih" else "Kembali",onClick={back()})
                                 else BrandMark()
                             }
                             if(choosing) Text("${selection.size} dipilih",Modifier.weight(1f),fontSize=19.sp,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis)
@@ -201,13 +295,13 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                 val f=workspace.folders.find{it.id==r.folder}
                                 val d=f?.documents?.find{it.id==r.document}
                                 Column(Modifier.fillMaxWidth().height(NavHeight).background(p.bg),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
-                                    Text(d?.name?:f?.name?:"Dokumen Saya",fontSize=if(d!=null)17.sp else 19.sp,fontWeight=FontWeight.SemiBold,letterSpacing=(-.35).sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                                    Text(if(r.trash)"Baru dihapus" else d?.name?:f?.name?:"Dokumen Saya",fontSize=if(d!=null)17.sp else 19.sp,fontWeight=FontWeight.SemiBold,letterSpacing=(-.35).sp,maxLines=1,overflow=TextOverflow.Ellipsis)
                                     if(d!=null&&f!=null)Text("Dokumen › ${f.name}",fontSize=12.sp,color=p.muted,maxLines=1,overflow=TextOverflow.Ellipsis)
                                 }
                             }
-                            if(choosing) TextAction(if(selection.size==workspace.folders.size)"Batal semua" else "Pilih semua",enabled=workspace.folders.isNotEmpty(),tag="selectAll",horizontalPadding=4.dp){selection=if(selection.size==workspace.folders.size) emptySet() else workspace.folders.map{it.id}.toSet()}
+                            if(choosing) TextAction(if(selection==selectableIds)"Batal semua" else "Pilih semua",enabled=selectableIds.isNotEmpty(),tag="selectAll",horizontalPadding=4.dp){selection=if(selection==selectableIds)emptySet()else selectableIds}
                             else if(selectedDoc==null) {
-                                if(loaded)CircleControl("search",if(route.folder==null)"Cari folder atau dokumen" else "Cari di folder ini",onClick={search=true},tag="search")
+                                if(loaded&&!route.trash)CircleControl("search",if(route.folder==null)"Cari folder atau dokumen" else "Cari di folder ini",onClick={search=true},tag="search")
                                 else Spacer(Modifier.size(NavControl))
                                 Spacer(Modifier.size(NavControl))
                             } else {
@@ -215,7 +309,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                 SaveControl(enabled=dirty&&!busy,text=if(busy)"Menyimpan" else "Simpan"){
                                     val doc=selectedDoc
                                     val folder=selectedFolder
-                                    if(doc!=null&&folder!=null)change({it.updateSampleWatermark(folder.id,doc.id,editDraft)}){notice="Pengaturan contoh tersimpan."}
+                                    if(doc!=null&&folder!=null)change({it.updateSampleWatermark(folder.id,doc.id,editDraft).changeDocuments(setOf(doc.id)){d->d.copy(assets=editAssets,sourceAssets=if(d.assets!=editAssets&&d.sourceAssets.isEmpty())d.assets else d.sourceAssets)}},cleanup=true){notice="Perubahan tersimpan."}
                                 }
                             }
                         }
@@ -237,11 +331,21 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                             },label="navigation"){r->
                                 Box(Modifier.fillMaxSize().background(p.bg)) {
                                 val folder=workspace.folders.find{it.id==r.folder}
-                                val doc=folder?.documents?.find{it.id==r.document}
+                                val doc=folder?.documents?.find{it.id==r.document&&!it.isLocked}
                                 when{
-                                    doc!=null -> SamplePreview(doc,if(route.document==doc.id)editDraft else doc.watermark,{if(route.document==doc.id)editDraft=it})
+                                    doc!=null -> SamplePreview(if(route.document==doc.id&&editAssets.size==doc.pages)doc.copy(assets=editAssets)else doc,if(route.document==doc.id)editDraft else doc.watermark,{if(route.document==doc.id)editDraft=it},services,exportFormat,{exportFormat=it},{activePage=it},onExport={exportCurrent(doc)},autoCrop=autoScan==doc.id,onCrop={page,rect,filter->
+                                        autoScan=null
+                                        runWork("Memotong halaman…"){progress->
+                                            val new=services.perspectivePage(editAssets[page],rect,filter)?:error("Potongan tidak tersedia.")
+                                            editAssets=editAssets.mapIndexed{i,a->if(i==page)new else a};notice="Potongan diterapkan. Ketuk Simpan."
+                                        }
+                                    })
+                                    r.trash -> Column(Modifier.fillMaxSize().padding(horizontal=PageInset)){
+                                        if(workspace.trash.isEmpty())StateView("Belum ada dokumen terhapus","Dokumen yang dihapus akan muncul di sini.",null){}
+                                        else LazyColumn{items(workspace.trash,key={it.id}){d->DocumentRow(d,services,choosing,d.id in selection,{if(choosing)select(d.id)else {selection=setOf(d.id);choosing=true}},{select(d.id)})}}
+                                    }
                                     folder!=null -> Column(Modifier.fillMaxSize().padding(horizontal=16.dp)){
-                                        Row(Modifier.fillMaxWidth().heightIn(min=44.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                                        if(!choosing)Row(Modifier.fillMaxWidth().heightIn(min=44.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
                                             TextAction("Dokumen Saya",horizontalPadding=4.dp,tag="breadcrumbHome"){navigate(Route())}
                                             Glyph("next",p.muted,Modifier.size(14.dp))
                                             Text(folder.name,Modifier.weight(1f),color=p.muted,fontSize=13.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
@@ -249,10 +353,10 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                         Spacer(Modifier.height(8.dp))
                                         if(folder.documents.isEmpty()) StateView("Folder kosong","Folder ini belum berisi dokumen.",null){}
                                         else {
-                                            val docs=folder.documents.filter{it.name.contains(query.trim(),ignoreCase=true)}
+                                            val docs=folder.documents.filter{it.name.contains(query.trim(),ignoreCase=true)||it.tag.contains(query.trim(),ignoreCase=true)}
                                             if(docs.isEmpty())StateView("Dokumen tidak ditemukan","Coba nama dokumen yang berbeda.",null){}
                                             else LazyColumn(verticalArrangement=Arrangement.spacedBy(0.dp),modifier=Modifier.fillMaxSize(),contentPadding=PaddingValues(bottom=12.dp)){
-                                                items(docs,key={it.id}){d->DocumentRow(d){navigate(Route(folder.id,d.id))}}
+                                                items(docs,key={it.id}){d->DocumentRow(d,services,choosing,d.id in selection,{if(choosing)select(d.id)else openDocument(folder.id,d)},{select(d.id)})}
                                             }
                                         }
                                     }
@@ -277,18 +381,33 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                         }
                     }
                     if(loaded&&selectedDoc==null) {
-                        if(choosing) Row(Modifier.fillMaxWidth().padding(horizontal=PageInset,vertical=DockInset).clip(RoundedCornerShape(28.dp)).border(1.dp,p.line,RoundedCornerShape(28.dp)).background(p.panel).padding(4.dp),horizontalArrangement=Arrangement.SpaceEvenly){
-                            DockAction("edit","Ubah nama",Modifier.weight(1f),selection.size==1,tag="rename"){openRename(selection.first())}
-                            DockAction("trash","Hapus",Modifier.weight(1f),selection.isNotEmpty(),color=p.danger,tag="delete"){overlay=Overlay.Delete}
+                        if(choosing) Column(Modifier.fillMaxWidth().padding(horizontal=PageInset,vertical=DockInset),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                            Text("Tersimpan lokal di perangkat ini, tanpa sinkronisasi.",fontSize=12.sp,color=p.muted)
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).border(1.dp,p.line,RoundedCornerShape(28.dp)).background(p.panel).padding(4.dp),horizontalArrangement=Arrangement.SpaceEvenly){
+                                if(route.trash){
+                                    DockAction("folder","Pulihkan",Modifier.weight(1f),selection.isNotEmpty()&&workspace.folders.isNotEmpty(),color=p.accent){openMove()}
+                                    DockAction("trash","Hapus tetap",Modifier.weight(1f),selection.isNotEmpty(),color=p.danger,tag="delete"){overlay=Overlay.Delete}
+                                }else if(docSelection){
+                                    DockAction("share","Bagikan",Modifier.weight(1f),selection.isNotEmpty()&&services.supportsFiles&&selectedDocuments.none{it.isLocked},color=p.accent){runWork("Menyiapkan PDF…"){progress->services.shareDocuments(selectedDocuments,progress)}}
+                                    DockAction("folder","Pindah/Salin",Modifier.weight(1f),selection.isNotEmpty()&&workspace.folders.isNotEmpty(),color=p.accent){openMove()}
+                                    if(selection.size>1)DockAction("merge","Gabung PDF",Modifier.weight(1f),enabled=selectedDocuments.none{it.isLocked}&&selectedDocuments.map{it.isSample}.distinct().size==1,color=p.accent){overlay=Overlay.Merge}
+                                    else DockAction("edit","Ubah nama",Modifier.weight(1f),selection.size==1,color=p.accent){input=selectedDocuments.first().name;overlay=Overlay.RenameDocument}
+                                    DockAction("trash","Hapus",Modifier.weight(1f),selection.isNotEmpty(),color=p.danger,tag="delete"){overlay=Overlay.Delete}
+                                    DockAction("more","Lainnya",Modifier.weight(1f),selection.isNotEmpty(),color=p.accent){overlay=Overlay.SelectionMore}
+                                }else{
+                                    DockAction("edit","Ubah nama",Modifier.weight(1f),selection.size==1,tag="rename"){openRename(selection.first())}
+                                    DockAction("trash","Hapus",Modifier.weight(1f),selection.isNotEmpty(),color=p.danger,tag="delete"){overlay=Overlay.Delete}
+                                }
+                            }
                         } else Column(Modifier.fillMaxWidth().padding(horizontal=PageInset,vertical=DockInset),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                            Text(if(selectedFolder==null)"Koleksi uji · Scan dan Alat PDF belum tersedia." else "Koleksi uji · Tersimpan lokal di perangkat ini.",fontSize=12.sp,color=p.muted)
+                            Text("Tersimpan lokal di perangkat ini, tanpa sinkronisasi.",fontSize=12.sp,color=p.muted)
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                                if(selectedFolder==null)Row(Modifier.clip(RoundedCornerShape(28.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(28.dp)).padding(4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
+                                if(selectedFolder==null&&!route.trash)Row(Modifier.clip(RoundedCornerShape(28.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(28.dp)).padding(4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
                                     DockAction("folder","Dokumen",Modifier.width(65.dp),selected=true){endSearch()}
-                                    DockAction("scan","Scan",Modifier.width(58.dp),enabled=false){}
-                                    DockAction("document","Alat PDF",Modifier.width(63.dp),enabled=false){}
+                                    DockAction("scan","Scan",Modifier.width(58.dp),enabled=services.supportsFiles){pickImport(ImportKind.Scan)}
+                                    DockAction("document","Alat PDF",Modifier.width(63.dp)){pdfChoice=0;overlay=Overlay.PdfTools}
                                 }else Row(Modifier.heightIn(min=50.dp).clip(RoundedCornerShape(28.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(28.dp)).padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)){
-                                    Glyph("folder",p.accent,Modifier.size(18.dp));Text("${selectedFolder.documents.size} dokumen",fontSize=13.sp,color=p.accent,fontWeight=FontWeight.Medium)
+                                    Glyph("folder",p.accent,Modifier.size(18.dp));Text("${if(route.trash)workspace.trash.size else selectedFolder?.documents?.size?:0} dokumen",fontSize=13.sp,color=p.accent,fontWeight=FontWeight.Medium)
                                 }
                                 Spacer(Modifier.weight(1f))
                                 if(floatAdd) Spacer(Modifier.size(54.dp))
@@ -304,32 +423,46 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                 overlayMotion.AnimatedVisibility(visible={it.isPopover()},modifier=Modifier.align(Alignment.TopEnd).padding(top=NavTop+NavHeight+4.dp,end=if(selectedDoc!=null)PageInset+80.dp else PageInset,start=PageInset),
                     enter=scaleIn(spatialSpring(motion,760f),initialScale=.84f,transformOrigin=TransformOrigin(.91f,0f)),
                     exit=scaleOut(spatialSpring(motion,900f),targetScale=.84f,transformOrigin=TransformOrigin(.91f,0f))){
-                    Surface(shape=RoundedCornerShape(22.dp),color=p.panel,shadowElevation=7.dp,modifier=Modifier.widthIn(max=254.dp).fillMaxWidth(.85f).testTag("menu")){
+                    Surface(shape=RoundedCornerShape(22.dp),color=p.panel,shadowElevation=7.dp,modifier=Modifier.widthIn(max=if(retainedOverlay==Overlay.Appearance)280.dp else 254.dp).fillMaxWidth().testTag("menu")){
                         Column(Modifier.animateContentSize(spatialSpring(motion,760f),Alignment.TopEnd).padding(6.dp)){
                             if(retainedOverlay==Overlay.Appearance){
-                                Text("Tampilan",Modifier.padding(12.dp),fontWeight=FontWeight.SemiBold)
-                                ThemeMode.entries.forEach{mode->
-                                    MenuRow(when(mode){ThemeMode.System->"Sistem";ThemeMode.Light->"Terang";ThemeMode.Dark->"Gelap"},if(workspace.theme==mode)"check" else "theme",enabled=!busy){change({it.copy(theme=mode)}){overlay=Overlay.None}}
+                                Row(Modifier.fillMaxWidth().padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically){Text("Tema tampilan",Modifier.weight(1f),fontWeight=FontWeight.SemiBold,fontSize=17.sp);TextAction("Selesai",horizontalPadding=4.dp){close()}}
+                                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.secondary).padding(4.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)){
+                                    listOf(ThemeMode.Light,ThemeMode.Dark,ThemeMode.System).forEach{mode->
+                                        DockAction(when(mode){ThemeMode.Light->"sun";ThemeMode.Dark->"moon";else->"theme"},when(mode){ThemeMode.Light->"Terang";ThemeMode.Dark->"Gelap";else->"Sistem"},Modifier.weight(1f),enabled=!busy,selected=workspace.theme==mode){change({it.copy(theme=mode)}){}}
+                                    }
                                 }
+                                Text("Pilihan tersimpan di perangkat ini.",fontSize=12.sp,color=p.muted,modifier=Modifier.padding(10.dp))
                             } else {
-                            if(route.document!=null){
-                                Text("Dokumen contoh",Modifier.padding(12.dp),fontSize=13.sp,color=p.muted)
-                            }else if(route.folder==null){
-                                MenuRow("Pilih folder", "check", workspace.folders.isNotEmpty()){close();choosing=true;selection=emptySet()}
-                                MenuRow(if(workspace.layout==CollectionLayout.List)"Tampilkan grid" else "Tampilkan list","grid"){change({it.copy(layout=if(it.layout==CollectionLayout.List)CollectionLayout.Grid else CollectionLayout.List)}){overlay=Overlay.None}}
-                                if(workspace.folders.none{it.sample})MenuRow("Tambahkan data contoh","folder"){change({it.addSamples()}){overlay=Overlay.None}}
-                            } else {
-                                MenuRow("Ubah nama folder","edit"){openRename(route.folder!!)}
-                                MenuRow("Hapus folder","trash",color=p.danger){selection=setOf(route.folder!!);overlay=Overlay.Delete}
-                            }
-                            MenuRow("Tampilan","theme"){overlay=Overlay.Appearance}
-                            if(services.frameProbeAvailable&&!measuring)MenuRow("Uji kelancaran","pulse"){services.startFrameProbe();measuring=true;overlay=Overlay.None}
+                                if(route.document!=null){
+                                    MenuRow("Atur halaman","document",enabled=!dirty){beginOrder(selectedDoc!!)}
+                                    MenuRow("Kompres PDF","document",enabled=services.supportsFiles&&!dirty){orderDoc=selectedDoc;compressTarget=500_000;overlay=Overlay.Compress}
+                                    MenuRow("Ekstrak teks (OCR)","text",enabled=services.supportsOcr&&!dirty){orderDoc=selectedDoc;ocrText="";overlay=Overlay.Ocr}
+                                    MenuRow("Ubah nama","edit"){selection=setOf(selectedDoc!!.id);input=selectedDoc.name;overlay=Overlay.RenameDocument}
+                                    MenuRow("Bagikan PDF","share",enabled=services.supportsFiles){close();runWork("Menyiapkan PDF…"){progress->services.shareDocuments(listOf(selectedDoc!!),progress)}}
+                                }else if(route.trash){
+                                    MenuRow("Pilih dokumen","check",workspace.trash.isNotEmpty()){close();choosing=true;selection=emptySet()}
+                                }else if(route.folder==null){
+                                    MenuRow("Pilih folder", "", workspace.folders.isNotEmpty()){close();choosing=true;selection=emptySet()}
+                                    MenuRow("Tampilan folder",""){layoutChoice=workspace.layout;overlay=Overlay.Layout}
+                                    MenuRow("Baru dihapus",""){close();navigate(Route(trash=true))}
+                                    MenuRow("Pulihkan cadangan","",enabled=services.supportsVault){startVault(Overlay.Restore)}
+                                }else{
+                                    MenuRow("Pilih dokumen","check",selectedFolder?.documents?.isNotEmpty()==true){close();choosing=true;selection=emptySet()}
+                                    MenuRow("Ubah nama folder","edit"){openRename(route.folder!!)}
+                                    MenuRow("Hapus folder","trash",color=p.danger){selection=setOf(route.folder!!);choosing=false;overlay=Overlay.Delete}
+                                }
+                                if(services.supportsUpdates)MenuRow("Periksa pembaruan","export"){overlay=Overlay.None;updateChecked=false;runWork("Memeriksa pembaruan…"){_->updateInfo=services.checkUpdate();updateChecked=true;overlay=Overlay.Update}}
+                                if(services.frameProbeAvailable&&!measuring)MenuRow("Uji kelancaran","pulse"){services.startFrameProbe();measuring=true;overlay=Overlay.None}
+                                MenuRow("Tema tampilan","theme"){overlay=Overlay.Appearance}
+                                MenuRow("Privasi & penyimpanan","lock"){overlay=Overlay.Privacy}
+                                if(route.folder==null&&!route.trash)MenuRow("Coba dokumen contoh","document"){change({it.addSamples()}){overlay=Overlay.None;notice="Dokumen contoh tersedia."}}
                             }
                         }
                     }
                 }
                 val formMode=if(overlay.isForm())overlay else if(overlayMotion.currentState.isForm())overlayMotion.currentState else Overlay.Create
-                val sheetGap=if(formMode==Overlay.Create)80.dp else 12.dp
+                val sheetGap=if(formMode==Overlay.Source||formMode==Overlay.Create)80.dp else 12.dp
                 val sheetTravel=with(LocalDensity.current){sheetGap.toPx().roundToInt()}
                 overlayMotion.AnimatedVisibility(visible={it.isForm()},modifier=Modifier.align(Alignment.BottomCenter).imePadding().padding(horizontal=16.dp).padding(bottom=sheetGap),
                     enter=slideInVertically(spatialSpring(motion,620f)){it+sheetTravel},
@@ -342,12 +475,177 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                     val dragState=rememberDraggableState{delta->dragY=(dragY+delta).coerceAtLeast(0f)}
                     DisposableEffect(Unit){onDispose{settleJob?.cancel()}}
                     Surface(color=p.panel,shape=RoundedCornerShape(28.dp),shadowElevation=7.dp,modifier=Modifier.fillMaxWidth().widthIn(max=500.dp).graphicsLayer{translationY=dragY}.testTag("folderForm")){
-                        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                        Column(Modifier.heightIn(max=650.dp).verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                             Box(Modifier.fillMaxWidth().height(20.dp).testTag("sheetHandle").draggable(dragState,Orientation.Vertical,enabled=!busy,onDragStarted={settleJob?.cancel()},onDragStopped={velocity->
                                 if(dragY>threshold||velocity>flickThreshold)close() else {
                                     settleJob?.cancel();settleJob=scope.launch { Animatable(dragY).animateTo(0f,spatialSpring(motion,700f),initialVelocity=velocity){dragY=value.coerceAtLeast(0f)} }
                                 }
                             }),contentAlignment=Alignment.Center){Box(Modifier.width(34.dp).height(4.dp).clip(CircleShape).background(p.line))}
+                            when(retainedOverlay){
+                                Overlay.Source->{
+                                    Text("Pilih dokumen",Modifier.fillMaxWidth(),fontSize=20.sp,fontWeight=FontWeight.SemiBold,textAlign=TextAlign.Center)
+                                    Text("Pilih file, foto, atau scan.",Modifier.fillMaxWidth(),fontSize=14.sp,color=p.muted,textAlign=TextAlign.Center)
+                                    if(route.folder==null)SourceRow("folder","Buat folder","Kelompokkan dokumen pentingmu"){openCreate()}
+                                    SourceRow("scan","Scan dokumen","Ambil foto dokumen",services.supportsFiles){pickImport(ImportKind.Scan)}
+                                    SourceRow("document","File","JPG, PNG, WebP, atau PDF",services.supportsFiles){pickImport(ImportKind.File)}
+                                    SourceRow("photo","Foto","Satu atau banyak foto, maks. 20",services.supportsFiles){pickImport(ImportKind.Photo)}
+                                }
+                                Overlay.Layout->{
+                                    SheetTitle("Tampilan folder","Pilih tampilan yang nyaman.")
+                                    RadioOption("List",layoutChoice==CollectionLayout.List){layoutChoice=CollectionLayout.List}
+                                    RadioOption("Grid 2 kolom",layoutChoice==CollectionLayout.Grid){layoutChoice=CollectionLayout.Grid}
+                                    SheetActions("Terapkan",!busy,{close()}){change({it.copy(layout=layoutChoice)}){overlay=Overlay.None}}
+                                }
+                                Overlay.PdfTools->{
+                                    SheetTitle("Alat PDF","Pilih alat yang kamu butuhkan.")
+                                    listOf("Impor PDF","Atur halaman","Kompres PDF","Ekstrak teks (OCR)","Gabung PDF").forEachIndexed{i,label->
+                                        RadioOption(label,pdfChoice==i,enabled=when(i){0,2->services.supportsFiles;3->services.supportsOcr;else->true}){pdfChoice=i}
+                                    }
+                                    SheetActions("Lanjutkan",!busy&&when(pdfChoice){0,2->services.supportsFiles;3->services.supportsOcr;else->true},{close()}){
+                                        if(pdfChoice==0)pickImport(ImportKind.Pdf)else {overlay=Overlay.PdfTarget}
+                                    }
+                                }
+                                Overlay.PdfTarget->{
+                                    SheetTitle(if(pdfChoice==4)"Pilih folder untuk gabung PDF" else "Pilih dokumen","Pilih dari koleksi lokal.")
+                                    Column(Modifier.heightIn(max=320.dp).verticalScroll(rememberScrollState())){
+                                        if(pdfChoice==4)workspace.folders.forEach{f->MenuRow(f.name,"folder",f.documents.size>=2){close();navigate(Route(f.id));choosing=true;selection=emptySet()}}
+                                        else workspace.folders.forEach{f->f.documents.forEach{d->MenuRow(d.name,"document",enabled=!d.isLocked){launchPdfTool(d)}}}
+                                    }
+                                    TextAction("Batal"){close()}
+                                }
+                                Overlay.ImportFolder->{
+                                    SheetTitle("Simpan ke folder","Dokumen disimpan setelah kamu memilih sumber.")
+                                    Column(Modifier.heightIn(max=220.dp).verticalScroll(rememberScrollState())){
+                                        workspace.folders.forEach{f->RadioOption(f.name,destination==f.id){destination=f.id;input=""}}
+                                    }
+                                    Text("Atau buat folder baru",fontSize=13.sp,color=p.muted)
+                                    CleanField(input,{input=it.take(80);if(it.isNotBlank())destination=null},"Nama folder",Modifier.fillMaxWidth(),"importFolder","clearFolderName")
+                                    SheetActions("Lanjutkan",destination!=null||input.isNotBlank(),{close()}){
+                                        if(destination!=null)importTo(pendingImport,destination!!) else {
+                                            val kind=pendingImport;change({it.createFolder(input)}){next->
+                                                scope.launch{busy=false;importTo(kind,next.folders.last().id)}
+                                            }
+                                        }
+                                    }
+                                }
+                                Overlay.SelectionMore->{
+                                    SheetTitle("${selection.size} dokumen",null)
+                                    MenuRow("Cadangkan terenkripsi","export",services.supportsVault){startVault(Overlay.Backup)}
+                                    MenuRow("Favorit","star"){change({w->w.changeDocuments(selection){it.copy(favorite=!selectedDocuments.all{d->d.favorite})}}){notice="Favorit diperbarui.";overlay=Overlay.None}}
+                                    MenuRow("Tag","tag"){input=selectedDocuments.firstOrNull()?.tag.orEmpty();overlay=Overlay.Tag}
+                                    MenuRow(if(selectedDocuments.all{it.isLocked})"Buka kunci" else "Kunci","lock",services.supportsVault&&selectedDocuments.isNotEmpty()&&(selectedDocuments.none{it.isLocked}||selectedDocuments.size==1&&selectedDocuments.first().isLocked)){if(selectedDocuments.singleOrNull()?.isLocked==true){vaultDoc=selectedDocuments.first();vaultFolder=route.folder;startVault(Overlay.Unlock)}else startVault(Overlay.Lock)}
+                                    SheetActions("Selesai",true,{close()}){close()}
+                                }
+                                Overlay.Move->{
+                                    SheetTitle(if(route.trash)"Pulihkan dokumen" else "Pindah/Salin","Pilih folder tujuan.")
+                                    if(!route.trash)Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                                        SegmentButton("Pindahkan",!copyFiles,Modifier.weight(1f)){copyFiles=false};SegmentButton("Salin",copyFiles,Modifier.weight(1f)){copyFiles=true}
+                                    }
+                                    Column(Modifier.heightIn(max=250.dp).verticalScroll(rememberScrollState())){workspace.folders.forEach{f->RadioOption(f.name,destination==f.id){destination=f.id}}}
+                                    SheetActions(if(route.trash)"Pulihkan" else if(copyFiles)"Salin" else "Pindahkan",destination!=null,{close()}){
+                                        val target=destination!!;change({if(route.trash)it.restoreDocuments(selection,target)else it.moveDocuments(selection,target,copyFiles)}){finishSelection();notice="Dokumen diperbarui."}
+                                    }
+                                }
+                                Overlay.Tag,Overlay.RenameDocument->{
+                                    SheetTitle(if(retainedOverlay==Overlay.Tag)"Tag" else "Ubah nama dokumen",null)
+                                    CleanField(input,{input=it.take(if(retainedOverlay==Overlay.Tag)80 else 180)},if(retainedOverlay==Overlay.Tag)"Nama tag" else "Nama dokumen",Modifier.fillMaxWidth(),"documentName","clearFolderName")
+                                    SheetActions("Simpan",retainedOverlay==Overlay.Tag||input.isNotBlank(),{close()}){
+                                        val tagging=retainedOverlay==Overlay.Tag;change({w->w.changeDocuments(selection){if(tagging)it.copy(tag=input.trim())else it.copy(name=input.trim())}}){finishSelection();notice="Perubahan tersimpan."}
+                                    }
+                                }
+                                Overlay.Privacy->{
+                                    SheetTitle("Privasi & penyimpanan","File diproses dan disimpan lokal di perangkat ini.")
+                                    Text("${workspace.folders.sumOf{it.documents.size}} dokumen · ${workspace.trash.size} baru dihapus",fontSize=14.sp,color=p.muted)
+                                    Text("Impor PDF diraster menjadi halaman gambar; dokumen sumber di luar aplikasi tidak diubah. Cadangan terenkripsi dan kunci menggunakan kata sandi. Pembukaan sementara dan biometrik belum tersedia.",fontSize=13.sp,color=p.muted,lineHeight=18.sp)
+                                    PrimaryButton("Selesai"){close()}
+                                }
+                                Overlay.Backup,Overlay.Restore,Overlay.Lock,Overlay.Unlock->{
+                                    val mode=retainedOverlay
+                                    val newPassword=mode==Overlay.Backup||mode==Overlay.Lock
+                                    SheetTitle(when(mode){Overlay.Backup->"Cadangkan terenkripsi";Overlay.Restore->"Pulihkan cadangan";Overlay.Lock->"Kunci dokumen";else->"Buka kunci"},when(mode){
+                                        Overlay.Backup->"Cadangan berpassword. Kata sandi yang terlupa tidak dapat dipulihkan."
+                                        Overlay.Restore->"Pulihkan sebagai folder baru, tanpa menimpa koleksi."
+                                        Overlay.Lock->"Halaman dan pengaturan dienkripsi. Kata sandi yang terlupa tidak dapat dipulihkan."
+                                        else->"Buka kunci secara permanen untuk mengedit dokumen."
+                                    })
+                                    Text("Kata sandi",fontSize=13.sp,color=p.muted)
+                                    PasswordField(secret,{secret=it.take(256)},"password")
+                                    if(newPassword){Text("Ulangi kata sandi",fontSize=13.sp,color=p.muted);PasswordField(secretAgain,{secretAgain=it.take(256)},"confirmPassword")}
+                                    if(mode==Overlay.Restore){
+                                        Text("Nama folder hasil",fontSize=13.sp,color=p.muted)
+                                        CleanField(input,{input=it.take(80)},"Pulihan Markvacy",Modifier.fillMaxWidth(),"restoreName","clearFolderName")
+                                    }
+                                    if(error!=null)Text(error!!,color=p.danger,fontSize=12.sp)
+                                    val enabled=!busy&&if(newPassword)secret.length>=12&&secret==secretAgain else secret.isNotBlank()&&(mode!=Overlay.Restore||input.isNotBlank())
+                                    SheetActions(when(mode){Overlay.Backup->"Unduh cadangan";Overlay.Restore->"Pilih berkas";Overlay.Lock->"Kunci";else->"Buka"},enabled,{close()}){
+                                        val password=secret;val folderName=input.trim();val docs=selectedDocuments.toList();val doc=vaultDoc;val folderId=vaultFolder
+                                        if(mode==Overlay.Restore&&workspace.folders.any{it.name.equals(folderName,true)}){error="Nama folder sudah dipakai.";return@SheetActions}
+                                        secret="";secretAgain="";focusManager.clearFocus();keyboard?.hide();overlay=Overlay.None
+                                        runWork(when(mode){Overlay.Backup->"Mencadangkan…";Overlay.Restore->"Memulihkan…";Overlay.Lock->"Mengunci…";else->"Membuka kunci…"}){progress->
+                                            when(mode){
+                                                Overlay.Backup->{if(services.backupDocuments(docs,password,progress))notice="Cadangan tersimpan."}
+                                                Overlay.Restore->{
+                                                    val restored=services.restoreDocuments(password,progress)?:return@runWork
+                                                    try{val next=workspace.restoreBackup(folderName,restored).validated();store.write(WorkspaceCodec.encode(next));workspace=next;navigate(Route(next.folders.last().id));notice="Cadangan dipulihkan."}catch(e:Throwable){services.cleanupUnreferenced(workspace);throw e}
+                                                }
+                                                Overlay.Lock->{
+                                                    val locked=services.lockDocuments(docs,password,progress).associateBy{it.id}
+                                                    try{require(locked.size==docs.size);val next=workspace.changeDocuments(locked.keys){locked.getValue(it.id)}.validated();store.write(WorkspaceCodec.encode(next));workspace=next;services.cleanupUnreferenced(next);finishSelection();notice="Dokumen dikunci."}catch(e:Throwable){services.cleanupUnreferenced(workspace);throw e}
+                                                }
+                                                Overlay.Unlock->{
+                                                    require(doc!=null&&folderId!=null)
+                                                    val unlocked=services.unlockDocument(doc,password,progress)?:error("Dokumen gagal dibuka.")
+                                                    try{val next=workspace.changeDocuments(setOf(doc.id)){unlocked}.validated();store.write(WorkspaceCodec.encode(next));workspace=next;services.cleanupUnreferenced(next);finishSelection();navigate(Route(folderId,doc.id));notice="Kunci dibuka."}catch(e:Throwable){services.cleanupUnreferenced(workspace);throw e}
+                                                }
+                                                else->Unit
+                                            }
+                                        }
+                                    }
+                                }
+                                Overlay.Update->{
+                                    val found=updateInfo
+                                    SheetTitle("Pembaruan aplikasi",if(found!=null)"Markvacy ${found.version} tersedia." else "Kamu menggunakan versi terbaru.")
+                                    Text("Versi terpasang: ${services.installedVersion()}",color=p.muted,fontSize=14.sp)
+                                    if(found!=null){
+                                        Text("APK diperiksa ukuran, checksum, paket dan tanda tangan sebelum instalasi.",fontSize=13.sp,color=p.muted)
+                                        SheetActions("Unduh pembaruan",!busy,{close()}){overlay=Overlay.None;runWork("Mengunduh pembaruan…"){progress->if(services.downloadUpdate(found,progress))notice="Selesaikan instalasi melalui Android." else {notice="Izinkan instalasi aplikasi ini, lalu coba lagi.";overlay=Overlay.Update}}}
+                                    }else PrimaryButton("Selesai"){close()}
+                                }
+                                Overlay.Compress->{
+                                    SheetTitle("Kompres PDF",orderDoc?.name)
+                                    Text("Dokumen asli tetap disimpan. Ketajaman hasil dapat berkurang.",fontSize=13.sp,color=p.muted)
+                                    listOf(200_000,500_000,1_000_000).forEach{n->RadioOption(if(n==1_000_000)"1 MB" else "${n/1000} KB",compressTarget==n){compressTarget=n}}
+                                    SheetActions("Kompres",orderDoc!=null&&!busy,{close()}){
+                                        val doc=orderDoc!!;val target=compressTarget;overlay=Overlay.None
+                                        runWork("Mengompres PDF…"){progress->if(services.compressPdf(doc,target,progress))notice="PDF kompresi tersimpan."}
+                                    }
+                                }
+                                Overlay.Ocr->{
+                                    SheetTitle("Ekstrak teks (OCR)",orderDoc?.name)
+                                    Text("Pemrosesan teks Latin di perangkat. Periksa kembali hasilnya.",fontSize=13.sp,color=p.muted)
+                                    if(ocrText.isNotEmpty())Text(ocrText,Modifier.heightIn(max=240.dp).verticalScroll(rememberScrollState()),fontSize=14.sp)
+                                    if(ocrText.isNotEmpty())PrimaryButton("Salin teks"){services.copyText(ocrText);notice="Teks disalin."}
+                                    SheetActions("Ekstrak teks",services.supportsOcr&&orderDoc!=null&&!busy,{close()}){
+                                        val doc=orderDoc!!;overlay=Overlay.None
+                                        runWork("Mengenali teks…"){progress->ocrText=services.recognizeText(doc,progress).ifBlank{"Tidak ada teks yang terbaca."};overlay=Overlay.Ocr}
+                                    }
+                                }
+                                Overlay.Order->{
+                                    SheetTitle("Atur halaman",orderDoc?.name)
+                                    Column(Modifier.heightIn(max=360.dp).verticalScroll(rememberScrollState())){
+                                        order.forEachIndexed{i,n->Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                                            Text("Halaman ${n+1}",Modifier.weight(1f))
+                                            CircleControl("up","Naikkan halaman ${n+1}",{order=order.toMutableList().apply{add(i-1,removeAt(i))}},enabled=i>0)
+                                            CircleControl("down","Turunkan halaman ${n+1}",{order=order.toMutableList().apply{add(i+1,removeAt(i))}},enabled=i<order.lastIndex)
+                                            CircleControl("trash","Hapus halaman ${n+1}",{order=order.filter{it!=n}},enabled=order.size>1)
+                                        }}
+                                    }
+                                    SheetActions("Simpan",order.isNotEmpty()&&order!=(0 until (orderDoc?.pages?:0)).toList(),{close()}){
+                                        val doc=orderDoc?:return@SheetActions;val target=workspace.folders.first{f->f.documents.any{it.id==doc.id}}.id
+                                        change({it.reorderPages(target,doc.id,order)}){next->if(route.document==doc.id)editAssets=next.folders.first{it.id==target}.documents.first{it.id==doc.id}.assets;overlay=Overlay.None;notice="Urutan halaman disimpan."}
+                                    }
+                                }
+                                else->{
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                                 Text(if(rename)"Ubah nama folder" else "Folder baru",Modifier.weight(1f),fontSize=20.sp,fontWeight=FontWeight.SemiBold)
                                 if(rename)CircleControl("close","Tutup formulir",onClick={close()},enabled=!busy)
@@ -365,19 +663,33 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                     notice=if(rename)"Nama folder diperbarui." else "Folder dibuat."
                                 }
                             }
+                                }
+                            }
                         }
                     }
                 }
-                if(floatAdd) Box(Modifier.align(Alignment.BottomEnd).imePadding().padding(horizontal=16.dp,vertical=12.dp)){
-                    CircleControl("plus",when{overlay==Overlay.Create->"Tutup formulir";overlay!=Overlay.None->"Tutup menu";else->"Buat folder"},onClick={if(overlay!=Overlay.None)close() else {pendingRoute=null;openCreate()}},primary=true,big=true,tag="add",rotation={plusAngle},enabled=!busy)
+                if(floatAdd&&(retainedOverlay==Overlay.None||retainedOverlay==Overlay.Source||retainedOverlay==Overlay.Create||retainedOverlay.isPopover())) Box(Modifier.align(Alignment.BottomEnd).imePadding().padding(horizontal=16.dp,vertical=12.dp)){
+                    CircleControl("plus",when{overlay==Overlay.Source||overlay==Overlay.Create->"Tutup formulir";overlay!=Overlay.None->"Tutup menu";else->"Tambah dokumen atau folder"},onClick={if(overlay!=Overlay.None)close() else {pendingRoute=null;overlay=Overlay.Source}},primary=true,big=true,tag="add",rotation={plusAngle},enabled=!busy)
                 }
                 if(floatMore) Box(Modifier.align(Alignment.TopEnd).zIndex(if(retainedOverlay.isForm())-.1f else 1f).padding(end=if(selectedDoc!=null)PageInset+80.dp else PageInset,top=NavTop+(NavHeight-NavControl)/2)){
                     CircleControl("more",if(overlay.isPopover())"Tutup menu" else "Menu",onClick={if(overlay!=Overlay.None)close()else overlay=Overlay.Menu},tag="more",enabled=!busy)
                 }
-                if(overlay==Overlay.Discard) ConfirmPrompt("Buang perubahan?","Pengaturan contoh yang belum disimpan akan hilang.","Buang",onCancel={close()},onConfirm={close();navigate(route.copy(document=null))})
-                if(overlay==Overlay.Delete) ConfirmPrompt("Hapus ${selection.size} folder?","Hanya folder dalam aplikasi uji ini yang akan dihapus.",if(busy)"Menghapus…" else "Hapus",busy=busy,error=error,tag="confirmDelete",onCancel={close()},onConfirm={
-                    change({it.removeFolders(selection)}){overlay=Overlay.None;choosing=false;selection=emptySet();route=Route();notice="Folder dihapus."}
+                if(overlay==Overlay.Discard) ConfirmPrompt("Buang perubahan?","Pengaturan contoh yang belum disimpan akan hilang.","Buang",onCancel={close()},onConfirm={close();navigate(route.copy(document=null));runWork("Membersihkan perubahan…"){_->services.cleanupUnreferenced(workspace)}})
+                if(overlay==Overlay.Merge)ConfirmPrompt("Gabung ${selection.size} dokumen?","Gabungkan halaman sumber menjadi dokumen baru. Watermark diatur kembali pada dokumen gabungan.","Gabung",onCancel={close()},onConfirm={
+                    val f=route.folder?:return@ConfirmPrompt;change({it.mergeDocuments(f,selection,services.today())}){next->finishSelection();navigate(Route(f,next.nextId-1));notice="Dokumen digabung."}
                 })
+                if(overlay==Overlay.Delete) ConfirmPrompt(if(route.trash)"Hapus permanen ${selection.size} dokumen?" else "Hapus ${selection.size} ${if(docSelection&&choosing)"dokumen" else "folder"}?",if(route.trash)"Aksi ini tidak dapat dibatalkan." else "Dokumen dipindahkan ke Baru dihapus.",if(busy)"Menghapus…" else "Hapus",busy=busy,error=error,tag="confirmDelete",onCancel={close()},onConfirm={
+                    val removed=selection
+                    change({w->when{route.trash->w.copy(trash=w.trash.filterNot{it.id in removed});docSelection&&choosing->w.trashDocuments(route.folder!!,removed);else->w.removeFolders(removed)}},cleanup=route.trash){next->
+                        val wasFolder=!choosing&&!route.trash||route.folder==null&&!route.trash
+                        finishSelection();if(wasFolder)route=Route();notice="Dokumen dipindahkan."
+                    }
+                })
+                if(workStatus!=null)Dialog(onDismissRequest={}){
+                    Surface(shape=RoundedCornerShape(24.dp),color=p.panel){Column(Modifier.padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
+                        RadialProgress(Modifier.size(28.dp));Text(workStatus!!,fontSize=16.sp,fontWeight=FontWeight.Medium,textAlign=TextAlign.Center)
+                    }}
+                }
                 if(overlay==Overlay.Probe) Dialog(onDismissRequest={close()}){
                     Surface(shape=RoundedCornerShape(26.dp),color=p.panel){
                         Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -471,8 +783,8 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(RoundedCornerShape(12.dp)).background(if(pressed||focused)p.secondary else Color.Transparent).clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick).padding(horizontal=12.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-        Glyph(icon,if(enabled)color else p.muted,Modifier.size(20.dp))
-        Text(text,Modifier.weight(1f),color=if(enabled)color else p.muted,fontSize=15.sp,maxLines=2)
+        if(icon.isNotEmpty())Glyph(icon,if(enabled)color else p.muted,Modifier.size(20.dp))
+        Text(if(enabled)text else "$text · belum tersedia",Modifier.weight(1f),color=if(enabled)color else p.muted,fontSize=15.sp,maxLines=2)
     }
 }
 @Composable private fun ConfirmPrompt(title:String,description:String,confirm:String,busy:Boolean=false,error:String?=null,tag:String?=null,onCancel:()->Unit,onConfirm:()->Unit){
@@ -525,7 +837,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         .combinedClickable(role=Role.Button,interactionSource=source,indication=null,onClick=click,onLongClick=longClick)
         .semantics{this.selected=selected;contentDescription="${f.name}, ${f.documents.size} dokumen"}
         .testTag("folder-${f.id}"),horizontalAlignment=Alignment.CenterHorizontally){
-        Box(Modifier.padding(if(compact)3.dp else 8.dp).fillMaxWidth().aspectRatio(if(compact)1.22f else 2.0f)) {
+        Box(Modifier.padding(if(compact)3.dp else 8.dp).fillMaxWidth().aspectRatio(if(compact)1.7f else 2.08f)) {
             FolderArt(f.tone,f.documents.size,Modifier.matchParentSize(),selected)
             if(choosing)Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).clip(CircleShape).background(if(selected)p.primary else p.panel).border(1.dp,p.line,CircleShape),contentAlignment=Alignment.Center){if(selected)Glyph("check",Color.White,Modifier.size(18.dp))}
             else Box(Modifier.align(Alignment.BottomEnd).padding(14.dp).size(if(compact)30.dp else 36.dp).clip(CircleShape).background(Color.White.copy(alpha=.94f)),contentAlignment=Alignment.Center){Glyph("next",Color(0xFF244039),Modifier.size(18.dp))}
@@ -562,14 +874,74 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         if(selected)drawRoundRect(palette.accent,Offset(w*.025f,h*.15f),Size(w*.95f,h*.82f),CornerRadius(r),style=Stroke(2.dp.toPx()))
     }
 }
-@Composable private fun DocumentRow(d:SampleDocument,onClick:()->Unit){
+@OptIn(ExperimentalFoundationApi::class)
+@Composable private fun DocumentRow(d:SampleDocument,services:PlatformServices,choosing:Boolean,selected:Boolean,onClick:()->Unit,onLong:()->Unit){
     val p=LocalPalette.current
-    val source=remember{MutableInteractionSource()}
-    val pressed by source.collectIsPressedAsState();val focused by source.collectIsFocusedAsState()
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if(pressed)p.secondary else Color.Transparent).then(if(focused)Modifier.border(1.5.dp,p.accent,RoundedCornerShape(12.dp))else Modifier).clickable(role=Role.Button,interactionSource=source,indication=null,onClick=onClick).padding(vertical=10.dp,horizontal=2.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-        PaperPreview(Modifier.size(60.dp,64.dp))
-        Column(Modifier.weight(1f)){Text(d.name,fontSize=16.sp,fontWeight=FontWeight.SemiBold,maxLines=2,overflow=TextOverflow.Ellipsis);Text("Contoh · ${d.pages} halaman",fontSize=13.sp,color=p.muted)}
-        
+    val source=remember{MutableInteractionSource()};val pressed by source.collectIsPressedAsState();val focused by source.collectIsFocusedAsState()
+    Column{
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if(selected)p.selected else if(pressed)p.secondary else Color.Transparent)
+            .then(if(focused)Modifier.border(1.5.dp,p.accent,RoundedCornerShape(14.dp))else Modifier)
+            .combinedClickable(role=Role.Button,interactionSource=source,indication=null,onClick=onClick,onLongClick=onLong)
+            .semantics{this.selected=selected}.testTag("document-${d.id}").padding(vertical=12.dp,horizontal=if(selected)8.dp else 4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+            val asset=d.assets.firstOrNull()
+            if(d.isLocked)Box(Modifier.size(62.dp,64.dp).clip(RoundedCornerShape(10.dp)).background(p.secondary),contentAlignment=Alignment.Center){Glyph("lock",p.accent,Modifier.size(29.dp))}
+            else if(asset==null)PaperPreview(Modifier.size(62.dp,64.dp))
+            else LocalPage(asset,services,Modifier.size(62.dp,64.dp).clip(RoundedCornerShape(10.dp)).background(p.secondary),true)
+            Column(Modifier.weight(1f)){
+                Text(d.name,fontSize=16.sp,fontWeight=FontWeight.SemiBold,maxLines=3,overflow=TextOverflow.Ellipsis)
+                Text(listOf(if(d.isLocked)"Terkunci" else if(d.isSample)"Contoh" else if(d.baked||d.watermark.text().isNotBlank())"Watermark" else "Asli","${d.pages} halaman",d.created.takeIf{it.isNotEmpty()},if(d.favorite)"Favorit" else null,d.tag.takeIf{it.isNotEmpty()}).filterNotNull().joinToString(" · "),fontSize=13.sp,color=p.muted,maxLines=2)
+            }
+            if(choosing)Box(Modifier.size(24.dp).clip(CircleShape).border(1.5.dp,if(selected)p.primary else p.muted,CircleShape).background(if(selected)p.primary else Color.Transparent),contentAlignment=Alignment.Center){
+                if(selected)Glyph("check",Color.White,Modifier.size(17.dp))
+            }
+        }
+        if(!selected)HorizontalDivider(color=p.line.copy(alpha=.7f))
+    }
+}
+@Composable private fun LocalPage(asset:PageAsset,services:PlatformServices,modifier:Modifier,thumb:Boolean=false){
+    val p=LocalPalette.current
+    val result by produceState<ImageBitmap?>(null,asset.key,thumb){value=runCatching{services.loadPage(asset,thumb)}.getOrNull()}
+    Box(modifier,contentAlignment=Alignment.Center){if(result!=null)Image(result!!,contentDescription="Halaman dokumen",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)else Glyph("document",p.muted,Modifier.size(24.dp))}
+}
+@Composable private fun PasswordField(value:String,onValue:(String)->Unit,tag:String){
+    val p=LocalPalette.current
+    var focused by remember{mutableStateOf(false)}
+    BasicTextField(value,onValue,Modifier.fillMaxWidth().heightIn(min=46.dp).clip(RoundedCornerShape(12.dp)).background(p.secondary).border(if(focused)1.5.dp else 1.dp,if(focused)p.accent else p.line,RoundedCornerShape(12.dp)).padding(12.dp).onFocusChanged{focused=it.isFocused}.testTag(tag),
+        textStyle=TextStyle(color=p.text,fontSize=16.sp),singleLine=true,cursorBrush=SolidColor(p.accent),visualTransformation=PasswordVisualTransformation(),
+        keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Done),
+        decorationBox={inner->Box(contentAlignment=Alignment.CenterStart){if(value.isEmpty())Text("Masukkan kata sandi",color=p.muted,fontSize=15.sp);inner()}})
+}
+@Composable private fun SheetTitle(title:String,description:String?){
+    val p=LocalPalette.current;Text(title,fontSize=20.sp,fontWeight=FontWeight.SemiBold)
+    if(description!=null)Text(description,color=p.muted,fontSize=14.sp,lineHeight=20.sp)
+}
+@Composable private fun SourceRow(icon:String,title:String,subtitle:String,enabled:Boolean=true,onClick:()->Unit){
+    val p=LocalPalette.current
+    val source=remember{MutableInteractionSource()};val pressed by source.collectIsPressedAsState()
+    Column{
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if(pressed)p.secondary else Color.Transparent).clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick).padding(horizontal=12.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
+            Glyph(icon,if(enabled)p.accent else p.muted,Modifier.size(24.dp))
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){Text(title,fontSize=16.sp,fontWeight=FontWeight.Bold,color=if(enabled)p.text else p.muted);Text(if(enabled)subtitle else "Belum tersedia",fontSize=13.sp,color=p.muted)}
+        }
+        HorizontalDivider(color=p.line.copy(alpha=.55f))
+    }
+}
+@Composable private fun RadioOption(label:String,selected:Boolean,enabled:Boolean=true,onClick:()->Unit){
+    val p=LocalPalette.current
+    Row(Modifier.fillMaxWidth().heightIn(min=46.dp).clip(RoundedCornerShape(12.dp)).background(p.secondary).selectable(selected,enabled=enabled,role=Role.RadioButton,onClick=onClick).padding(horizontal=12.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
+        Text(label,Modifier.weight(1f),fontSize=15.sp,fontWeight=FontWeight.Medium,color=if(enabled)p.text else p.muted)
+        Box(Modifier.size(20.dp).border(1.5.dp,if(selected)p.accent else p.muted,CircleShape),contentAlignment=Alignment.Center){if(selected)Box(Modifier.size(13.dp).background(p.accent,CircleShape))}
+    }
+}
+@Composable private fun SegmentButton(label:String,selected:Boolean,modifier:Modifier=Modifier,onClick:()->Unit){
+    val p=LocalPalette.current
+    Box(modifier.heightIn(min=44.dp).clip(RoundedCornerShape(14.dp)).background(if(selected)p.panel else p.secondary).selectable(selected,role=Role.Tab,onClick=onClick).padding(horizontal=6.dp),contentAlignment=Alignment.Center){Text(label,color=if(selected)p.accent else p.muted,fontSize=14.sp,fontWeight=FontWeight.SemiBold,maxLines=1)}
+}
+@Composable private fun SheetActions(action:String,enabled:Boolean,onCancel:()->Unit,onConfirm:()->Unit){
+    val p=LocalPalette.current
+    Row(Modifier.fillMaxWidth().padding(top=8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+        Box(Modifier.weight(1f).height(48.dp).clip(CircleShape).background(p.secondary).clickable(role=Role.Button,onClick=onCancel),contentAlignment=Alignment.Center){Text("Batal",fontSize=15.sp,fontWeight=FontWeight.SemiBold)}
+        Box(Modifier.weight(1f)){PrimaryButton(action,enabled,onClick=onConfirm)}
     }
 }
 @Composable private fun SaveControl(enabled:Boolean,text:String,onClick:()->Unit){
@@ -580,12 +952,12 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         Text(text,fontSize=if(text.length>7)11.sp else 14.sp,color=if(enabled)Color.White else p.muted,fontWeight=FontWeight.SemiBold,maxLines=1)
     }
 }
-@Composable private fun DockAction(icon:String,label:String,modifier:Modifier=Modifier,enabled:Boolean=true,selected:Boolean=false,color:Color=LocalPalette.current.text,tag:String?=null,onClick:()->Unit){
+@Composable private fun DockAction(icon:String,label:String,modifier:Modifier=Modifier,enabled:Boolean=true,selected:Boolean=false,color:Color=LocalPalette.current.text,tag:String?=null,primary:Boolean=false,onClick:()->Unit){
     val p=LocalPalette.current
     val source=remember{MutableInteractionSource()};val pressed by source.collectIsPressedAsState();val focused by source.collectIsFocusedAsState()
     val scale by animateFloatAsState(if(pressed&&enabled).95f else 1f,spatialSpring(LocalMotion.current,1000f),label="dock press")
-    val tint=if(!enabled)p.muted.copy(alpha=.55f) else if(selected)p.accent else color
-    val m=modifier.heightIn(min=48.dp).graphicsLayer{scaleX=scale;scaleY=scale}.clip(RoundedCornerShape(25.dp)).background(if(selected||focused)p.secondary else Color.Transparent)
+    val tint=if(!enabled)p.muted.copy(alpha=.55f) else if(primary)Color.White else if(selected)p.accent else color
+    val m=modifier.heightIn(min=48.dp).graphicsLayer{scaleX=scale;scaleY=scale}.clip(RoundedCornerShape(25.dp)).background(if(primary&&enabled)p.primary else if(selected||focused)p.secondary else Color.Transparent)
         .then(if(focused)Modifier.border(2.dp,p.accent,RoundedCornerShape(25.dp))else Modifier)
         .clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick)
         .semantics{contentDescription=if(enabled)label else "$label (belum tersedia dalam pratinjau)";this.selected=selected}.padding(vertical=5.dp)
@@ -593,7 +965,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
         Glyph(icon,tint,Modifier.size(21.dp));Text(label,color=tint,fontSize=11.sp,fontWeight=FontWeight.Medium,maxLines=1)
     }
 }
-@Composable private fun SamplePreview(d:SampleDocument,draft:SampleWatermark,onChange:(SampleWatermark)->Unit){
+@Composable private fun SamplePreview(d:SampleDocument,draft:SampleWatermark,onChange:(SampleWatermark)->Unit,services:PlatformServices,format:OutputFormat,onFormat:(OutputFormat)->Unit,onPage:(Int)->Unit,onExport:()->Unit,autoCrop:Boolean=false,onCrop:(Int,FloatArray,Int)->Unit){
     val p=LocalPalette.current
     val scope=rememberCoroutineScope()
     val motion=LocalMotion.current
@@ -603,24 +975,29 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     val focus=LocalFocusManager.current
     fun setTab(index:Int){focus.clearFocus();keyboard?.hide();if(tab==index)tab=-1 else {lastTab=index;tab=index}}
     var full by remember(d.id){mutableStateOf(false)}
+    var cropping by remember(d.id){mutableStateOf(autoCrop)}
     var before by remember(d.id){mutableStateOf(false)}
     val pager=rememberPagerState(pageCount={d.pages})
+    LaunchedEffect(pager.currentPage){onPage(pager.currentPage)}
     fun go(page:Int){scope.launch{if(motion)pager.animateScrollToPage(page)else pager.scrollToPage(page)}}
+    val canCrop=services.supportsFiles&&!d.isSample
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=PageInset)){
-        val panelHeight=minOf(268.dp,maxHeight*.40f)
+        val panelHeight=minOf(294.dp,maxHeight*.43f)
         Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
             Box(Modifier.weight(1f).fillMaxWidth().testTag("editorCanvas"),contentAlignment=Alignment.Center){
                 HorizontalPager(pager,Modifier.fillMaxSize(),pageSpacing=12.dp){page->
                     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=4.dp,vertical=8.dp),contentAlignment=Alignment.Center){
-                        val w=minOf(maxWidth,maxHeight*.72f)
-                        SamplePage(draft, before, page+1,Modifier.width(w).aspectRatio(.72f)
-                            .pointerInput(d.id){detectTapGestures(onLongPress={before=true},onPress={tryAwaitRelease();before=false})})
+                        val asset=d.assets.getOrNull(page)
+                        val ratio=asset?.let{it.width.toFloat()/it.height}?:.72f
+                        val w=minOf(maxWidth,maxHeight*ratio)
+                        SamplePage(draft,before,page+1,Modifier.width(w).aspectRatio(ratio)
+                            .pointerInput(d.id){detectTapGestures(onLongPress={before=true},onPress={tryAwaitRelease();before=false})},asset,services)
                     }
                 }
             }
-            val hint=if(before)"Sebelum watermark" else "Tahan gambar untuk lihat sebelum watermark"
+            val hint=if(before)"Sebelum watermark" else if(draft.text().isNotBlank())"Tahan gambar untuk lihat sebelum watermark" else "Dokumen siap diedit ulang."
             Row(Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("canvasTools"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                CircleControl("crop","Potong foto (belum tersedia dalam pratinjau)",onClick={},enabled=false)
+                CircleControl("crop",if(canCrop)"Potong foto" else "Potong foto (contoh)",onClick={cropping=true},enabled=canCrop)
                 Box(Modifier.weight(1f),contentAlignment=Alignment.Center){
                     if(d.pages>1)Row(Modifier.clip(RoundedCornerShape(28.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(28.dp)).padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically){
                         CircleControl("back","Sebelumnya",{go((pager.currentPage-1).coerceAtLeast(0))},enabled=pager.currentPage>0)
@@ -633,26 +1010,22 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
             if(d.pages>1)Text(hint,color=p.muted,fontSize=12.sp,textAlign=TextAlign.Center)
             AnimatedVisibility(tab>=0,enter=slideInVertically(spatialSpring(motion,620f)){it},exit=slideOutVertically(spatialSpring(motion,760f)){it}){
                 Column(Modifier.fillMaxWidth().height(panelHeight).clip(RoundedCornerShape(24.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(24.dp)).testTag("editorInspector")){
-                    Box(Modifier.fillMaxWidth().height(22.dp),contentAlignment=Alignment.Center){Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(p.line))}
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=16.dp).padding(bottom=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    Box(Modifier.fillMaxWidth().height(22.dp).clickable(role=Role.Button,onClick={setTab(tab)}).semantics{contentDescription="Tutup pengaturan"},contentAlignment=Alignment.Center){Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(p.line))}
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=16.dp).padding(bottom=12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
                         when(if(tab>=0)tab else lastTab){
-                            0->{
-                                Text("Isi watermark",fontSize=14.sp,color=p.muted,fontWeight=FontWeight.SemiBold)
-                                Text("Tujuan penggunaan",fontSize=13.sp,fontWeight=FontWeight.Medium)
-                                CleanField(draft.purpose,{onChange(draft.copy(purpose=it.take(160)))},"Hanya untuk keperluan ini",Modifier.fillMaxWidth(),"purpose","clearPurpose")
-                                Text("Penerima (opsional)",fontSize=13.sp,fontWeight=FontWeight.Medium)
-                                CleanField(draft.recipient,{onChange(draft.copy(recipient=it.take(80)))},"Nama instansi",Modifier.fillMaxWidth(),"recipient","clearRecipient")
-                                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("Kapital",Modifier.weight(1f),fontSize=15.sp);Switch(draft.uppercase,{onChange(draft.copy(uppercase=it))},colors=SwitchDefaults.colors(checkedTrackColor=p.primary))}
-                            }
+                            0->WatermarkContent(draft,onChange,services.today())
                             1->WatermarkStyle(draft,onChange)
                             2->{
-                                Text("Hasil",fontSize=14.sp,color=p.muted,fontWeight=FontWeight.SemiBold)
-                                Text("${d.pages} halaman · Dokumen contoh",fontSize=16.sp,fontWeight=FontWeight.Medium)
-                                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("Watermark",fontSize=13.sp,color=p.muted,modifier=Modifier.weight(1f));Text(if(draft.purpose.isNotBlank()||draft.recipient.isNotBlank())"Aktif" else "Kosong",color=p.accent,fontSize=13.sp)}
-                                HorizontalDivider(color=p.line)
-                                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("Opasitas",fontSize=13.sp,color=p.muted,modifier=Modifier.weight(1f));Text("${(draft.opacity*100).roundToInt()}%",fontSize=13.sp)}
-                                HorizontalDivider(color=p.line)
-                                Text("Simpan untuk mempertahankan pengaturan contoh. Ekspor dokumen asli belum tersedia.",fontSize=13.sp,color=p.muted,lineHeight=19.sp)
+                                Text("Format hasil",fontSize=14.sp,color=p.muted,fontWeight=FontWeight.SemiBold)
+                                val labels=listOf("Lossless","Ukuran kecil","Semua halaman","Paket PNG")
+                                OutputFormat.entries.chunked(2).forEach{pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){pair.forEach{f->
+                                    Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(13.dp)).background(if(format==f)p.selected else p.secondary).border(1.dp,if(format==f)p.accent else p.line,RoundedCornerShape(13.dp)).selectable(format==f,role=Role.RadioButton,onClick={onFormat(f)}).padding(10.dp)){
+                                        Column{Text(f.label,fontSize=16.sp,fontWeight=FontWeight.Bold);Text(labels[f.ordinal],fontSize=12.sp,color=p.muted,maxLines=1)}
+                                        if(format==f)Glyph("check",p.accent,Modifier.align(Alignment.TopEnd).size(18.dp))
+                                    }
+                                }}}
+                                Text(if(draft.text().isBlank())"Hasil tanpa watermark." else "Hasil dengan watermark.",fontSize=13.sp,color=p.muted)
+                                Text(if(format==OutputFormat.PDF||format==OutputFormat.ZIP)"Semua ${d.pages} halaman." else "Hanya halaman aktif.",color=p.muted,fontSize=13.sp)
                             }
                         }
                     }
@@ -662,67 +1035,243 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                 DockAction("text","Isi",Modifier.weight(1f),selected=tab==0,tag="editorContent"){setTab(0)}
                 DockAction("sliders","Tampilan",Modifier.weight(1f),selected=tab==1,tag="editorStyle"){setTab(1)}
                 DockAction("document","Hasil",Modifier.weight(1f),selected=tab==2,tag="editorResult"){setTab(2)}
-                DockAction("export","Ekspor",Modifier.width(58.dp),enabled=false){}
+                DockAction("export","Ekspor",Modifier.width(56.dp).height(56.dp),enabled=services.supportsFiles,primary=true){onExport()}
             }
             Spacer(Modifier.height(DockInset-8.dp))
         }
     }
-    if(full)Dialog(onDismissRequest={full=false}){
-        Surface(shape=RoundedCornerShape(24.dp),color=p.panel){
-            Column(Modifier.padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("Pratinjau contoh",Modifier.weight(1f),fontWeight=FontWeight.SemiBold);CircleControl("close","Tutup pratinjau",{full=false})}
-                BoxWithConstraints(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){SamplePage(draft,false,pager.currentPage+1,Modifier.width(minOf(maxWidth,374.dp)).aspectRatio(.72f))}
-            }
-        }
-    }
+    if(full)FullPage(d,draft,pager.currentPage,services,{go(it)},{full=false})
+    if(cropping&&canCrop)CropPage(d.assets[pager.currentPage],services,{cropping=false},{rect,filter->cropping=false;onCrop(pager.currentPage,rect,filter)})
 }
 private val inkColors=listOf(Color(0xFFB52C34),Color(0xFF242729),Color.White,Color(0xFF176F58),Color(0xFF22599B))
-@Composable private fun SamplePage(draft:SampleWatermark,before:Boolean,page:Int,modifier:Modifier){
+private val inkCodes=listOf("#B52C34","#242729","#FFFFFF","#176F58","#22599B")
+private fun SampleWatermark.ink():Color=if(color==5)Color(customHex.removePrefix("#").toLongOrNull(16)?.or(0xff000000L)?:0xffb52c34L)else inkColors[color]
+@Composable private fun SamplePage(draft:SampleWatermark,before:Boolean,page:Int,modifier:Modifier,asset:PageAsset?=null,services:PlatformServices?=null){
     val font=when(draft.font){1->FontFamily.Serif;2->FontFamily.Monospace;else->FontFamily.SansSerif}
-    val label=listOf(draft.purpose,draft.recipient).filter{it.isNotBlank()}.joinToString(" · ").let{if(draft.uppercase)it.uppercase()else it}
+    val label=draft.text()
+    val measurer=rememberTextMeasurer()
     Box(modifier.clip(RoundedCornerShape(8.dp)).background(Color.White)){
-        PaperPreview(Modifier.matchParentSize())
-        if(!before&&label.isNotBlank())Column(Modifier.matchParentSize().clipToBounds().graphicsLayer{rotationZ=draft.angle;alpha=draft.opacity},verticalArrangement=Arrangement.SpaceEvenly){
-            repeat(draft.density+2){
-                Text(label,Modifier.fillMaxWidth(),fontSize=draft.size.sp,textAlign=TextAlign.Center,overflow=TextOverflow.Clip,maxLines=2,color=inkColors[draft.color],fontWeight=if(draft.bold)FontWeight.Bold else FontWeight.Normal,fontStyle=if(draft.italic)FontStyle.Italic else FontStyle.Normal,fontFamily=font,textDecoration=if(draft.underline)TextDecoration.Underline else TextDecoration.None)
+        if(asset!=null&&services!=null)LocalPage(asset,services,Modifier.matchParentSize())else PaperPreview(Modifier.matchParentSize())
+        if(!before&&label.isNotBlank())Canvas(Modifier.matchParentSize()){
+            val w=size.width;val h=size.height;val diag=hypot(w,h)
+            val fontPx=min(w,h)*draft.size/400f
+            val layout=measurer.measure(label,style=TextStyle(color=draft.ink().copy(alpha=draft.opacity),fontSize=fontPx.toSp(),fontFamily=font,fontWeight=if(draft.bold)FontWeight.Bold else FontWeight.Normal,fontStyle=if(draft.italic)FontStyle.Italic else FontStyle.Normal,textDecoration=if(draft.underline)TextDecoration.Underline else TextDecoration.None),maxLines=1,softWrap=false,constraints=Constraints(maxWidth=100000))
+            val step=max(layout.size.width+fontPx*1.6f,w*.45f);val gap=diag/(draft.density+4)
+            clipRect{rotate(draft.angle,center){
+                var y=h/2-diag/2;var row=0
+                while(y<h/2+diag/2){var x=w/2-diag/2-(if(row%2==0)0f else step/2);while(x<w/2+diag/2){drawText(layout,topLeft=Offset(x,y-layout.firstBaseline));x+=step};y+=gap;row++}
+            }}
+        }
+        if(asset==null)Text("Contoh · $page",Modifier.align(Alignment.BottomEnd).padding(8.dp),fontSize=10.sp,color=Color(0xFF657B73))
+    }
+}
+@Composable private fun WatermarkContent(draft:SampleWatermark,onChange:(SampleWatermark)->Unit,today:String){
+    val p=LocalPalette.current
+    var preset by remember{mutableStateOf(false)}
+    var dateOpen by remember{mutableStateOf(false)}
+    Text("Isi watermark",fontSize=14.sp,color=p.muted,fontWeight=FontWeight.SemiBold)
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+        Text("Tujuan penggunaan",Modifier.weight(1f),fontSize=14.sp,fontWeight=FontWeight.Medium)
+        Box{TextAction("Preset",horizontalPadding=6.dp){preset=true}
+            DropdownMenu(expanded=preset,onDismissRequest={preset=false}){
+                listOf("Lamaran kerja","Verifikasi identitas","Pembukaan rekening","Administrasi","Pengajuan sewa","Pengajuan kredit").forEach{
+                    DropdownMenuItem(text={Text(it)},onClick={onChange(draft.copy(purpose="Hanya untuk "+it.lowercase()));preset=false})
+                }
             }
         }
-        Text("Contoh · $page",Modifier.align(Alignment.BottomEnd).padding(8.dp),fontSize=10.sp,color=Color(0xFF657B73))
     }
+    CleanField(draft.purpose,{onChange(draft.copy(purpose=it.take(160)))},"Hanya untuk verifikasi pendaftaran",Modifier.fillMaxWidth(),"purpose","clearPurpose")
+    HorizontalDivider(color=p.line.copy(alpha=.5f))
+    Text("Penerima (opsional)",fontSize=14.sp,fontWeight=FontWeight.Medium)
+    CleanField(draft.recipient,{onChange(draft.copy(recipient=it.take(80)))},"Nama perusahaan atau instansi",Modifier.fillMaxWidth(),"recipient","clearRecipient")
+    HorizontalDivider(color=p.line.copy(alpha=.5f))
+    Text("Tanggal",fontSize=14.sp,fontWeight=FontWeight.Medium)
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+        SelectField(if(draft.date.isNotEmpty())displayDate(draft.date)else "Pilih tanggal",Modifier.weight(1f),"calendar"){dateOpen=true}
+        Text("Kapital",fontSize=14.sp,fontWeight=FontWeight.Medium)
+        Switch(draft.uppercase,{onChange(draft.copy(uppercase=it))},colors=SwitchDefaults.colors(checkedTrackColor=p.primary))
+    }
+    if(dateOpen)DatePickerDialog(draft.date,today,{dateOpen=false},{onChange(draft.copy(date=it));dateOpen=false})
+}
+private fun displayDate(date:String):String=if(date.isBlank())"" else date.split("-").let{(y,m,d)->"${d.toInt()} ${listOf("Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des")[m.toInt()-1]} $y"}
+@Composable private fun SelectField(value:String,modifier:Modifier=Modifier,icon:String="down",onClick:()->Unit){
+    val p=LocalPalette.current
+    Row(modifier.heightIn(min=46.dp).clip(RoundedCornerShape(12.dp)).background(p.secondary).border(1.dp,p.line,RoundedCornerShape(12.dp)).clickable(role=Role.Button,onClick=onClick).padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically){
+        Text(value,Modifier.weight(1f),fontSize=15.sp,maxLines=1,overflow=TextOverflow.Ellipsis);Glyph(icon,p.muted,Modifier.size(18.dp))
+    }
+}
+@Composable private fun DatePickerDialog(initial:String,today:String,onClose:()->Unit,onSelect:(String)->Unit){
+    val p=LocalPalette.current
+    val seed=initial.ifBlank{today.ifBlank{"2027-01-01"}}.split("-")
+    var year by remember{mutableIntStateOf(seed[0].toInt())}
+    var month by remember{mutableIntStateOf(seed[1].toInt())}
+    val months=listOf("Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember")
+    fun iso(day:Int)="${year.toString().padStart(4,'0')}-${month.toString().padStart(2,'0')}-${day.toString().padStart(2,'0')}"
+    val length=(31 downTo 28).first{iso(it).validDate()}
+    val offsets=listOf(0,3,2,5,0,3,5,1,4,6,2,4);val yy=if(month<3)year-1 else year;val start=(yy+yy/4-yy/100+yy/400+offsets[month-1]+1)%7
+    Dialog(onDismissRequest=onClose){Surface(shape=RoundedCornerShape(24.dp),color=p.panel){
+        Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Row(verticalAlignment=Alignment.CenterVertically){Text("Pilih tanggal",Modifier.weight(1f),fontSize=18.sp,fontWeight=FontWeight.SemiBold);TextAction("Tutup",onClick=onClose)}
+            Row(verticalAlignment=Alignment.CenterVertically){
+                CircleControl("back","Bulan sebelumnya",{if(month==1){month=12;year--}else month--},enabled=year>1900||month>1)
+                Text("${months[month-1]} $year",Modifier.weight(1f),textAlign=TextAlign.Center,fontWeight=FontWeight.SemiBold)
+                CircleControl("next","Bulan berikutnya",{if(month==12){month=1;year++}else month++},enabled=year<2200||month<12)
+            }
+            Row{listOf("Min","Sen","Sel","Rab","Kam","Jum","Sab").forEach{Text(it,Modifier.weight(1f),fontSize=11.sp,color=p.muted,textAlign=TextAlign.Center)}}
+            repeat(6){week->Row{repeat(7){day->val n=week*7+day-start+1
+                Box(Modifier.weight(1f).aspectRatio(1f).clip(CircleShape).background(if(n in 1..length&&iso(n)==initial)p.primary else Color.Transparent).then(if(n in 1..length)Modifier.clickable(role=Role.Button){onSelect(iso(n))}else Modifier),contentAlignment=Alignment.Center){if(n in 1..length)Text("$n",fontSize=14.sp,color=if(iso(n)==initial)Color.White else p.text)}
+            }}}
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){TextAction("Hapus tanggal"){onSelect("")};TextAction("Hari ini",today.isNotBlank()){onSelect(today)}}
+        }
+    }}
 }
 @Composable private fun WatermarkStyle(draft:SampleWatermark,onChange:(SampleWatermark)->Unit){
     val p=LocalPalette.current
     var tool by remember{mutableIntStateOf(0)}
+    var fontMenu by remember{mutableStateOf(false)}
+    var densityMenu by remember{mutableStateOf(false)}
+    var custom by remember{mutableStateOf(false)}
     Text("Tampilan watermark",fontSize=14.sp,color=p.muted,fontWeight=FontWeight.SemiBold)
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-        listOf("Font","Opasitas","Ukuran","Miring","Kerapatan","Warna").forEachIndexed{i,label->
-            Box(Modifier.heightIn(min=44.dp).clip(RoundedCornerShape(12.dp)).background(if(tool==i)p.selected else p.secondary).selectable(tool==i,role=Role.Tab,onClick={tool=i}).padding(horizontal=12.dp),contentAlignment=Alignment.Center){Text(label,fontSize=13.sp,color=if(tool==i)p.accent else p.muted)}
-        }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.secondary).padding(3.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)){
+        listOf("Teks","Pola","Warna").forEachIndexed{i,label->SegmentButton(label,tool==i,Modifier.weight(1f)){tool=i}}
     }
+    val fonts=listOf("Sans serif","Serif","Monospace");val density=listOf("Sangat renggang","Renggang","Sedang","Rapat","Sangat rapat")
     when(tool){
         0->{
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                listOf("Sans","Serif","Mono").forEachIndexed{i,label->Box(Modifier.weight(1f).heightIn(min=44.dp).clip(RoundedCornerShape(12.dp)).background(if(draft.font==i)p.selected else p.secondary).selectable(draft.font==i,role=Role.RadioButton,onClick={onChange(draft.copy(font=i))}),contentAlignment=Alignment.Center){Text(label,fontFamily=when(i){1->FontFamily.Serif;2->FontFamily.Monospace;else->FontFamily.SansSerif},color=if(draft.font==i)p.accent else p.text)}}
+            Text("Font watermark",fontSize=14.sp,fontWeight=FontWeight.Medium)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
+                Box(Modifier.weight(1.35f)){SelectField(fonts[draft.font],Modifier.fillMaxWidth()){fontMenu=true}
+                    DropdownMenu(fontMenu,{fontMenu=false}){fonts.forEachIndexed{i,label->DropdownMenuItem(text={Text(label)},onClick={onChange(draft.copy(font=i));fontMenu=false})}}
+                }
+                Row(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(p.secondary).padding(3.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)){
+                    listOf(Triple("B",draft.bold,"Tebal"),Triple("I",draft.italic,"Miring"),Triple("U",draft.underline,"Garis bawah")).forEachIndexed{i,(label,active,desc)->Box(Modifier.weight(1f).heightIn(min=44.dp).clip(RoundedCornerShape(10.dp)).background(if(active)p.panel else p.secondary).selectable(active,role=Role.Checkbox,onClick={onChange(when(i){0->draft.copy(bold=!active);1->draft.copy(italic=!active);else->draft.copy(underline=!active)})}).semantics{contentDescription=desc},contentAlignment=Alignment.Center){Text(label,fontSize=17.sp,fontWeight=if(i==0)FontWeight.Bold else FontWeight.Normal,fontStyle=if(i==1)FontStyle.Italic else FontStyle.Normal,textDecoration=if(i==2)TextDecoration.Underline else TextDecoration.None,color=if(active)p.accent else p.text)}}
+                }
             }
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                listOf(Triple("B",draft.bold,"Tebal"),Triple("I",draft.italic,"Miring"),Triple("U",draft.underline,"Garis bawah")).forEachIndexed{i,(label,active,desc)->Box(Modifier.weight(1f).heightIn(min=44.dp).clip(RoundedCornerShape(12.dp)).background(if(active)p.selected else p.secondary).selectable(active,role=Role.Checkbox,onClick={onChange(when(i){0->draft.copy(bold=!active);1->draft.copy(italic=!active);else->draft.copy(underline=!active)})}).semantics{contentDescription=desc},contentAlignment=Alignment.Center){Text(label,fontWeight=if(i==0)FontWeight.Bold else FontWeight.Normal,fontStyle=if(i==1)FontStyle.Italic else FontStyle.Normal,textDecoration=if(i==2)TextDecoration.Underline else TextDecoration.None,color=if(active)p.accent else p.text)}}
-            }
+            StyleSlider("Ukuran teks","${((draft.size/4)*100).roundToInt()/100.0}%".replace('.',','),draft.size,10f..26f){onChange(draft.copy(size=it))}
         }
-        1->StyleSlider("Opasitas","${(draft.opacity*100).roundToInt()}%",draft.opacity,.1f..1f){onChange(draft.copy(opacity=it))}
-        2->StyleSlider("Ukuran","${draft.size.roundToInt()}",draft.size,10f..26f){onChange(draft.copy(size=it))}
-        3->StyleSlider("Sudut","${draft.angle.roundToInt()}°",draft.angle,-60f..0f){onChange(draft.copy(angle=it))}
-        4->StyleSlider("Kerapatan","${draft.density}",draft.density.toFloat(),1f..5f){onChange(draft.copy(density=it.roundToInt()))}
-        5->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
-            inkColors.forEachIndexed{i,c->Box(Modifier.size(44.dp).border(if(i==draft.color)2.dp else 1.dp,if(i==draft.color)p.accent else p.line,CircleShape).clip(CircleShape).selectable(i==draft.color,role=Role.RadioButton,onClick={onChange(draft.copy(color=i))}).semantics{contentDescription=listOf("Merah","Hitam","Putih","Hijau","Biru")[i]}.padding(5.dp),contentAlignment=Alignment.Center){Box(Modifier.fillMaxSize().clip(CircleShape).background(c))}}
+        1->{
+            StyleSlider("Kemiringan","${draft.angle.roundToInt()}°",draft.angle,-60f..0f){onChange(draft.copy(angle=it))}
+            Text("Kerapatan",fontSize=14.sp,fontWeight=FontWeight.Medium)
+            Box{SelectField(density[draft.density-1],Modifier.fillMaxWidth()){densityMenu=true};DropdownMenu(densityMenu,{densityMenu=false}){density.forEachIndexed{i,label->DropdownMenuItem(text={Text(label)},onClick={onChange(draft.copy(density=i+1));densityMenu=false})}}}
+        }
+        2->{
+            Row(verticalAlignment=Alignment.CenterVertically){Text("Warna tinta",Modifier.weight(1f),fontSize=14.sp,fontWeight=FontWeight.Medium);Text(if(draft.color==5)draft.customHex.uppercase()else inkCodes[draft.color],fontSize=12.sp,color=p.muted)}
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.CenterVertically){
+                inkColors.forEachIndexed{i,c->Box(Modifier.weight(1f).aspectRatio(1f).border(if(i==draft.color)2.dp else 1.dp,if(i==draft.color)p.accent else p.line,CircleShape).clip(CircleShape).selectable(i==draft.color,role=Role.RadioButton,onClick={onChange(draft.copy(color=i))}).semantics{contentDescription=listOf("Merah","Hitam","Putih","Hijau","Biru")[i]}.padding(5.dp),contentAlignment=Alignment.Center){Box(Modifier.fillMaxSize().clip(CircleShape).background(c))}}
+                TextAction("Kustom",horizontalPadding=4.dp){custom=true}
+            }
+            StyleSlider("Opasitas","${(draft.opacity*100).roundToInt()}%",draft.opacity,.1f..1f){onChange(draft.copy(opacity=it))}
         }
     }
-    TextAction("Reset tampilan",horizontalPadding=2.dp){onChange(SampleWatermark(purpose=draft.purpose,recipient=draft.recipient,uppercase=draft.uppercase))}
+    TextAction("Reset tampilan",horizontalPadding=2.dp){onChange(SampleWatermark(purpose=draft.purpose,recipient=draft.recipient,uppercase=draft.uppercase,date=draft.date))}
+    if(custom){
+        var hex by remember{mutableStateOf(if(draft.color==5)draft.customHex else inkCodes[draft.color])}
+        val valid=hex.matches(Regex("#[0-9A-Fa-f]{6}"))
+        Dialog(onDismissRequest={custom=false}){Surface(shape=RoundedCornerShape(24.dp),color=p.panel){Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            Text("Warna kustom",fontSize=19.sp,fontWeight=FontWeight.SemiBold)
+            Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(12.dp)).background(if(valid)Color(hex.removePrefix("#").toLong(16) or 0xff000000L)else p.secondary))
+            CleanField(hex,{hex=it.take(7)},"#B52C34",Modifier.fillMaxWidth(),"customHex","clearHex",invalid=!valid)
+            SheetActions("Terapkan",valid,{custom=false}){onChange(draft.copy(color=5,customHex=hex.uppercase()));custom=false}
+        }}}
+    }
 }
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun StyleSlider(label:String,display:String,value:Float,range:ClosedFloatingPointRange<Float>,onValue:(Float)->Unit){
     val p=LocalPalette.current
-    Row(Modifier.fillMaxWidth()){Text(label,Modifier.weight(1f),fontSize=14.sp);Text(display,color=p.accent,fontSize=14.sp)}
-    Slider(value,onValue,valueRange=range,colors=SliderDefaults.colors(thumbColor=p.primary,activeTrackColor=p.accent,inactiveTrackColor=p.secondary))
+    Row(Modifier.fillMaxWidth()){Text(label,Modifier.weight(1f),fontSize=14.sp,fontWeight=FontWeight.Medium);Text(display,color=p.accent,fontSize=14.sp,fontWeight=FontWeight.Medium)}
+    Slider(value,onValue,valueRange=range,colors=SliderDefaults.colors(thumbColor=Color.White,activeTrackColor=p.accent,inactiveTrackColor=p.line),
+        thumb={Box(Modifier.size(26.dp).background(Color.White,CircleShape).border(1.dp,p.line,CircleShape))},
+        track={SliderDefaults.Track(it,Modifier.height(5.dp),colors=SliderDefaults.colors(activeTrackColor=p.accent,inactiveTrackColor=p.line),thumbTrackGapSize=0.dp,trackInsideCornerSize=0.dp)})
 }
+@Composable private fun FullPage(d:SampleDocument,draft:SampleWatermark,page:Int,services:PlatformServices,onPage:(Int)->Unit,onClose:()->Unit){
+    val p=LocalPalette.current
+    var current by remember{mutableIntStateOf(page)}
+    var zoom by remember{mutableFloatStateOf(1f)}
+    var pan by remember{mutableStateOf(Offset.Zero)}
+    Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)){
+        Column(Modifier.fillMaxSize().background(p.bg).safeDrawingPadding().padding(PageInset),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Row(Modifier.height(NavHeight).fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                Text("Pratinjau penuh",Modifier.weight(1f),fontSize=19.sp,fontWeight=FontWeight.SemiBold)
+                TextAction(if(zoom>1) "1×" else "2×"){zoom=if(zoom>1)1f else 2f;pan=Offset.Zero}
+                TextAction("Tutup",onClick=onClose)
+            }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.secondary).pointerInput(Unit){detectTransformGestures{_,delta,scale,_->zoom=(zoom*scale).coerceIn(1f,4f);pan=if(zoom>1)pan+delta else Offset.Zero}},contentAlignment=Alignment.Center){
+                val asset=d.assets.getOrNull(current);val ratio=asset?.let{it.width.toFloat()/it.height}?:.72f
+                SamplePage(draft,false,current+1,Modifier.width(minOf(maxWidth,maxHeight*ratio)).aspectRatio(ratio).graphicsLayer{scaleX=zoom;scaleY=zoom;translationX=pan.x;translationY=pan.y},asset,services)
+            }
+            if(d.pages>1)Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
+                CircleControl("back","Halaman sebelumnya",{current--;onPage(current);zoom=1f;pan=Offset.Zero},enabled=current>0)
+                Text("${current+1} / ${d.pages}",Modifier.padding(horizontal=14.dp),color=p.muted)
+                CircleControl("next","Halaman berikutnya",{current++;onPage(current);zoom=1f;pan=Offset.Zero},enabled=current<d.pages-1)
+            }
+        }
+    }
+}
+@Composable private fun CropPage(asset:PageAsset,services:PlatformServices,onClose:()->Unit,onApply:(FloatArray,Int)->Unit){
+    val p=LocalPalette.current
+    val scope=rememberCoroutineScope()
+    val bitmap by produceState<ImageBitmap?>(null,asset.key){value=services.loadPage(asset)}
+    val initial=listOf(Offset(.025f,.025f),Offset(.975f,.025f),Offset(.975f,.975f),Offset(.025f,.975f))
+    var corners by remember(asset.key){mutableStateOf(initial)}
+    var filter by remember{mutableIntStateOf(0)}
+    var detecting by remember{mutableStateOf(false)}
+    var drag by remember{mutableIntStateOf(-1)};var finger by remember{mutableStateOf(Offset.Zero)}
+    fun detect(){scope.launch{detecting=true;try{val pts=services.detectPage(asset);if(pts.size==8)corners=(0..3).map{Offset(pts[it*2],pts[it*2+1])}}finally{detecting=false}}}
+    LaunchedEffect(asset.key){detect()}
+    fun valid()=(0..3).all{i->val a=corners[i];val b=corners[(i+1)%4];val c=corners[(i+2)%4];(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x)>.002f}
+    Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)){
+        Column(Modifier.fillMaxSize().background(p.bg).safeDrawingPadding().padding(PageInset),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            Row(Modifier.height(NavHeight).fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){CircleControl("close","Tutup potong",onClick=onClose);Text("Atur sudut",Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=19.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.size(44.dp))}
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center){
+                val ratio=asset.width.toFloat()/asset.height;val w=minOf(maxWidth,maxHeight*ratio)
+                Box(Modifier.width(w).aspectRatio(ratio)){
+                    if(bitmap!=null)Image(bitmap!!,"Foto",Modifier.fillMaxSize(),contentScale=ContentScale.FillBounds,colorFilter=scanColor(filter))
+                    Canvas(Modifier.matchParentSize().pointerInput(asset.key){
+                        detectDragGestures(onDragStart={pos->val pts=corners.map{Offset(it.x*size.width,it.y*size.height)};drag=pts.indices.minBy{(pts[it]-pos).getDistance()};finger=pos},onDragEnd={drag=-1},onDragCancel={drag=-1}){change,_->
+                            change.consume();finger=change.position
+                            val pos=Offset((finger.x/size.width).coerceIn(0f,1f),(finger.y/size.height).coerceIn(0f,1f))
+                            if(drag in 0..3)corners=corners.toMutableList().apply{set(drag,pos)}
+                        }
+                    }){
+                        val pts=corners.map{Offset(it.x*size.width,it.y*size.height)}
+                        val outline=Path().apply{moveTo(pts[0].x,pts[0].y);pts.drop(1).forEach{lineTo(it.x,it.y)};close()}
+                        val shaded=Path().apply{fillType=PathFillType.EvenOdd;addRect(Rect(Offset.Zero,size));addPath(outline)}
+                        drawPath(shaded,Color.Black.copy(alpha=.36f))
+                        drawPath(outline,if(valid())Color.White else p.danger,style=Stroke(2.dp.toPx()))
+                        pts.forEach{drawCircle(Color.White,10.dp.toPx(),it);drawCircle(p.primary,7.dp.toPx(),it)}
+                        val img=bitmap
+                        if(drag>=0&&img!=null){
+                            val radius=min(48.dp.toPx(),min(size.width,size.height)*.24f);val cx=finger.x.coerceIn(radius,max(radius,size.width-radius));val cy=(finger.y-radius*1.3f).let{if(it<radius)finger.y+radius*1.3f else it}.coerceIn(radius,max(radius,size.height-radius))
+                            val sx=(finger.x/size.width*img.width).roundToInt().coerceIn(0,img.width-1);val sy=(finger.y/size.height*img.height).roundToInt().coerceIn(0,img.height-1)
+                            val sw=(img.width*radius/size.width*.8f).roundToInt().coerceIn(1,img.width);val sh=(img.height*radius/size.height*.8f).roundToInt().coerceIn(1,img.height)
+                            val path=Path().apply{addOval(Rect(cx-radius,cy-radius,cx+radius,cy+radius))}
+                            clipPath(path){drawImage(img,srcOffset=IntOffset((sx-sw/2).coerceIn(0,img.width-sw),(sy-sh/2).coerceIn(0,img.height-sh)),srcSize=IntSize(sw,sh),dstOffset=IntOffset((cx-radius).roundToInt(),(cy-radius).roundToInt()),dstSize=IntSize((radius*2).roundToInt(),(radius*2).roundToInt()))}
+                            drawCircle(Color.White,radius,Offset(cx,cy),style=Stroke(2.dp.toPx()));drawLine(p.accent,Offset(cx-radius/2,cy),Offset(cx+radius/2,cy),2.dp.toPx());drawLine(p.accent,Offset(cx,cy-radius/2),Offset(cx,cy+radius/2),2.dp.toPx())
+                        }
+                    }
+                }
+            }
+            Text(if(valid())"Geser empat sudut sesuai tepi dokumen." else "Sudut tidak boleh saling bersilangan.",color=if(valid())p.muted else p.danger,fontSize=13.sp,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){TextAction(if(detecting)"Mendeteksi…" else "Potong otomatis",enabled=!detecting){detect()};TextAction("Reset sudut"){corners=initial}}
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)){
+                listOf("Warna","Jelas","Abu-abu","B&W").forEachIndexed{i,label->
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if(filter==i)p.selected else p.secondary).border(1.dp,if(filter==i)p.accent else p.line,RoundedCornerShape(10.dp)).selectable(filter==i,role=Role.RadioButton,onClick={filter=i}).padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                        if(bitmap!=null)Image(bitmap!!,label,Modifier.fillMaxWidth().height(45.dp).clip(RoundedCornerShape(5.dp)),contentScale=ContentScale.Crop,colorFilter=scanColor(i))
+                        Text(label,fontSize=11.sp,color=if(filter==i)p.accent else p.text)
+                    }
+                }
+            }
+            PrimaryButton("Terapkan potongan",enabled=bitmap!=null&&valid()&&!detecting){onApply(corners.flatMap{listOf(it.x,it.y)}.toFloatArray(),filter)}
+        }
+    }
+}
+private fun scanColor(i:Int):ColorFilter?=when(i){
+    1->ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(1.2f,0f,0f,0f,-18f,0f,1.2f,0f,0f,-18f,0f,0f,1.2f,0f,-18f,0f,0f,0f,1f,0f)))
+    2->ColorFilter.colorMatrix(ColorMatrix().apply{setToSaturation(0f)})
+    3->ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(.299f*5,.587f*5,.114f*5,0f,-510f,.299f*5,.587f*5,.114f*5,0f,-510f,.299f*5,.587f*5,.114f*5,0f,-510f,0f,0f,0f,1f,0f)))
+    else->null
+}
+
 @Composable private fun PaperPreview(modifier:Modifier){
     Box(modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).border(1.dp,Color(0xFFD7DFDA),RoundedCornerShape(8.dp)),contentAlignment=Alignment.Center){
         Canvas(Modifier.fillMaxSize().padding(8.dp)){
@@ -740,6 +1289,17 @@ private val inkColors=listOf(Color(0xFFB52C34),Color(0xFF242729),Color.White,Col
         fun line(x1:Float,y1:Float,x2:Float,y2:Float)=drawLine(color,Offset(x1*unit,y1*v),Offset(x2*unit,y2*v),strokeWidth=1.9f*unit,cap=StrokeCap.Round)
         fun path(vararg coordinates:Float){val p=Path();p.moveTo(coordinates[0]*unit,coordinates[1]*v);for(i in 2 until coordinates.size step 2)p.lineTo(coordinates[i]*unit,coordinates[i+1]*v);drawPath(p,color,style=Stroke(1.9f*unit,cap=StrokeCap.Round,join=StrokeJoin.Round))}
         when(kind){
+            "share"->{path(12f,16f,12f,2f,7f,7f);path(12f,2f,17f,7f);path(5f,11f,5f,21f,19f,21f,19f,11f)}
+            "merge"->{drawRoundRect(color,Offset(3*unit,3*v),Size(13*unit,13*v),CornerRadius(2*unit),style=Stroke(1.8f*unit));drawRoundRect(color,Offset(8*unit,8*v),Size(13*unit,13*v),CornerRadius(2*unit),style=Stroke(1.8f*unit))}
+            "lock"->{drawRoundRect(color,Offset(5*unit,10*v),Size(14*unit,11*v),CornerRadius(2*unit),style=Stroke(1.8f*unit));path(8f,10f,8f,6f,10f,3f,14f,3f,16f,6f,16f,10f)}
+            "tag"->{path(3f,4f,12f,4f,21f,13f,13f,21f,3f,11f,3f,4f);drawCircle(color,1.5f*unit,Offset(7*unit,8*v))}
+            "star"->path(12f,2f,15f,9f,22f,9f,17f,14f,19f,21f,12f,17f,5f,21f,7f,14f,2f,9f,9f,9f,12f,2f)
+            "calendar"->{drawRoundRect(color,Offset(3*unit,5*v),Size(18*unit,16*v),CornerRadius(2*unit),style=Stroke(1.8f*unit));line(3f,10f,21f,10f);line(7f,2f,7f,7f);line(17f,2f,17f,7f)}
+            "photo"->{drawRoundRect(color,Offset(3*unit,4*v),Size(18*unit,16*v),CornerRadius(2*unit),style=Stroke(1.8f*unit));drawCircle(color,2*unit,Offset(8*unit,9*v));path(4f,17f,9f,12f,13f,16f,16f,12f,20f,16f)}
+            "up"->path(5f,15f,12f,8f,19f,15f)
+            "down"->path(5f,9f,12f,16f,19f,9f)
+            "sun"->{drawCircle(color,5*unit,Offset(12*unit,12*v),style=Stroke(1.8f*unit));repeat(8){rotate(it*45f,Offset(12*unit,12*v)){line(12f,2f,12f,5f)}}}
+            "moon"->{val moon=Path().apply{moveTo(15*unit,3*v);quadraticTo(7*unit,2*v,4*unit,11*v);quadraticTo(2*unit,20*v,12*unit,21*v);quadraticTo(20*unit,21*v,21*unit,13*v);quadraticTo(10*unit,15*v,15*unit,3*v)};drawPath(moon,color,style=Stroke(1.8f*unit))}
             "scan"->{path(3f,9f,3f,4f,8f,4f);path(16f,4f,21f,4f,21f,9f);path(21f,15f,21f,20f,16f,20f);path(8f,20f,3f,20f,3f,15f);line(5f,12f,19f,12f)}
             "crop"->{path(6f,3f,6f,18f,21f,18f);path(3f,6f,18f,6f,18f,21f)}
             "expand"->{path(3f,9f,3f,3f,9f,3f);path(15f,3f,21f,3f,21f,9f);path(21f,15f,21f,21f,15f,21f);path(9f,21f,3f,21f,3f,15f)}

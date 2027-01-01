@@ -15,6 +15,8 @@ import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import markvacy.*
+import androidx.compose.ui.graphics.ImageBitmap
 import markvacy.MarkvacyApp
 import markvacy.PlatformServices
 import markvacy.WorkspaceStore
@@ -47,6 +49,30 @@ private class AndroidWorkspaceStore(context: Context) : WorkspaceStore {
 }
 
 private class AndroidServices(private val activity:MainActivity):PlatformServices {
+    private val files=AndroidFiles(activity)
+    private val update=NativeUpdate(activity)
+    override val supportsUpdates=true
+    override fun installedVersion()=update.installedVersion()
+    override suspend fun checkUpdate()=update.check()
+    override suspend fun downloadUpdate(info:UpdateInfo,onProgress:(String)->Unit)=update.download(info,onProgress)
+    override val supportsFiles=true
+    override fun today()=files.date()
+    override suspend fun importDocument(kind:ImportKind,onProgress:(String)->Unit)=files.import(kind,onProgress)
+    override suspend fun loadPage(asset:PageAsset,thumbnail:Boolean)=files.load(asset,thumbnail)
+    override suspend fun exportDocument(doc:SampleDocument,recipe:SampleWatermark,format:OutputFormat,page:Int,onProgress:(String)->Unit)=files.export(doc,recipe,format,page,onProgress)
+    override suspend fun shareDocuments(docs:List<SampleDocument>,onProgress:(String)->Unit)=files.share(docs,onProgress)
+    override suspend fun cropPage(asset:PageAsset,left:Float,top:Float,right:Float,bottom:Float)=files.crop(asset,left,top,right,bottom)
+    override suspend fun cleanupUnreferenced(workspace:Workspace)=files.prune(workspace)
+    override suspend fun perspectivePage(asset:PageAsset,corners:FloatArray,filter:Int)=files.perspective(asset,corners,filter)
+    override suspend fun detectPage(asset:PageAsset)=files.detect(asset)
+    override suspend fun compressPdf(doc:SampleDocument,target:Int,onProgress:(String)->Unit)=files.compress(doc,target,onProgress)
+    override val supportsVault=true
+    override val supportsOcr=true
+    override suspend fun recognizeText(doc:SampleDocument,onProgress:(String)->Unit)=files.ocr(doc,onProgress)
+    override suspend fun backupDocuments(docs:List<SampleDocument>,password:String,onProgress:(String)->Unit)=files.backup(docs,password,onProgress)
+    override suspend fun restoreDocuments(password:String,onProgress:(String)->Unit)=files.restore(password,onProgress)
+    override suspend fun lockDocuments(docs:List<SampleDocument>,password:String,onProgress:(String)->Unit)=files.lock(docs,password,onProgress)
+    override suspend fun unlockDocument(doc:SampleDocument,password:String,onProgress:(String)->Unit)=files.unlock(doc,password,onProgress)
     private var probe:FrameProbe?=null
     private var lastAppearance:Boolean?=null
     override val motionEnabled:Boolean get() = if(Build.VERSION.SDK_INT>=26) ValueAnimator.areAnimatorsEnabled() else true
@@ -111,7 +137,7 @@ private class FrameProbe(private val window:Window) {
             fun ms(value:Long)=String.format(java.util.Locale.US,"%.1f",value/1e6)
             fun p95(list:List<Long>):String=if(list.isEmpty())"-" else ms(list.sorted()[(ceil(list.size*.95).toInt()-1).coerceIn(0,list.lastIndex)])
             return buildString {
-                appendLine("Markvacy Native 2.0.0-preview.3")
+                appendLine("Markvacy Native 2.0.0-preview.4")
                 appendLine("Android ${Build.VERSION.RELEASE} | Compose, tanpa WebView")
                 appendLine("Window FrameMetrics (bukan FPS presentasi)")
                 appendLine("Frame: ${total.size} | callback terlewat: $dropped")

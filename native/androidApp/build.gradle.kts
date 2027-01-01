@@ -10,13 +10,15 @@ android {
     buildToolsVersion = "36.0.0"
     defaultConfig {
         // Deliberately independent of the installed production application!
-        applicationId = if (isolatedLayoutPreview.get()) "web.id.askstudio.markvacy.nativepreview.layout" else "web.id.askstudio.markvacy.nativepreview"
-        manifestPlaceholders["previewLabel"] = if (isolatedLayoutPreview.get()) "Markvacy Layout Preview" else "Markvacy Native"
+        applicationId = "web.id.askstudio.markvacy.nativepreview.full"
+        manifestPlaceholders["previewLabel"] = "Markvacy Native Preview"
         minSdk = 24
         targetSdk = 35
-        versionCode = 3
-        versionName = "2.0.0-preview.3"
+        versionCode = 4
+        versionName = "2.0.0-preview.4"
+        ndk { abiFilters += "arm64-v8a" }
     }
+    packaging { jniLibs { useLegacyPackaging = true } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -31,6 +33,8 @@ android {
 }
 kotlin { jvmToolchain(17) }
 dependencies {
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    testImplementation("junit:junit:4.13.2")
     implementation(project(":shared"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     implementation("androidx.activity:activity-compose:1.10.1")
