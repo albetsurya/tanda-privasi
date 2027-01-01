@@ -288,7 +288,7 @@ class AppUiTest {
         onNodeWithText("Preset").performClick()
         onNodeWithText("Lamaran kerja").performClick()
         onNodeWithTag("purpose").assertTextContains("Hanya untuk lamaran kerja")
-        onNodeWithText("Pilih tanggal").performClick()
+        onNodeWithText("Pilih tanggal").performScrollTo().performClick()
         onNodeWithText("Hari ini").performClick()
         onNodeWithText("1 Jan 2027").assertExists()
         val canvas=onNodeWithTag("editorCanvas").fetchSemanticsNode().boundsInRoot

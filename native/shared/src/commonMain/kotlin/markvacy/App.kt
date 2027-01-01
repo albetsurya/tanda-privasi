@@ -1099,7 +1099,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
     fun go(page:Int){scope.launch{if(motion)pager.animateScrollToPage(page)else pager.scrollToPage(page)}}
     val canCrop=services.supportsFiles&&!d.isSample
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=PageInset)){
-        val panelHeight=minOf(294.dp,maxHeight*.43f)
+        val panelHeight=minOf(328.dp,maxHeight*.47f)
         Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
             Box(Modifier.weight(1f).fillMaxWidth().testTag("editorCanvas").pointerInput(tab){if(tab>=0)detectTapGestures(onTap={dismissInspector()})},contentAlignment=Alignment.Center){
                 HorizontalPager(pager,Modifier.fillMaxSize(),pageSpacing=12.dp){page->
@@ -1129,6 +1129,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                 var dragY by remember { mutableFloatStateOf(0f) }
                 var settleJob by remember { mutableStateOf<Job?>(null) }
                 val scroll=rememberScrollState()
+                LaunchedEffect(tab){if(tab>=0)scroll.scrollTo(0)}
                 val threshold=with(LocalDensity.current){68.dp.toPx()}
                 val flick=with(LocalDensity.current){850.dp.toPx()}
                 val currentDismiss by rememberUpdatedState(::dismissInspector)
@@ -1155,7 +1156,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                 DisposableEffect(Unit){onDispose{settleJob?.cancel()}}
                 Column(Modifier.fillMaxWidth().height(panelHeight).graphicsLayer{translationY=dragY}.clip(RoundedCornerShape(24.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(24.dp)).testTag("editorInspector")){
                     Box(Modifier.fillMaxWidth().height(34.dp).testTag("editorHandle").draggable(dragState,Orientation.Vertical,onDragStarted={settleJob?.cancel()},onDragStopped={finishDrag(it)}).clickable(role=Role.Button,onClick={dismissInspector()}).semantics{contentDescription="Tutup pengaturan"},contentAlignment=Alignment.Center){Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(p.line))}
-                    Column(Modifier.weight(1f).nestedScroll(nested).verticalScroll(scroll).padding(horizontal=16.dp).padding(bottom=12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+                    Column(Modifier.weight(1f).nestedScroll(nested).verticalScroll(scroll).padding(horizontal=16.dp).padding(bottom=12.dp),verticalArrangement=Arrangement.spacedBy(if((if(tab>=0)tab else lastTab)==0)4.dp else 7.dp)){
                         when(if(tab>=0)tab else lastTab){
                             0->WatermarkContent(draft,onChange,services.today())
                             1->WatermarkStyle(draft,onChange)
@@ -1214,9 +1215,9 @@ private fun SampleWatermark.ink():Color=if(color==5)Color(customHex.removePrefix
     val p=LocalPalette.current
     var preset by remember{mutableStateOf(false)}
     var dateOpen by remember{mutableStateOf(false)}
-    Text("Isi watermark",fontSize=14.sp,color=p.muted,fontWeight=FontWeight.Medium)
+    Text("Isi watermark",fontSize=14.sp,lineHeight=18.sp,color=p.muted,fontWeight=FontWeight.Medium)
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-        Text("Tujuan penggunaan",Modifier.weight(1f),fontSize=14.sp,fontWeight=FontWeight.Medium)
+        Text("Tujuan penggunaan",Modifier.weight(1f),fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.Medium)
         Box{TextAction("Preset",horizontalPadding=6.dp){preset=true}
             DropdownMenu(expanded=preset,onDismissRequest={preset=false}){
                 listOf("Lamaran kerja","Verifikasi identitas","Pembukaan rekening","Administrasi","Pengajuan sewa","Pengajuan kredit").forEach{
@@ -1227,13 +1228,13 @@ private fun SampleWatermark.ink():Color=if(color==5)Color(customHex.removePrefix
     }
     CleanField(draft.purpose,{onChange(draft.copy(purpose=it.take(160)))},"Hanya untuk verifikasi pendaftaran",Modifier.fillMaxWidth(),"purpose","clearPurpose")
     HorizontalDivider(color=p.line.copy(alpha=.5f))
-    Text("Penerima (opsional)",fontSize=14.sp,fontWeight=FontWeight.Medium)
+    Text("Penerima (opsional)",fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.Medium)
     CleanField(draft.recipient,{onChange(draft.copy(recipient=it.take(80)))},"Nama perusahaan atau instansi",Modifier.fillMaxWidth(),"recipient","clearRecipient")
     HorizontalDivider(color=p.line.copy(alpha=.5f))
-    Text("Tanggal",fontSize=14.sp,fontWeight=FontWeight.Medium)
+    Text("Tanggal",fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.Medium)
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
         SelectField(if(draft.date.isNotEmpty())displayDate(draft.date)else "Pilih tanggal",Modifier.weight(1f),"calendar"){dateOpen=true}
-        Text("Kapital",fontSize=14.sp,fontWeight=FontWeight.Medium)
+        Text("Kapital",fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.Medium)
         Switch(draft.uppercase,{onChange(draft.copy(uppercase=it))},colors=SwitchDefaults.colors(checkedTrackColor=p.primary))
     }
     if(dateOpen)DatePickerDialog(draft.date,today,{dateOpen=false},{onChange(draft.copy(date=it));dateOpen=false})
