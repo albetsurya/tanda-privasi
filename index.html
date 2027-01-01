@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="markvacy-web-revision" content="20270101072006">
+<meta name="markvacy-web-revision" content="20270101072825">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" id="themeColor" content="#f5f5f7">
 <script>
@@ -1596,6 +1596,19 @@ body[data-native=true] dialog[data-motion-kind=popover][data-native-motion]{
 body[data-native=true] dialog[data-motion-kind=popover][data-native-motion=exit]{
  pointer-events:none
 }
+/* Render Android anchored menus inside the active screen. A transparent hit
+   shield blocks the underlying screen without a second native top-layer or
+   full-screen animated backdrop. */
+body[data-native=true] .inline-popover-shield{
+ position:fixed;inset:0;width:auto!important;height:auto;margin:0!important;
+ background:transparent;z-index:59;touch-action:none
+}
+body[data-native=true] dialog[data-inline-popover]{
+ z-index:60;margin:0!important;isolation:isolate
+}
+body[data-native=true] #libraryDialog>.inline-popover-shield{position:absolute}
+body[data-native=true] #libraryDialog>dialog[data-inline-popover]{position:absolute}
+body[data-native=true] dialog[data-inline-popover][data-native-motion=exit]{pointer-events:none}
 @media(prefers-reduced-motion:reduce){
  body[data-native=true] dialog[data-motion-kind=popover][data-native-motion]{will-change:auto}
 }
@@ -2249,7 +2262,7 @@ function placeSourceFab(){
  const r=fab.getBoundingClientRect();d.style.setProperty('--source-fab-right',Math.max(8,innerWidth-r.left-r.width/2-fab.offsetWidth/2)+'px');d.style.setProperty('--source-fab-bottom',Math.max(6,innerHeight-r.top-r.height/2-fab.offsetHeight/2)+'px')
 }
 window.addEventListener('resize',()=>{if($('sourceSheet').open)placeSourceFab()});
-let sourceReturn=null;async function openSource(e,collection=false){if(busy||libBusy||openingRecord)return;const trigger=e.currentTarget,inLibrary=collection||lib.open;if(!inLibrary&&hasImage&&editorDirty&&!await askConfirmation('Ganti dokumen?','Perubahan yang belum disimpan akan dibuang.','Ganti',true))return;if(busy)return;sourceReturn=trigger;importFolder=inLibrary&&libFolder?{id:libFolder,name:$('libraryFolderName').textContent}:null;$('sourceNewFolder').hidden=!inLibrary||!!libFolder;$('sourceHint').textContent=importFolder?'Tambahkan ke '+importFolder.name:'Pilih file, foto, atau scan.';const anchored=inLibrary&&!$('folderNew').hidden&&$('folderNew').getClientRects().length>0;$('sourceSheet').dataset.fabSource=String(anchored);$('sourceCancel').setAttribute('aria-label',anchored?'Tutup pilihan tambah':'Batal');$('folderNew').setAttribute('aria-expanded',String(anchored));if(anchored)placeSourceFab();$('sourceSheet').showModal()}$('choose').addEventListener('click',openSource);$('emptyChoose').addEventListener('click',openSource);$('emptySample').addEventListener('click',sample);$('sourceFile').addEventListener('click',()=>{$('sourceSheet').close();selectImportInput('file')});$('sourcePhotos').addEventListener('click',()=>{$('sourceSheet').close();selectImportInput('photos')});$('sourceCancel').addEventListener('click',()=>dismissSurface($('sourceSheet')));$('sourceSheet').addEventListener('close',()=>{if($('sourceSheet').open)return;$('folderNew').setAttribute('aria-expanded','false');if(!$('newFolderDialog').open)(sourceReturn?.isConnected&&sourceReturn.offsetParent?sourceReturn:$('emptyChoose')).focus()});$('sample').addEventListener('click',sample);$('clear').addEventListener('click',async()=>{if(busy)return;if(editorDirty&&!await askConfirmation('Buang dokumen dari editor?','File yang sudah disimpan tetap ada di folder.','Buang',true))return;if(busy)return;const folder=activePath.folder||editorOrigin?.id||null;if($('editorMenu').open)$('editorMenu').close();discardEditor();showLibrary(folder)});
+let sourceReturn=null;async function openSource(e,collection=false){if(busy||libBusy||openingRecord)return;const trigger=e.currentTarget,inLibrary=collection||lib.open;if(!inLibrary&&hasImage&&editorDirty&&!await askConfirmation('Ganti dokumen?','Perubahan yang belum disimpan akan dibuang.','Ganti',true))return;if(busy)return;sourceReturn=trigger;importFolder=inLibrary&&libFolder?{id:libFolder,name:$('libraryFolderName').textContent}:null;$('sourceNewFolder').hidden=!inLibrary||!!libFolder;$('sourceHint').textContent=importFolder?'Tambahkan ke '+importFolder.name:'Pilih file, foto, atau scan.';const anchored=inLibrary&&!$('folderNew').hidden&&$('folderNew').getClientRects().length>0;$('sourceSheet').dataset.fabSource=String(anchored);$('sourceCancel').setAttribute('aria-label',anchored?'Tutup pilihan tambah':'Batal');$('folderNew').setAttribute('aria-expanded',String(anchored));if(anchored)placeSourceFab();$('sourceSheet').showModal()}$('choose').addEventListener('click',openSource);$('emptyChoose').addEventListener('click',openSource);$('emptySample').addEventListener('click',sample);$('sourceFile').addEventListener('click',()=>{$('sourceSheet').close();selectImportInput('file')});$('sourcePhotos').addEventListener('click',()=>{$('sourceSheet').close();selectImportInput('photos')});$('sourceCancel').addEventListener('click',()=>dismissSurface($('sourceSheet')));$('sourceSheet').addEventListener('close',()=>{if($('sourceSheet').open)return;$('folderNew').setAttribute('aria-expanded','false');if(!$('newFolderDialog').open)(sourceReturn?.isConnected&&sourceReturn.offsetParent?sourceReturn:$('emptyChoose')).focus()});$('sample').addEventListener('click',sample);$('clear').addEventListener('click',async()=>{if(busy)return;if(editorDirty&&!await askConfirmation('Buang dokumen dari editor?','File yang sudah disimpan tetap ada di folder.','Buang',true))return;if(busy)return;const folder=activePath.folder||editorOrigin?.id||null;if($('editorMenu').open)closeAnchoredDialog($('editorMenu'));discardEditor();showLibrary(folder)});
 for(const id of ['purpose','recipient','date','uppercase','opacity','size','angle','density','color','fontFamily','bold','italic','underline'])$(id).addEventListener('input',()=>{
  if(busy||!hasImage)return;
  watermarkEnabled=true;markDirty();before=false;render();
@@ -3015,10 +3028,10 @@ function enterSelection(ids=[]){if(libBusy||openingRecord||busy)return;const had
 function exitSelection(){selectionMode=false;selectedDocuments.clear();if(libFolder)renderCollection(collectionCache||[]);else{$('libraryTitle').textContent='Dokumen Saya';syncSelection();motionSwap($('libraryTitle'),{y:-4,duration:220});motionSwap(lib.querySelector('.library-dock'),{y:9,duration:230})}}
 function toggleDocument(id){if(selectedDocuments.has(id))selectedDocuments.delete(id);else selectedDocuments.add(id);syncSelection()}
 $('selectCancel').onclick=exitSelection;$('selectAll').onclick=()=>{if(selectedDocuments.size===selectionIds().length)selectedDocuments.clear();else selectedDocuments=new Set(selectionIds());syncSelection()};
-$('menuSelect').onclick=()=>{$('libraryMenu').close();enterSelection()};
-$('menuTrash').onclick=()=>{$('libraryMenu').close();setLibLevel('__trash__')};
-$('menuLayout').onclick=()=>{$('libraryMenu').close();showDocForm('Tampilan folder','Pilih tampilan yang nyaman.',[{id:'layout',label:'Tampilan',value:folderLayout,options:[['list','List'],['grid','Grid 2 kolom']]}],'Terapkan',async v=>{folderLayout=v.layout;try{localStorage.setItem('markvacy-folder-layout',folderLayout)}catch{}renderCollection(collectionCache||[])})};
-$('menuSort').onclick=()=>{$('libraryMenu').close();showDocForm('Urutkan dokumen','',[{id:'sort',label:'Urutan',value:docSort,options:[['newest','Terbaru'],['oldest','Terlama'],['name','Nama A–Z'],['favorite','Favorit dahulu']]}],'Terapkan',async v=>{docSort=v.sort;try{localStorage.setItem('markvacy-doc-sort',docSort)}catch{}renderCollection(collectionCache||[])})};
+$('menuSelect').onclick=()=>{closeAnchoredDialog($('libraryMenu'));enterSelection()};
+$('menuTrash').onclick=()=>{closeAnchoredDialog($('libraryMenu'));setLibLevel('__trash__')};
+$('menuLayout').onclick=()=>{closeAnchoredDialog($('libraryMenu'));showDocForm('Tampilan folder','Pilih tampilan yang nyaman.',[{id:'layout',label:'Tampilan',value:folderLayout,options:[['list','List'],['grid','Grid 2 kolom']]}],'Terapkan',async v=>{folderLayout=v.layout;try{localStorage.setItem('markvacy-folder-layout',folderLayout)}catch{}renderCollection(collectionCache||[])})};
+$('menuSort').onclick=()=>{closeAnchoredDialog($('libraryMenu'));showDocForm('Urutkan dokumen','',[{id:'sort',label:'Urutan',value:docSort,options:[['newest','Terbaru'],['oldest','Terlama'],['name','Nama A–Z'],['favorite','Favorit dahulu']]}],'Terapkan',async v=>{docSort=v.sort;try{localStorage.setItem('markvacy-doc-sort',docSort)}catch{}renderCollection(collectionCache||[])})};
 // The folder remains the same DOM node during selection, so the papers can respond continuously.
 function installFolderGestures(btn,f){
  let timer=null,start=null,suppressClick=false;
@@ -3266,7 +3279,7 @@ function lockTemporaryEditor(){
  // Never interrupt an atomic encrypted save. Lock promptly after ongoing work has drained.
  if(busy||libBusy){lockTimer=setTimeout(lockTemporaryEditor,250);return}
  const folder=activePath.folder;
- for(const id of ['saveDialog','fullPreview','inkDialog','choiceDialog','calendarDialog','editorMenu','appConfirm','sourceSheet','scanDialog','cropDialog']){const el=$(id);if(el?.open)el.close()}
+ for(const id of ['saveDialog','fullPreview','inkDialog','choiceDialog','calendarDialog','editorMenu','appConfirm','sourceSheet','scanDialog','cropDialog']){const el=$(id);if(el?.open)closeAnchoredDialog(el)}
  discardEditor();showLibrary(folder);libSay('Dokumen dikunci kembali. Perubahan yang belum disimpan dibuang.');
 }
 document.addEventListener('visibilitychange',()=>{
@@ -3513,7 +3526,7 @@ function showBackupExport(ids){showDocForm('Cadangkan terenkripsi','Simpan cadan
  if(v.password.length<12||v.password!==v.confirm)throw Error('Gunakan minimal 12 karakter dan ulangi dengan benar.');let confirmed=false;
  await docWork('Membuat cadangan…',async task=>{task.report(0,'Membaca dokumen…');const file=await createBackup(await selectedRecords(ids),v.password,task);task.report(ids.length+3,'Menyiapkan unduhan cadangan…');confirmed=await downloadFileDirect(file,({bytes,total,phase})=>task.report(ids.length+3+(total>0?Math.min(.999,bytes/total):0),phase==='finalizing'?'Menyelesaikan penulisan…':'Menyimpan cadangan…'))},{total:ids.length+4,target:ids.length+' dokumen'});downloadReadyToast('Cadangan terenkripsi siap diunduh.',lib,confirmed)
 })}
-$('menuBackupImport').onclick=()=>{$('libraryMenu').close();selectImportInput('backupFile')};
+$('menuBackupImport').onclick=()=>{closeAnchoredDialog($('libraryMenu'));selectImportInput('backupFile')};
 $('backupFile').onchange=()=>{const file=$('backupFile').files[0];$('backupFile').value='';if(!file)return;showDocForm('Pulihkan cadangan','Dokumen dipulihkan sebagai salinan ke folder baru, tanpa menimpa data saat ini.',[{id:'password',label:'Kata sandi cadangan',type:'password',required:true},{id:'folder',label:'Nama folder hasil',value:'Pulihan Markvacy',required:true}],'Pulihkan',async v=>{if(!v.folder.trim())throw Error('Isi nama folder.');await docWork('Membuka cadangan…',async task=>{await restoreBackup(file,v.password,v.folder.trim(),task);libSay('Cadangan berhasil dipulihkan.')},{total:5,target:'Cadangan terenkripsi'})})};
 async function restoreBackup(file,password,folderName,task=null){task?.report(0,'Membaca file cadangan…');if(task)await paintWork();if(file.size<52||file.size>backupLimit+1024*1024)throw Error('Ukuran cadangan tidak didukung.');const bytes=await file.arrayBuffer(),a=new Uint8Array(bytes);if(!backupMagic.every((v,i)=>a[i]===v))throw Error('Bukan cadangan Markvacy.');task?.report(1,'Menyiapkan kunci dekripsi…');if(task)await paintWork();const salt=a.slice(8,24),iv=a.slice(24,36),key=await deriveDocKey(password,salt);task?.report(2,'Mendekripsi cadangan…');if(task)await paintWork();let plain;try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:backupMagic},key,bytes.slice(36))}catch{throw Error('Kata sandi salah atau cadangan rusak.')}try{const len=new DataView(plain).getUint32(0);if(len<2||len>1024*1024||len+4>plain.byteLength)throw Error('Cadangan rusak.');const entries=JSON.parse(new TextDecoder().decode(plain.slice(4,4+len)));if(!Array.isArray(entries)||!entries.length||entries.length>100)throw Error('Cadangan tidak didukung.');let offset=4+len;const take=n=>{if(!Number.isInteger(n)||n<=0||offset+n>plain.byteLength)throw Error('Cadangan rusak.');const b=plain.slice(offset,offset+n);offset+=n;return b};const folder={id:crypto.randomUUID(),kind:'folder',name:folderName,created:Date.now()};const records=[];for(const [i,m] of entries.entries()){task?.report(3+i/entries.length,'Menyiapkan dokumen '+(i+1)+' dari '+entries.length+'…',i+' dokumen siap');if(task)await paintWork();if(typeof m.name!=='string'||!m.name.trim()||m.name.length>80||!Number.isInteger(m.pageCount)||m.pageCount<1||m.pageCount>maxPhotos)throw Error('Metadata cadangan tidak valid.');const r={id:crypto.randomUUID(),kind:'doc',folder:folder.id,name:m.name,created:Number(m.created)||Date.now(),updated:Date.now(),revision:crypto.randomUUID(),baked:!!m.baked,favorite:!!m.favorite,tag:String(m.tag||'').slice(0,80),pageCount:m.pageCount,pageSizes:Array.isArray(m.pageSizes)?m.pageSizes.map(safePageSize):null,size:0};if(m.lock){if(m.lock.salt?.length!==16||m.lock.iv?.length!==12)throw Error('Kunci cadangan tidak valid.');r.locked={version:1,salt:Uint8Array.from(m.lock.salt),iv:Uint8Array.from(m.lock.iv),ciphertext:take(m.lock.size)};r.size=m.lock.size}else{const unpack=arr=>{if(!Array.isArray(arr)||arr.length>maxPhotos)throw Error('Cadangan tidak valid.');return arr.map(([n,type])=>{if(!['image/png','image/jpeg','image/webp'].includes(type))throw Error('Tipe gambar tidak didukung.');return new Blob([take(n)],{type})})};r.pages=unpack(m.pages);if(r.pages.length!==m.pageCount)throw Error('Jumlah halaman tidak cocok.');const original=unpack(m.source);if(original.length){if(original.length!==r.pages.length)throw Error('Sumber cadangan tidak cocok.');r.sourcePages=original}r.editRecipe=m.recipe||null;r.size=[...r.pages,...original].reduce((n,b)=>n+b.size,0)}records.push(r)}if(offset!==plain.byteLength)throw Error('Cadangan rusak.');task?.report(4,'Menyimpan dokumen ke folder baru…',entries.length+' dokumen siap');if(task)await paintWork();const db=await dbOpen();let snapshot;await new Promise((resolve,reject)=>{const tx=db.transaction('records','readwrite'),st=tx.objectStore('records');let error;tx.oncomplete=resolve;tx.onabort=()=>reject(error||tx.error||Error('Pemulihan gagal.'));const q=st.getAll();q.onsuccess=()=>{const size=q.result.filter(r=>r.kind==='doc').reduce((n,r)=>n+(r.size||0),0)+records.reduce((n,r)=>n+r.size,0);if(size>250*1024*1024){error=Error('Koleksi mencapai batas 250 MB.');tx.abort();return}st.add(folder);for(const r of records)st.add(r);snapshot=[...q.result,folder,...records].map(cacheMeta)}});collectionEpoch++;applyCollectionSnapshot(snapshot,{render:false});setLibLevel(folder.id)}finally{new Uint8Array(plain).fill(0)}}
 
@@ -3719,7 +3732,7 @@ async function deleteCurrentFolder(){
  await dbOp('readwrite','delete',id);if(collectionCache)collectionCache=collectionCache.filter(r=>r.id!==id);setLibLevel(null);libSay('Folder dihapus.')}catch{libSay('Folder tidak dapat dihapus.')}finally{libBusy=false;work.finish()}
 }
 $('deleteFolder').onclick=deleteCurrentFolder;
-$('menuDeleteFolder').onclick=()=>{$('libraryMenu').close();deleteCurrentFolder()};
+$('menuDeleteFolder').onclick=()=>{closeAnchoredDialog($('libraryMenu'));deleteCurrentFolder()};
 $('newFolderForm').addEventListener('submit',async e=>{e.preventDefault();if(libBusy||folderCreating||!newFolderDialog.open)return;const name=folderNameInput.value.trim();if(!name){syncFolderPrompt();return}folderCreating=true;folderError();syncFolderPrompt();const work=beginWork('folderCreateStatus','Membuat folder…','createFolder');try{const id=crypto.randomUUID(),record={id,kind:'folder',name,created:Date.now()};await dbOp('readwrite','add',record);folderNames.set(id,name);if(collectionCache)collectionCache.push(record);folderCreated=true;newFolderDialog.close();setLibLevel(id);libSay('Folder dibuat.')}catch{folderError('Folder tidak dapat dibuat. Coba lagi.')}finally{work.finish();folderCreating=false;syncFolderPrompt();if(newFolderDialog.open)folderNameInput.focus({preventScroll:true})}});
 $('libraryMore').onclick=()=>{if(!busy&&!libBusy&&!openingRecord)$('libraryMenu').showModal()};
 $('closeLibraryMenu').onclick=()=>dismissSurface($('libraryMenu'));
@@ -3734,13 +3747,13 @@ async function goMarkvacyHome(e){
 }
 $('libraryBrand').addEventListener('click',goMarkvacyHome);
 $('menuLanding').onclick=goMarkvacyHome;$('menuEditorLanding').onclick=goMarkvacyHome;
-$('menuTheme').onclick=()=>{$('libraryMenu').close();showThemePopover($('libraryMore'))};
-$('menuPrivacy').onclick=()=>{$('libraryMenu').close();$('privacyModal').showModal()};
-$('menuSample').onclick=()=>{$('libraryMenu').close();importFolder=libFolder?{id:libFolder,name:$('libraryFolderName').textContent}:null;sample()};
+$('menuTheme').onclick=()=>{closeAnchoredDialog($('libraryMenu'));showThemePopover($('libraryMore'))};
+$('menuPrivacy').onclick=()=>{closeAnchoredDialog($('libraryMenu'));$('privacyModal').showModal()};
+$('menuSample').onclick=()=>{closeAnchoredDialog($('libraryMenu'));importFolder=libFolder?{id:libFolder,name:$('libraryFolderName').textContent}:null;sample()};
 $('editorMore').onclick=()=>$('editorMenu').showModal();
 $('closeEditorMenu').onclick=()=>dismissSurface($('editorMenu'));
-$('menuFullPreview').onclick=()=>{$('editorMenu').close();$('expand').click()};
-$('menuEditorPrivacy').onclick=()=>{$('editorMenu').close();$('privacyModal').showModal()};
+$('menuFullPreview').onclick=()=>{closeAnchoredDialog($('editorMenu'));$('expand').click()};
+$('menuEditorPrivacy').onclick=()=>{closeAnchoredDialog($('editorMenu'));$('privacyModal').showModal()};
 $('editorClearSlot').append($('clear'));
 $('clear').querySelector('span').textContent='Buang dari editor';
 
@@ -3834,7 +3847,7 @@ async function openSaveDialog(asNew=false){
  }catch{if(saveDialog.open&&version===saveLoadVersion)$('saveStatus').textContent='Penyimpanan lokal tidak tersedia. Gunakan browser biasa.'; }finally{work.finish();if(saveDialog.open&&version===saveLoadVersion){lockSaveFields(false);syncSaveConfirmation()}}
 }
 $('saveEditor').onclick=()=>openSaveDialog(false);
-$('menuSaveNew').onclick=()=>{$('editorMenu').close();openSaveDialog(true)};
+$('menuSaveNew').onclick=()=>{closeAnchoredDialog($('editorMenu'));openSaveDialog(true)};
 $('saveFolder').onchange=()=>{$('saveNewFolderWrap').hidden=$('saveFolder').value!=='__new__';if(!$('saveNewFolderWrap').hidden)$('saveNewFolder').focus();syncSaveConfirmation()};
 $('saveCopy').onchange=$('saveOriginal').onchange=$('saveUpdate').onchange=$('saveNew').onchange=()=>{updateSaveMode({rename:true});syncSaveConfirmation()};
 $('saveName').addEventListener('input',syncSaveConfirmation);$('saveNewFolder').addEventListener('input',syncSaveConfirmation);
@@ -3942,14 +3955,62 @@ $('closeScan').onclick=closeScanSafely;
 $('scanDialog').addEventListener('cancel',e=>{e.preventDefault();closeScanSafely()});
 const legacyDismissals=new WeakMap();
 const nativePopoverTracks=new WeakMap();
+const inlineMenuIds=new Set(['libraryMenu','editorMenu','themeDialog']);
+const inlineMenuSessions=new Map();
 function usesNativePopover(d){return document.body.dataset.native==='true'&&d?.dataset.motionKind==='popover'}
+function usesInlineMenu(d){return usesNativePopover(d)&&inlineMenuIds.has(d.id)&&'inert' in HTMLElement.prototype}
+function releaseInlineMenu(d){
+ const s=inlineMenuSessions.get(d);if(!s)return;
+ inlineMenuSessions.delete(d);
+ s.shield.remove();
+ for(const el of s.blocked)el.inert=false;
+ if(d.id==='libraryMenu')$('libraryMore').setAttribute('aria-expanded','false');
+ if(d.id==='editorMenu')$('editorMore').setAttribute('aria-expanded','false');
+ if(s.ariaModal===null)d.removeAttribute('aria-modal');else d.setAttribute('aria-modal',s.ariaModal);
+ delete d.dataset.inlinePopover;
+ if(s.next?.parentNode===s.parent)s.parent.insertBefore(d,s.next);else s.parent.append(d);
+}
+function closeAnchoredDialog(d,result){
+ if(!d?.open){if(d)releaseInlineMenu(d);return}
+ d.close(result);releaseInlineMenu(d)
+}
+function showAnchoredDialog(d){
+ if(!usesInlineMenu(d)){d.showModal();return}
+ // A context menu never stacks on another inline context menu.
+ for(const other of [...inlineMenuSessions.keys()])if(other!==d)closeAnchoredDialog(other);
+ const host=lib.open?lib:document.body,parent=d.parentNode,next=d.nextSibling;
+ const shield=document.createElement('div');shield.className='inline-popover-shield';shield.setAttribute('aria-hidden','true');
+ const blocked=[...host.children].filter(el=>el!==d&&!el.inert&&!el.matches('script,style,link,template,dialog:not([open])'));
+ const s={host,parent,next,shield,blocked,ariaModal:d.getAttribute('aria-modal')};
+ inlineMenuSessions.set(d,s);host.append(shield,d);
+ for(const el of blocked)el.inert=true;
+ d.dataset.inlinePopover='';d.setAttribute('aria-modal','true');
+ let press=null;
+ shield.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0)press={id:e.pointerId,x:e.clientX,y:e.clientY}});
+ shield.addEventListener('pointermove',e=>{if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12)press=null});
+ shield.addEventListener('pointercancel',()=>{press=null});
+ shield.addEventListener('pointerup',e=>{if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<=12){press=null;e.preventDefault();dismissSurface(d)}else press=null});
+ shield.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});
+ try{d.show()}catch(e){releaseInlineMenu(d);d.showModal()}
+}
+document.addEventListener('keydown',e=>{
+ const d=topOverlay();if(!d||!inlineMenuSessions.has(d))return;
+ if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dismissSurface(d);return}
+ if(e.key!=='Tab')return;
+ const visible=[...d.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],[tabindex]:not([tabindex="-1"])')].filter(el=>!el.hidden&&el.getClientRects().length>0&&el.tabIndex>=0);
+ if(!visible.length){e.preventDefault();return}
+ const first=visible[0],last=visible.at(-1),focus=document.activeElement;
+ if(e.shiftKey&&(focus===first||!d.contains(focus))){e.preventDefault();last.focus({preventScroll:true})}
+ else if(!e.shiftKey&&(focus===last||!d.contains(focus))){e.preventDefault();first.focus({preventScroll:true})}
+},true);
+lib.addEventListener('close',()=>{if(!lib.open)for(const [d,s] of [...inlineMenuSessions])if(s.host===lib)closeAnchoredDialog(d)});
 function clearNativePopover(d){
  const a=nativePopoverTracks.get(d);nativePopoverTracks.delete(d);delete d.dataset.nativeMotion;a?.cancel()
 }
 function animateNativePopover(d,exit=false,result){
  if(!d.open)return;
  if(exit&&d.dataset.nativeMotion==='exit')return;
- if(motionPreference.matches||!d.animate||document.hidden){clearNativePopover(d);if(exit)d.close(result);return}
+ if(motionPreference.matches||!d.animate||document.hidden){clearNativePopover(d);if(exit)closeAnchoredDialog(d,result);return}
  const start='translate3d(0,-3px,0) scale(.88)',end='translate3d(0,0,0) scale(1)';
  // Capture only when reversing an animation already in flight.
  const from=nativePopoverTracks.has(d)?getComputedStyle(d).transform:(exit?end:start);
@@ -3960,7 +4021,7 @@ function animateNativePopover(d,exit=false,result){
  nativePopoverTracks.set(d,a);
  a.finished.then(()=>{
   if(nativePopoverTracks.get(d)!==a)return;
-  if(exit&&d.open)d.close(result);
+  if(exit&&d.open)closeAnchoredDialog(d,result);
   clearNativePopover(d)
  },()=>{});
 }
@@ -3982,7 +4043,7 @@ function dismissSurface(d,result){
 document.querySelectorAll('dialog[data-motion-kind]').forEach(d=>{
  d.addEventListener('cancel',e=>{if(e.defaultPrevented)return;if(usesNativePopover(d)){e.preventDefault();dismissOverlay(d,'back');return}if(motionPreference.matches||CSS.supports('transition-behavior','allow-discrete')&&CSS.supports('overlay','auto'))return;if(['libraryDialog','scanDialog','fullPreview','newFolderDialog','pageToolsDialog','compressDialog','ocrDialog','redactDialog','saveDialog','exportDialog','importDialog','docForm','cropDialog'].includes(d.id))return;e.preventDefault();dismissOverlay(d,'back')});
  d.addEventListener('pointerdown',e=>{if(!legacyDismissals.has(d)||e.target===d)return;const a=legacyDismissals.get(d);legacyDismissals.delete(d);delete d.dataset.legacyClosing;a.cancel()},true);
- d.addEventListener('close',()=>{if(!d.open)clearNativePopover(d);const a=legacyDismissals.get(d);if(a){legacyDismissals.delete(d);delete d.dataset.legacyClosing;a.cancel()}});
+ d.addEventListener('close',()=>{if(!d.open){clearNativePopover(d);releaseInlineMenu(d)}const a=legacyDismissals.get(d);if(a){legacyDismissals.delete(d);delete d.dataset.legacyClosing;a.cancel()}});
 });
 function dismissOverlay(d,reason='back'){
  if(!d?.open||d===lib)return false;
@@ -4057,7 +4118,8 @@ function positionPopover(menu,trigger){
  let top=a.bottom+8,origin='top';
  if(top+height>bottomEdge&&a.top-height-8>=topEdge){top=a.top-height-8;origin='bottom'}
  else if(top+height>bottomEdge){menu.style.maxHeight=Math.max(90,bottomEdge-top)+'px';top=Math.max(topEdge,Math.min(top,bottomEdge-menu.offsetHeight))}
- menu.style.left=left+'px';menu.style.top=top+'px';
+ const host=inlineMenuSessions.get(menu)?.host,originRect=host===lib?host.getBoundingClientRect():null;
+ menu.style.left=(left-(originRect?.left||0))+'px';menu.style.top=(top-(originRect?.top||0))+'px';
  menu.style.setProperty('--menu-origin',Math.min(width,Math.max(12,a.left+a.width/2-left))+'px '+origin);
 }
 function animateAnchoredSurface(menu){
@@ -4069,7 +4131,7 @@ function animateAnchoredSurface(menu){
 }
 function openPopover(menu,trigger){
  if(menu.open){dismissSurface(menu);return}
- menu.removeAttribute('data-positioned');menu.showModal();positionPopover(menu,trigger);animateAnchoredSurface(menu);
+ menu.removeAttribute('data-positioned');showAnchoredDialog(menu);positionPopover(menu,trigger);animateAnchoredSurface(menu);
  trigger.setAttribute('aria-expanded','true');
  const first=[...menu.querySelectorAll('button')].find(b=>!b.hidden&&b.offsetParent!==null&&!b.disabled);first?.focus({preventScroll:true})
 }
@@ -4081,7 +4143,7 @@ for(const [menu,trigger] of popovers){
 const themePopover=$('themeDialog');let themeAnchor=null;
 function showThemePopover(anchor){
  if(themePopover.open)return;
- themeAnchor=anchor;themePopover.removeAttribute('data-positioned');themePopover.showModal();
+ themeAnchor=anchor;themePopover.removeAttribute('data-positioned');showAnchoredDialog(themePopover);
  positionPopover(themePopover,anchor);animateAnchoredSurface(themePopover);
  themePopover.querySelector('[data-theme-choice][aria-pressed=true]')?.focus({preventScroll:true});
 }
@@ -4258,7 +4320,7 @@ for(const b of cropFrame.querySelectorAll('[data-crop-corner]')){
 cropFrame.addEventListener('pointerdown',e=>{if(cropBusy||e.target.closest('[data-crop-corner]'))return;const p=cropCoord(e),g=cropDraft;if(p.x<g.x||p.x>g.x+g.w||p.y<g.y||p.y>g.y+g.h)return;cropFrame.setPointerCapture(e.pointerId);cropDrag={id:e.pointerId,kind:'area',start:p,rect:{...g}}});
 cropFrame.addEventListener('pointermove',e=>{if(cropDrag?.id!==e.pointerId||cropDrag.kind!=='area')return;const p=cropCoord(e),g=cropDrag.rect;cropDraft={x:Math.max(0,Math.min(1-g.w,g.x+p.x-cropDrag.start.x)),y:Math.max(0,Math.min(1-g.h,g.y+p.y-cropDrag.start.y)),w:g.w,h:g.h};renderCrop()});
 for(const type of ['pointerup','pointercancel'])cropFrame.addEventListener(type,e=>{if(cropDrag?.id===e.pointerId)cropDrag=null});
-$('cropOpen').onclick=openCrop;$('menuCrop').onclick=()=>{$('editorMenu').close();openCrop()};
+$('cropOpen').onclick=openCrop;$('menuCrop').onclick=()=>{closeAnchoredDialog($('editorMenu'));openCrop()};
 $('cropCancel').onclick=()=>{if(!cropBusy)dismissSurface(cropDialog)};$('cropReset').onclick=()=>{if(!cropBusy){cropDraft=fullCrop();renderCrop()}};cropDialog.addEventListener('cancel',e=>{if(cropBusy)e.preventDefault()});
 $('cropApply').onclick=async()=>{if(!cropDraft||cropBusy)return;cropBusy=true;const work=beginWork('cropSize','Menerapkan crop…','cropApply',{delay:0});$('cropCancel').disabled=$('cropReset').disabled=true;try{await paintWork();const current=cropForPage(),g=cropGeometry(base,cropDraft),key=photos.length?photoIndex:0;if(g.w===base.width&&g.h===base.height&&g.x===0&&g.y===0)photoCrops.delete(key);else photoCrops.set(key,{...cropDraft});if(JSON.stringify(current)!==JSON.stringify(cropForPage()))markDirty();before=false;render();cropDialog.close();say('Crop diterapkan. Sumber asli tidak diubah.')}catch{ $('cropSize').textContent='Crop gagal diterapkan. Coba lagi.' }finally{work.finish();cropBusy=false;$('cropCancel').disabled=$('cropReset').disabled=false}};
 cropDialog.addEventListener('close',()=>{clearCanvasAfterDismiss(cropDialog,cropCanvas);cropDraft=null;cropDrag=null;hideCropLoupe();$('cropLoupeCanvas').getContext('2d').clearRect(0,0,256,256);if(!$('cropOpen').hidden)$('cropOpen').focus({preventScroll:true})});
@@ -4336,7 +4398,7 @@ async function checkAPKUpdate(){
  finally{clearTimeout(timeout);work.finish();releaseChecking=false;renderRelease(failed)}
 }
 function showAPKUpdate(){if(!isNativeWorkspace)return;updateDialog.showModal();renderRelease();startTransferPolling();checkAPKUpdate()}
-$('menuAppUpdate').onclick=()=>{$('libraryMenu').close();showAPKUpdate()};
+$('menuAppUpdate').onclick=()=>{closeAnchoredDialog($('libraryMenu'));showAPKUpdate()};
 $('apkUpdateBannerButton').onclick=showAPKUpdate;
 $('apkUpdateClose').onclick=()=>dismissSurface(updateDialog);
 $('apkUpdateRetry').onclick=checkAPKUpdate;
@@ -4439,6 +4501,7 @@ function finishMotionProbe(){
   'APK: '+nativeVersion,
   'Viewport: '+innerWidth+' × '+innerHeight+' CSS px | DPR '+devicePixelRatio,
   'Reduced motion: '+(motionPreference.matches?'ya':'tidak')+' | Overlay diskret: '+(CSS.supports('transition-behavior','allow-discrete')&&CSS.supports('overlay','auto')?'ya':'tidak'),
+  'Jalur popover: '+(usesInlineMenu($('libraryMenu'))?'inline layar aktif':'dialog top-layer'),
   'Jeda callback RAF (bukan FPS GPU); p95/max dalam ms.',''];
  for(const s of p.samples){
   const tasks=p.longTasks.filter(e=>e.start>=s.start&&e.start<s.end);
@@ -4512,7 +4575,7 @@ for(const id of Object.keys(motionProbeDialogNames))probeMutation.observe($(id),
 for(const [menuId,id] of [['libraryMenu','menuMotionProbe'],['editorMenu','menuEditorMotionProbe']]){
  const menu=$(menuId),b=document.createElement('button');b.id=id;b.type='button';b.className='context-action';
  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-6 4 12 3-6h4"/></svg><span>Uji kelancaran</span>';
- menu.insertBefore(b,menu.querySelector(menuId==='libraryMenu'?'#menuTheme':'#menuEditorPrivacy'));b.onclick=()=>{menu.close();showMotionProbe()};
+ menu.insertBefore(b,menu.querySelector(menuId==='libraryMenu'?'#menuTheme':'#menuEditorPrivacy'));b.onclick=()=>{closeAnchoredDialog(menu);showMotionProbe()};
 }
 $('motionProbeStart').onclick=startMotionProbe;
 $('motionProbeClose').onclick=()=>{if(motionProbe?.controlRunning)finishMotionProbe();dismissSurface(motionProbeDialog)};

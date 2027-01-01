@@ -32,15 +32,21 @@ try{
  for(const [theme,native,reduced] of [['dark',true,false],['light',true,false],['dark',true,true],['light',false,false]]){
   const {p,errors}=await setup('/app',theme,native,reduced);
   await p.locator('#libraryMore').click();
-  const data=await p.locator('#libraryMenu').evaluate(d=>({open:d.open,native:d.dataset.nativeMotion||'',transition:getComputedStyle(d).transitionProperty,animations:d.getAnimations().map(a=>a.effect?.getKeyframes().map(k=>Object.keys(k)))}));
+  const data=await p.locator('#libraryMenu').evaluate(d=>({open:d.open,native:d.dataset.nativeMotion||'',transition:getComputedStyle(d).transitionProperty,animations:d.getAnimations().map(a=>a.effect?.getKeyframes().map(k=>Object.keys(k))),modal:d.matches(':modal'),parent:d.parentElement.id,inert:$('savedList').inert}));
+  if(native){assert.equal(data.modal,false);assert.equal(data.parent,'libraryDialog');assert.equal(data.inert,true);assert.equal(await p.locator('.inline-popover-shield').count(),1)}
+  else{assert.equal(data.modal,true);assert.equal(data.inert,false)}
   if(native&&!reduced){assert.equal(data.transition,'none');assert.equal(data.native,'enter');assert.ok(data.animations.some(a=>a.every(k=>k.includes('transform'))));}
   if(reduced||!native)assert.equal(data.native,'');
   await p.waitForTimeout(300);assert.ok(await p.locator('#menuLayout').isVisible());
   await p.screenshot({path:'/tmp/mv-popover-'+theme+'-'+native+'-'+reduced+'.png'});
-  await p.mouse.click(5,500);await p.locator('#libraryMenu').waitFor({state:'hidden'});assert.equal(await p.locator('#libraryMore').getAttribute('aria-expanded'),'false');
+  if(native){await p.locator('#menuSample').focus();await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.id),'menuSelect');}
+  await p.mouse.click(5,500);await p.locator('#libraryMenu').waitFor({state:'hidden'});assert.equal(await p.locator('#libraryMore').getAttribute('aria-expanded'),'false');assert.equal(await p.locator('.inline-popover-shield').count(),0);assert.equal(await p.locator('#savedList').evaluate(e=>e.inert),false);
+  if(native){
+   await p.locator('#libraryMore').click();await p.waitForTimeout(300);const add=await p.locator('#folderNew').boundingBox();await p.mouse.click(add.x+add.width/2,add.y+add.height/2);await p.locator('#libraryMenu').waitFor({state:'hidden'});assert.equal(await p.locator('#sourceSheet').evaluate(d=>d.open),false);
+  }
   await p.locator('#libraryMore').click();await p.keyboard.press('Escape');await p.locator('#libraryMenu').waitFor({state:'hidden'});
-  await p.locator('#libraryMore').click();await p.locator('#menuTheme').click();await p.locator('#themeDialog').waitFor();await p.locator('#closeTheme').click();await p.locator('#themeDialog').waitFor({state:'hidden'});
-  await p.locator('#libraryMore').click();await p.locator('#menuSample').click();await p.locator('#editorTop').waitFor();await p.locator('#libraryDialog').waitFor({state:'hidden'});await p.locator('#editorMore').click();await p.locator('#editorMenu').waitFor();await p.evaluate(()=>window.__tandaCloseTop());await p.locator('#editorMenu').waitFor({state:'hidden'});
+  await p.locator('#libraryMore').click();await p.locator('#menuTheme').click();await p.locator('#themeDialog').waitFor();if(native)assert.equal(await p.locator('#themeDialog').evaluate(d=>d.matches(':modal')),false);await p.locator('#closeTheme').click();await p.locator('#themeDialog').waitFor({state:'hidden'});
+  await p.locator('#libraryMore').click();await p.locator('#menuSample').click();await p.locator('#editorTop').waitFor();await p.locator('#libraryDialog').waitFor({state:'hidden'});await p.locator('#editorMore').click();await p.locator('#editorMenu').waitFor();if(native)assert.equal(await p.locator('#editorMenu').evaluate(d=>d.matches(':modal')),false);await p.evaluate(()=>window.__tandaCloseTop());await p.locator('#editorMenu').waitFor({state:'hidden'});
   await p.locator('[data-dock-step="1"]').click();await p.locator('[data-style-choice="angle"]').click();await p.locator('#densityPicker').click();
   await p.locator('#choiceDialog[data-positioned]').waitFor();await p.getByRole('button',{name:'Rapat',exact:true}).click();assert.equal(await p.locator('#density').inputValue(),'dense');
   assert.deepEqual(errors,[]);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
