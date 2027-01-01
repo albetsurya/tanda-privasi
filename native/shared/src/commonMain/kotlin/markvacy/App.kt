@@ -408,7 +408,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                 val f=workspace.folders.find{it.id==r.folder}
                                 val d=f?.documents?.find{it.id==r.document}
                                 Column(Modifier.fillMaxWidth().height(NavHeight).background(p.bg),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
-                                    Text(if(r.trash)"Baru dihapus" else d?.name?:f?.name?:"Dokumen Saya",style=uiType(TypeRole.Navigation),maxLines=1,overflow=TextOverflow.Ellipsis)
+                                    Text(if(r.trash)"Baru dihapus" else d?.name?:f?.name?:"Dokumen Saya",style=uiType(TypeRole.Navigation),maxLines=if(LargeType&&d==null)2 else 1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)
                                     if(d!=null&&f!=null)Text("Dokumen › ${f.name}",style=uiType(TypeRole.Metadata),color=p.muted,maxLines=1,overflow=TextOverflow.Ellipsis)
                                 }
                             }
@@ -498,12 +498,12 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
                                     DockAction("folder","Pulihkan",item,selection.isNotEmpty()&&workspace.folders.isNotEmpty(),color=p.accent){openMove()}
                                     DockAction("trash","Hapus tetap",item,selection.isNotEmpty(),color=p.danger,tag="delete"){overlay=Overlay.Delete}
                                 }else if(r.folder!=null||r.trash){
-                                    DockAction("share","Bagikan",item,selection.isNotEmpty()&&services.supportsFiles&&selectedDocuments.none{it.isLocked},color=p.accent){runWork("Menyiapkan PDF…"){progress->services.shareDocuments(selectedDocuments,progress)}}
-                                    DockAction("folder","Pindah/Salin",item,selection.isNotEmpty()&&workspace.folders.isNotEmpty(),color=p.accent){openMove()}
-                                    if(selection.size>1)DockAction("merge","Gabung PDF",item,enabled=selectedDocuments.none{it.isLocked}&&selectedDocuments.map{it.isSample}.distinct().size==1,color=p.accent){overlay=Overlay.Merge}
-                                    else DockAction("edit","Ubah nama",item,selection.size==1,color=p.accent){input=selectedDocuments.first().name;overlay=Overlay.RenameDocument}
-                                    DockAction("trash","Hapus",item,selection.isNotEmpty(),color=p.danger,tag="delete"){overlay=Overlay.Delete}
-                                    DockAction("more","Lainnya",item,selection.isNotEmpty(),color=p.accent){overlay=Overlay.SelectionMore}
+                                    DockAction("share","Bagikan",item,selection.isNotEmpty()&&services.supportsFiles&&selectedDocuments.none{it.isLocked},color=p.accent,twoLine=true){runWork("Menyiapkan PDF…"){progress->services.shareDocuments(selectedDocuments,progress)}}
+                                    DockAction("folder","Pindah/Salin",item,selection.isNotEmpty()&&workspace.folders.isNotEmpty(),color=p.accent,twoLine=true){openMove()}
+                                    if(selection.size>1)DockAction("merge","Gabung PDF",item,enabled=selectedDocuments.none{it.isLocked}&&selectedDocuments.map{it.isSample}.distinct().size==1,color=p.accent,twoLine=true){overlay=Overlay.Merge}
+                                    else DockAction("edit","Ubah nama",item,selection.size==1,color=p.accent,twoLine=true){input=selectedDocuments.first().name;overlay=Overlay.RenameDocument}
+                                    DockAction("trash","Hapus",item,selection.isNotEmpty(),color=p.danger,tag="delete",twoLine=true){overlay=Overlay.Delete}
+                                    DockAction("more","Lainnya",item,selection.isNotEmpty(),color=p.accent,twoLine=true){overlay=Overlay.SelectionMore}
                                 }else{
                                     DockAction("edit","Ubah nama",item,selection.size==1,tag="rename"){openRename(selection.first())}
                                     DockAction("trash","Hapus",item,selection.isNotEmpty(),color=p.danger,tag="delete"){overlay=Overlay.Delete}
@@ -1206,7 +1206,7 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
         if(busy)RadialProgress(Modifier.size(20.dp),"Menyimpan") else Text(text,style=uiType(TypeRole.Action),color=if(enabled)Color.White else p.muted,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
-@Composable private fun DockAction(icon:String,label:String,modifier:Modifier=Modifier,enabled:Boolean=true,selected:Boolean=false,color:Color=LocalPalette.current.text,tag:String?=null,primary:Boolean=false,onClick:()->Unit){
+@Composable private fun DockAction(icon:String,label:String,modifier:Modifier=Modifier,enabled:Boolean=true,selected:Boolean=false,color:Color=LocalPalette.current.text,tag:String?=null,primary:Boolean=false,twoLine:Boolean=false,onClick:()->Unit){
     val p=LocalPalette.current
     val source=remember{MutableInteractionSource()};val pressed by source.collectIsPressedAsState();val focused by source.collectIsFocusedAsState()
     val scale by animateFloatAsState(if(pressed&&enabled).95f else 1f,spatialSpring(LocalMotion.current,1000f),label="dock press")
@@ -1216,7 +1216,13 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
         .clickable(enabled=enabled,role=Role.Button,interactionSource=source,indication=null,onClick=onClick)
         .semantics{contentDescription=if(enabled)label else "$label (belum tersedia dalam pratinjau)";this.selected=selected}.padding(vertical=5.dp)
     Column(if(tag==null)m else m.testTag(tag),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-        Glyph(icon,tint,Modifier.size(IconSize));Text(label,color=tint,style=uiType(if(selected||primary)TypeRole.DockActive else TypeRole.Dock),maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)
+        Glyph(icon,tint,Modifier.size(IconSize))
+        val wrap=twoLine&&!LargeType
+        val visibleLabel=if(wrap)when(label){"Pindah/Salin"->"Pindah/\nSalin";"Gabung PDF"->"Gabung\nPDF";"Ubah nama"->"Ubah\nnama";else->label}else label
+        val labelHeight=if(wrap)with(LocalDensity.current){TypeRole.Dock.leading.toDp()*2}else 0.dp
+        Box(Modifier.fillMaxWidth().heightIn(min=labelHeight).padding(horizontal=2.dp),contentAlignment=Alignment.TopCenter){
+            Text(visibleLabel,color=tint,style=uiType(if(selected||primary)TypeRole.DockActive else TypeRole.Dock),maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)
+        }
     }
 }
 @Composable private fun SamplePreview(d:SampleDocument,draft:SampleWatermark,onChange:(SampleWatermark)->Unit,services:PlatformServices,format:OutputFormat,onFormat:(OutputFormat)->Unit,onPage:(Int)->Unit,onExport:()->Unit,autoCrop:Boolean=false,allowPanelBack:Boolean=true,onCrop:(Int,FloatArray,Int)->Unit){
@@ -1331,8 +1337,9 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
                             2->{
                                 Text("Format hasil",style=uiType(TypeRole.Label),color=p.muted)
                                 val labels=listOf("Lossless","Ukuran kecil","Semua halaman","Paket PNG")
-                                OutputFormat.entries.chunked(2).forEach{pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){pair.forEach{f->
-                                    Box(Modifier.weight(1f).heightIn(min=64.dp).clip(RoundedCornerShape(13.dp)).background(if(format==f)p.selected else p.secondary).border(1.dp,if(format==f)p.accent else p.line,RoundedCornerShape(13.dp)).selectable(format==f,role=Role.RadioButton,onClick={onFormat(f)}).padding(10.dp)){
+                                val cardMin=with(LocalDensity.current){maxOf(64.dp,TypeRole.Headline.leading.toDp()+TypeRole.Metadata.leading.toDp()*(if(fontScale>1.1f)2 else 1)+20.dp)}
+                                OutputFormat.entries.chunked(2).forEach{pair->Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),horizontalArrangement=Arrangement.spacedBy(7.dp)){pair.forEach{f->
+                                    Box(Modifier.weight(1f).fillMaxHeight().heightIn(min=cardMin).testTag("format-${f.name}").clip(RoundedCornerShape(13.dp)).background(if(format==f)p.selected else p.secondary).border(1.dp,if(format==f)p.accent else p.line,RoundedCornerShape(13.dp)).selectable(format==f,role=Role.RadioButton,onClick={onFormat(f)}).padding(10.dp)){
                                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){Column(Modifier.weight(1f)){Text(f.label,style=uiType(TypeRole.Headline));Text(labels[f.ordinal],style=uiType(TypeRole.Metadata),color=p.muted,maxLines=if(LargeType)3 else 2)}
                                             if(format==f)Glyph("check",p.accent,Modifier.size(18.dp))}
                                     }
