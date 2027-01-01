@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="markvacy-web-revision" content="20270101034725">
+<meta name="markvacy-web-revision" content="20270101035842">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" id="themeColor" content="#f5f5f7">
 <script>
@@ -303,7 +303,8 @@ input[type=color]{border-radius:13px;overflow:hidden}input[type=color]::-webkit-
  #step-style .row.pair>div.tool-active{display:block}
  .settings .row label{font-size:13px}.settings .note{font-size:11px;line-height:1.4}
  #fullPreview{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));border-radius:0;background:var(--bg);overflow:hidden}
- #fullPreview[open]{display:flex;flex-direction:column;gap:8px;animation:none}
+ #fullPreview{flex-direction:column;gap:8px}
+ #fullPreview[open]{display:flex;animation:none}
  #fullPreview .dialog-head{padding:0 4px;min-height:44px}
  #fullPreview .full-frame{flex:1;max-height:none;max-width:none;width:100%;padding:6px;border-radius:16px}
  #fullCanvas{max-height:100%;max-width:100%}
@@ -1402,6 +1403,16 @@ body[data-workspace=editor] #exportWork #status{width:100%;max-width:100%;min-wi
 .carousel-wait{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);min-height:44px;padding:6px 12px;border-radius:22px;background:var(--surface);white-space:nowrap}
 .carousel-wait .radial-spinner{position:relative;flex:none}
 #fullFrame.is-zoomed .carousel-pane{display:none!important}
+/* Preserve the document's geometry through the entire preview dismissal. */
+#fullPreview[data-motion-kind]{--mv-y:0px;--mv-exit:280ms}
+#fullPreview[data-preview-dismiss] #fullFrame:not(.is-zoomed){overflow:visible}
+#fullPreview[data-preview-dismiss] #fullCanvas{transform-origin:0 0}
+#fullPreview[data-preview-dismiss] > :not(#fullFrame){opacity:0;transition:opacity 100ms ease-out}
+#fullPreview[data-preview-dismiss] #fullFrame{background-color:transparent;transition:background-color 180ms ease-out}
+@media(max-width:760px){
+ #fullPreview[data-preview-dismiss]:not([open]){overflow:hidden}
+}
+
 
 </style>
 </head>
@@ -2269,7 +2280,39 @@ function toggleFullZoom(){
   fullZoom.textContent='Pas';fullZoom.setAttribute('aria-pressed','true');fullZoom.setAttribute('aria-label','Kembali ke ukuran pas');
   requestAnimationFrame(()=>{fullFrame.scrollLeft=(fullFrame.scrollWidth-fullFrame.clientWidth)/2;fullFrame.scrollTop=(fullFrame.scrollHeight-fullFrame.clientHeight)/2});
 }
-$('expand').addEventListener('click',()=>{if(!hasImage||busy)return;cancelPreviewHold();draw(fullCanvas,false);resetFullZoom();full.showModal();$('fullPageLabel').textContent=$('pageLabel').textContent;syncPreviewCompare()});
+let fullExitTimer=0,fullExitMotion=null;
+function finishFullVisual(){
+ clearTimeout(fullExitTimer);fullExitTimer=0;fullExitMotion?.cancel();fullExitMotion=null;
+ delete full.dataset.previewDismiss;
+ resetFullZoom();$('fullPageLabel').textContent='';wipePreview(fullCanvas);
+}
+function dismissFullPreview(){
+ if(!full.open)return;
+ cancelPreviewHold();
+ const moving=!!pageSwipe||!!pageSpring||busy;
+ resetPageSwipe();
+ const live=fullCanvas.getBoundingClientRect(),destination=canvas.getBoundingClientRect();
+ const discrete=CSS.supports('transition-behavior','allow-discrete')&&CSS.supports('overlay','auto');
+ const animate=!motionPreference.matches&&discrete;
+ if(animate){
+  full.dataset.previewDismiss='';
+  // Zoomed/pending pages retain their current framing and dissolve instead of snapping.
+  // On phones, the same visible document eases back into its actual editor rectangle.
+  if(innerWidth<=760&&!fullZoomed&&!moving&&hasImage&&live.width>0&&live.height>0&&destination.width>0&&destination.height>0&&fullCanvas.animate){
+   const x=destination.left-live.left,y=destination.top-live.top,sx=destination.width/live.width,sy=destination.height/live.height;
+   fullExitMotion=fullCanvas.animate([{transform:'none'},{transform:`translate(${x}px,${y}px) scale(${sx},${sy})`}],{duration:280,easing:'cubic-bezier(.22,.78,.24,1)',fill:'forwards'});
+  }
+ }
+ full.close();
+ if(animate)fullExitTimer=setTimeout(()=>{if(!full.open)finishFullVisual()},340);
+ else finishFullVisual();
+}
+$('expand').addEventListener('click',()=>{
+ if(!hasImage||busy||full.open)return;
+ finishFullVisual();cancelPreviewHold();draw(fullCanvas,false);full.showModal();
+ $('fullPageLabel').textContent=$('pageLabel').textContent;syncPreviewCompare()
+});
+
 fullZoom.addEventListener('click',toggleFullZoom);
 let fullTap=null,lastFullTap=null;
 fullCanvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary)fullTap={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};else{fullTap=null;lastFullTap=null}});
@@ -2280,9 +2323,16 @@ fullCanvas.addEventListener('pointerup',e=>{
  const now=performance.now();if(lastFullTap&&now-lastFullTap.time<320&&Math.hypot(e.clientX-lastFullTap.x,e.clientY-lastFullTap.y)<28){lastFullTap=null;toggleFullZoom()}else lastFullTap={x:e.clientX,y:e.clientY,time:now};
 });
 fullCanvas.addEventListener('dblclick',e=>{if(!e.sourceCapabilities?.firesTouchEvents)toggleFullZoom()});
-$('closeFull').addEventListener('click',()=>full.close());
-
-full.addEventListener('close',()=>{cancelPreviewHold();resetPageSwipe();resetFullZoom();clearCanvasAfterDismiss(full,fullCanvas);$('fullPageLabel').textContent='';$('expand').focus()});
+$('closeFull').addEventListener('click',dismissFullPreview);
+full.addEventListener('cancel',e=>{e.preventDefault();dismissFullPreview()});
+full.addEventListener('close',()=>{
+ // A close event can arrive after a rapid reopen. Never clear the new document.
+ if(full.open)return;
+ cancelPreviewHold();resetPageSwipe();
+ if(!full.hasAttribute('data-preview-dismiss'))finishFullVisual();
+ $('expand').focus({preventScroll:true});
+});
+motionPreference.addEventListener?.('change',()=>{if(motionPreference.matches&&!full.open)finishFullVisual()});
 const sheet=$('settingsSheet'),handle=$('sheetHandle'),dock=$('dockTabs'),inspectorInner=sheet.querySelector('.inspector-inner');
 const mobile=matchMedia('(max-width:760px)'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const previewHeader=document.querySelector('.section-line'),clearHome=document.querySelector('.actions'),expandHome=$('canvasActions');
@@ -3181,7 +3231,7 @@ function showLibrary(folder=null){
  setLibLevel(folder);
  if(!lib.open){lib.showModal();$('libraryTitle').focus({preventScroll:true})}
 }
-function discardEditor(){clearNormalizedSources();clearLockSession();photoCrops.clear();$('purpose').value='';$('recipient').value='';$('date').value=today();$('fullCanvas').width=$('fullCanvas').height=1;
+function discardEditor(){finishFullVisual();clearNormalizedSources();clearLockSession();photoCrops.clear();$('purpose').value='';$('recipient').value='';$('date').value=today();$('fullCanvas').width=$('fullCanvas').height=1;
  generation++;releasePdf();photos=[];photoIndex=0;hasImage=false;before=false;isSample=false;editorDirty=false;watermarkEdited=false;savedEditorState=null;editorOrigin=null;importFolder=null;
  setDocumentPath('Dokumen baru');base.width=1;base.height=1;$('file').value='';$('photos').value='';say('Dokumen ditutup.');render();
 }
@@ -3460,6 +3510,7 @@ function dismissOverlay(d,reason='back'){
  if(d.id==='docForm'&&(libBusy||docFormPending))return true;
  if(d.id==='redactDialog'){if(!libBusy)closeRedact();return true}
  if(d.id==='scanDialog'){closeScanSafely();return true}
+ if(d.id==='fullPreview'){dismissFullPreview();return true}
  d.close();return true;
 }
 function backAction(){
