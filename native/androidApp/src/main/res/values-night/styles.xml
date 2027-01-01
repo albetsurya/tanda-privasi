@@ -1,0 +1,8 @@
+<resources>
+    <style name="MarkvacyTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">#121616</item>
+        <item name="android:colorAccent">#75D8BA</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

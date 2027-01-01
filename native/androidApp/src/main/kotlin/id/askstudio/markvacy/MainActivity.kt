@@ -1,0 +1,125 @@
+package id.askstudio.markvacy
+
+import android.animation.ValueAnimator
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
+import android.view.FrameMetrics
+import android.view.Window
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.core.view.WindowCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import markvacy.MarkvacyApp
+import markvacy.PlatformServices
+import markvacy.WorkspaceStore
+import kotlin.math.ceil
+
+class MainActivity : ComponentActivity() {
+    private lateinit var services: AndroidServices
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        services = AndroidServices(this)
+        val storage = AndroidWorkspaceStore(this)
+        setContent { MarkvacyApp(storage, services) }
+    }
+    override fun onDestroy() {
+        if (::services.isInitialized) services.close()
+        super.onDestroy()
+    }
+}
+
+private class AndroidWorkspaceStore(context: Context) : WorkspaceStore {
+    private val preferences=context.getSharedPreferences("markvacy_native_preview",Context.MODE_PRIVATE)
+    override suspend fun read():String? = withContext(Dispatchers.IO) { preferences.getString("workspace_v1",null) }
+    override suspend fun write(value:String) = withContext(Dispatchers.IO) {
+        check(preferences.edit().putString("workspace_v1",value).commit()) { "Koleksi gagal disimpan." }
+    }
+}
+
+private class AndroidServices(private val activity:MainActivity):PlatformServices {
+    private var probe:FrameProbe?=null
+    private var lastAppearance:Boolean?=null
+    override val motionEnabled:Boolean get() = if(Build.VERSION.SDK_INT>=26) ValueAnimator.areAnimatorsEnabled() else true
+    override val frameProbeAvailable:Boolean get()=true
+    override fun setAppearance(dark:Boolean) {
+        if (lastAppearance==dark) return
+        lastAppearance=dark
+        val controller=WindowCompat.getInsetsController(activity.window,activity.window.decorView)
+        controller.isAppearanceLightStatusBars=!dark
+        controller.isAppearanceLightNavigationBars=!dark
+    }
+    override fun startFrameProbe(){
+        close();probe=FrameProbe(activity.window).also { it.start() }
+    }
+    override fun finishFrameProbe():String{
+        val sampler=probe?:return "Belum ada perekaman."
+        probe=null
+        return sampler.finish()
+    }
+    override fun copyText(text:String) {
+        (activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Markvacy Native",text))
+    }
+    fun close(){probe?.stop();probe=null}
+}
+
+private class FrameProbe(private val window:Window) {
+    private val handlerThread=HandlerThread("MarkvacyNativeFrameProbe")
+    private val total=ArrayList<Long>(1000)
+    private val gpu=ArrayList<Long>(1000)
+    private var deadlineCount=0
+    private var missed=0
+    private var dropped=0
+    private var running=false
+    private val deadline=System.nanoTime()+90_000_000_000L
+    private val listener=Window.OnFrameMetricsAvailableListener { _,metrics,drop -> record(metrics,drop) }
+    fun start(){
+        handlerThread.start()
+        synchronized(this){running=true}
+        window.addOnFrameMetricsAvailableListener(listener,Handler(handlerThread.looper))
+    }
+    @Synchronized private fun record(metrics:FrameMetrics,drop:Int){
+        if(!running||total.size>=4000||System.nanoTime()>deadline)return
+        dropped += drop.coerceAtLeast(0)
+        if(metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME)==1L)return
+        val t=metrics.getMetric(FrameMetrics.TOTAL_DURATION)
+        if(t<0)return
+        total.add(t)
+        if(Build.VERSION.SDK_INT>=31){
+            val g=metrics.getMetric(FrameMetrics.GPU_DURATION);if(g>=0)gpu.add(g)
+            val d=metrics.getMetric(FrameMetrics.DEADLINE)
+            if(d>0){deadlineCount++;if(t>=d)missed++}
+        }
+    }
+    fun stop(){
+        synchronized(this){running=false}
+        try { window.removeOnFrameMetricsAvailableListener(listener) } catch(_:IllegalArgumentException){}
+        handlerThread.quitSafely()
+    }
+    fun finish():String{
+        stop()
+        synchronized(this){
+            fun ms(value:Long)=String.format(java.util.Locale.US,"%.1f",value/1e6)
+            fun p95(list:List<Long>):String=if(list.isEmpty())"-" else ms(list.sorted()[(ceil(list.size*.95).toInt()-1).coerceIn(0,list.lastIndex)])
+            return buildString {
+                appendLine("Markvacy Native 2.0.0-preview.1")
+                appendLine("Android ${Build.VERSION.RELEASE} | Compose, tanpa WebView")
+                appendLine("Window FrameMetrics (bukan FPS presentasi)")
+                appendLine("Frame: ${total.size} | callback terlewat: $dropped")
+                appendLine("Durasi p95: ${p95(total)} ms | maks: ${total.maxOrNull()?.let(::ms)?:"-"} ms")
+                appendLine("GPU p95: ${p95(gpu)} ms")
+                appendLine("Durasi >25 ms: ${total.count{it>25_000_000}}")
+                appendLine("Deadline miss: ${if(deadlineCount>0)"$missed/$deadlineCount" else "-"}")
+            }
+        }
+    }
+}
