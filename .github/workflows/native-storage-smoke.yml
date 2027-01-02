@@ -29,39 +29,26 @@ jobs:
         run: |
           sdkmanager "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
           ./gradlew :androidApp:assembleDebug -PmarkvacyEmulator=true --stacktrace
-      - name: Start isolated Android emulator
-        timeout-minutes: 7
+      - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-          echo no | avdmanager create avd -n markvacy-smoke -k 'system-images;android-35;google_apis;x86_64' --force
-          EMU="$ANDROID_HOME/emulator/emulator"
-          test -x "$EMU"
-          "$EMU" -accel-check
-          adb start-server
-          nohup "$EMU" -avd markvacy-smoke -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
-          EMU_PID=$!
-          sleep 8
-          kill -0 "$EMU_PID" || { cat emulator.log; exit 1; }
-          timeout 120 adb wait-for-device || { cat emulator.log; exit 1; }
-          timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == "1" ]]; do sleep 3; done' || { cat emulator.log; exit 1; }
-          adb shell input keyevent 82
-          adb shell settings put secure show_ime_with_hard_keyboard 1
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
-      - name: Migrate, uninstall, reinstall, verify exact collection
-        run: python3 native/scripts/storage-reinstall-smoke.py native/androidApp/build/outputs/apk/debug/androidApp-debug.apk
-      - name: Capture evidence
-        if: always()
-        run: |
-          mkdir -p storage-smoke
-          adb logcat -d > storage-smoke/logcat.txt || true
-          adb exec-out screencap -p > storage-smoke/final.png || true
-          adb shell uiautomator dump /sdcard/window.xml || true
-          adb pull /sdcard/window.xml storage-smoke/final.xml || true
-          cp emulator.log storage-smoke/ || true
+      - name: Actual Android SAF migration and reinstall
+        timeout-minutes: 12
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 2
+          ram-size: 3072M
+          emulator-boot-timeout: 300
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          disable-spellchecker: true
+          script: bash -c 'adb shell settings put secure show_ime_with_hard_keyboard 1; python3 native/scripts/storage-reinstall-smoke.py native/androidApp/build/outputs/apk/debug/androidApp-debug.apk; result=$?; mkdir -p storage-smoke; timeout 10 adb logcat -d > storage-smoke/logcat.txt || true; timeout 10 adb exec-out screencap -p > storage-smoke/final.png || true; timeout 10 adb shell uiautomator dump /sdcard/window.xml || true; timeout 10 adb pull /sdcard/window.xml storage-smoke/final.xml || true; exit $result'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
