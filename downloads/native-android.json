@@ -1,8 +1,8 @@
 {
   "packageName": "web.id.askstudio.markvacy.nativepreview.full",
-  "version": "2.0.0",
-  "versionCode": 13,
-  "url": "https://downloads.askstudio.web.id/markvacy/native/2.0.0/Markvacy.apk",
-  "sha256": "5264bea118b4d41bc1cadbff99d699f017ffc64f54dd7473ee2e0be952d959f6",
-  "size": 8590277
+  "version": "2.0.1",
+  "versionCode": 14,
+  "url": "https://downloads.askstudio.web.id/markvacy/native/2.0.1/Markvacy.apk",
+  "sha256": "9f908e348905c6337d327741d818b0e241fea35bf561ec1cd0f6e7dafd500d4b",
+  "size": 8610757
 }
