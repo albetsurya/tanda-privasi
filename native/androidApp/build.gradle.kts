@@ -14,8 +14,8 @@ android {
         manifestPlaceholders["appLabel"] = "Markvacy"
         minSdk = 24
         targetSdk = 35
-        versionCode = 13
-        versionName = "2.0.0"
+        versionCode = 14
+        versionName = "2.0.1"
         ndk { abiFilters += "arm64-v8a" }
     }
     packaging { jniLibs { useLegacyPackaging = true } }
@@ -42,3 +42,4 @@ dependencies {
     implementation("androidx.compose.ui:ui:1.9.4")
     implementation("androidx.compose.runtime:runtime:1.9.4")
 }
+

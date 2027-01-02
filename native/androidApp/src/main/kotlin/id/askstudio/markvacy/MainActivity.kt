@@ -24,6 +24,7 @@ import kotlin.math.ceil
 
 class MainActivity : ComponentActivity() {
     private lateinit var services: AndroidServices
+    private lateinit var storage: AndroidPermanentStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,7 +32,7 @@ class MainActivity : ComponentActivity() {
         window.statusBarColor = android.graphics.Color.TRANSPARENT
         window.navigationBarColor = android.graphics.Color.TRANSPARENT
         services = AndroidServices(this)
-        val storage = AndroidWorkspaceStore(this)
+        storage = AndroidPermanentStore(this)
         setContent { MarkvacyApp(storage, services) }
     }
     override fun onTrimMemory(level:Int) {
@@ -40,15 +41,8 @@ class MainActivity : ComponentActivity() {
     }
     override fun onDestroy() {
         if (::services.isInitialized) services.close()
+        if (::storage.isInitialized) storage.close()
         super.onDestroy()
-    }
-}
-
-private class AndroidWorkspaceStore(context: Context) : WorkspaceStore {
-    private val preferences=context.getSharedPreferences("markvacy_native_preview",Context.MODE_PRIVATE)
-    override suspend fun read():String? = withContext(Dispatchers.IO) { preferences.getString("workspace_v1",null) }
-    override suspend fun write(value:String) = withContext(Dispatchers.IO) {
-        check(preferences.edit().putString("workspace_v1",value).commit()) { "Koleksi gagal disimpan." }
     }
 }
 
