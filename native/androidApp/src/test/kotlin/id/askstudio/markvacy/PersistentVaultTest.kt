@@ -125,6 +125,45 @@ class PersistentVaultTest {
         assertTrue(runCatching{vault(d,cache,scratch).open(password,null,"wrong vault",new,{})}.isFailure)
         vault(d,cache,scratch).use{assertEquals(legacy,it.open(password,null,null,new,{}))}
     }
+    @Test fun eightCharactersAcceptedAndShortPasswordRejectedWithoutChangingFolder() {
+        val shared=temp.newFolder();val cache=temp.newFolder();val scratch=temp.newFolder();val d=Directory(shared)
+        seed(cache);val raw=raw()
+        assertTrue(runCatching{vault(d,cache,scratch).open("1234567",raw,null,raw,{})}.isFailure)
+        assertTrue(d.names().isEmpty())
+        vault(d,cache,scratch).use{assertEquals(raw,it.open("8charPwd",raw,null,raw,{}));assertTrue(it.passwordProtected)}
+        assertTrue(PersistentVault.requiresPassword(d))
+        val contents=shared.listFiles()!!.associate{it.name to it.readBytes().toList()}
+        assertTrue(runCatching{vault(d,cache,scratch).open(null,null,null,raw,{})}.isFailure)
+        assertEquals(contents,shared.listFiles()!!.associate{it.name to it.readBytes().toList()})
+        vault(d,temp.newFolder(),scratch).use{assertEquals(raw,it.open("8charPwd",null,null,raw,{}))}
+    }
+    @Test fun passwordlessMigrationAndReinstallPreserveAllFoldersWithoutSecret() {
+        val shared=temp.newFolder(); val cache=temp.newFolder();val scratch=temp.newFolder();val d=Directory(shared)
+        seed(cache);val raw=raw()
+        val bytes=cache.listFiles()!!.associate{it.name to it.readBytes().toList()}
+        vault(d,cache,scratch).use{assertEquals(raw,it.open(null,raw,null,raw,{}));assertFalse(it.passwordProtected)}
+        assertFalse(PersistentVault.requiresPassword(d))
+        val contents=shared.listFiles()!!.associate{it.name to it.readBytes().toList()}
+        val restored=temp.newFolder()
+        vault(d,restored,scratch).use{assertEquals(raw,it.open(null,null,null,raw,{}));assertFalse(it.passwordProtected)}
+        assertEquals(bytes,restored.listFiles()!!.associate{it.name to it.readBytes().toList()})
+        assertTrue(runCatching{vault(d,restored,scratch).open(password,null,null,raw,{})}.isFailure)
+        assertEquals(contents,shared.listFiles()!!.associate{it.name to it.readBytes().toList()})
+    }
+    @Test fun rememberedKeyOnlyOpensMatchingProtectedVaultAndDoesNotChangeProtection() {
+        val shared=temp.newFolder();val cache=temp.newFolder();val scratch=temp.newFolder();val d=Directory(shared)
+        seed(cache);val raw=raw()
+        val v=vault(d,cache,scratch)
+        v.open(password,raw,null,raw,{})
+        val id=v.identity!!;val key=v.copyRecoveryKey();v.close()
+        try {
+            assertTrue(runCatching{vault(d,cache,scratch).open(null,null,null,raw,{},key)}.isFailure)
+            assertTrue(runCatching{vault(d,cache,scratch).open(null,null,id,raw,{},ByteArray(32))}.isFailure)
+            vault(d,temp.newFolder(),scratch).use{assertEquals(raw,it.open(null,null,id,raw,{},key));assertTrue(it.passwordProtected)}
+            assertTrue(PersistentVault.requiresPassword(d))
+            vault(d,cache,scratch).use{assertEquals(raw,it.open(password,null,id,raw,{}))}
+        } finally { key.fill(0) }
+    }
     @Test fun authenticatedRecordsRejectTruncatedSwappedOrAppendedCiphertext() {
         VaultCipher(ByteArray(32){7}).use{ c ->
             val plain=ByteArray(1_048_577){(it%251).toByte()}

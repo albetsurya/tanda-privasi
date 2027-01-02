@@ -5,7 +5,7 @@ APP = "web.id.askstudio.markvacy.nativepreview.full"
 MAIN = APP + "/id.askstudio.markvacy.MainActivity"
 FOLDER = "MarkvacySyntheticSmoke"
 ROOT = "/sdcard/Documents/" + FOLDER
-PASSWORD = "MarkvacySynthetic2027"
+PASSWORD = "MkV12345"
 KEY = "a"*32
 PAGE = "files/markvacy-pages/"+KEY+".png"
 ARTIFACTS = Path("storage-smoke")
@@ -33,21 +33,29 @@ def match(text):
 def see(text,seconds=70):return wait_node(match(text),text,seconds)
 def tap_node(n):
     x1,y1,x2,y2=map(int,re.findall(r"\d+",n["bounds"]));shell("input","tap",str((x1+x2)//2),str((y1+y2)//2));time.sleep(.4)
-def tap(text):tap_node(see(text))
+def swipe_up():
+    size=shell("wm","size")
+    w,h=map(int,re.findall(r"(\d+)x(\d+)",size)[-1])
+    shell("input","swipe",str(w//2),str(int(h*.80)),str(w//2),str(int(h*.28)),"350")
+def tap(text):
+    try: node=see(text,8)
+    except AssertionError:
+        swipe_up();node=see(text,20)
+    tap_node(node)
 def screenshot(name): (ARTIFACTS/(name+".png")).write_bytes(adb("exec-out","screencap","-p"))
 def edit_nodes():
     return [n.attrib for n in state().iter("node") if n.attrib.get("class")=="android.widget.EditText"]
-def choose():
+def choose(parent=False,auto=False):
     tap("Pilih folder")
     try: node=see(FOLDER,12)
     except AssertionError:
         # The picker may start at the volume root on first run.
         tap("Documents");node=see(FOLDER)
-    tap_node(node)
+    if not parent:tap_node(node)
     b=wait_node(lambda a:match("Use this folder")(a) or a.get("resource-id","").endswith(":id/action_menu_select"),"Use this folder")
     tap_node(b)
     tap_node(wait_node(lambda a:match("Allow")(a) or a.get("resource-id","")=="android:id/button1","Allow folder"))
-    see(FOLDER)
+    if not auto:see("Markvacy" if parent else FOLDER)
 def enter(new):
     count=2 if new else 1
     for i in range(count):
@@ -55,7 +63,7 @@ def enter(new):
         while time.monotonic()<end:
             nodes=edit_nodes()
             if len(nodes)>i:break
-            time.sleep(.5)
+            swipe_up();time.sleep(.5)
         else: raise AssertionError("Password field not visible")
         tap_node(nodes[i]);shell("input","text",PASSWORD)
         if "mInputShown=true" in shell("dumpsys","input_method"):
@@ -79,6 +87,9 @@ private_write(PAGE,png())
 verify_page()
 shell("am","start","-n",MAIN);see("Penyimpanan permanen")
 choose();enter(True);verify_page();screenshot("01-migrated")
+# Remembered key must survive process death, not app uninstall.
+shell("am","force-stop",APP);shell("am","start","-n",MAIN)
+see("Dokumen Saya",100);verify_page();screenshot("01b-remembered")
 files=shell("ls","-1",ROOT).splitlines()
 assert "markvacy-vault.key" in files
 assert sum(f.startswith("object-") for f in files)==1
@@ -94,4 +105,27 @@ shell("am","start","-n",MAIN);see("Penyimpanan permanen")
 choose();enter(False);verify_page();screenshot("02-reinstalled")
 assert {f:hashlib.sha256(adb("exec-out","cat",ROOT+"/"+f)).hexdigest() for f in files}==before
 (ARTIFACTS/"result.json").write_text(json.dumps({"migrated":True,"uninstalled":True,"reinstalled":True,"pageSha256":hashlib.sha256(png()).hexdigest(),"sharedFiles":before,"emptyFolderSurvives":True},indent=2))
-print("PASS actual Android SAF migrate/uninstall/reinstall, unchanged encrypted shared files and exact page recovery.")
+print("PASS protected SAF migration, remember device, uninstall/reinstall, exact page recovery.")
+# Independent passwordless migration: choose Documents itself and let app create Markvacy.
+shell("am","force-stop",APP);adb("uninstall",APP);adb("install",apk)
+private_write("shared_prefs/markvacy_native_preview.xml",ET.tostring(prefs,encoding="utf-8",xml_declaration=True))
+private_write(PAGE,png())
+shell("am","start","-n",MAIN);see("Penyimpanan permanen")
+choose(parent=True);tap("Tanpa kata sandi");tap("Simpan & buka koleksi")
+see("Dokumen Saya",100);see("Folder kosong",60);verify_page();screenshot("03-open-mode")
+open_root="/sdcard/Documents/Markvacy"
+open_files=shell("ls","-1",open_root).splitlines()
+assert "markvacy-vault.key" in open_files
+assert adb("exec-out","cat",open_root+"/markvacy-vault.key").startswith(b"MKVOPEN1")
+open_before={f:hashlib.sha256(adb("exec-out","cat",open_root+"/"+f)).hexdigest() for f in open_files}
+shell("am","force-stop",APP);shell("am","start","-n",MAIN);see("Dokumen Saya",100);verify_page()
+adb("uninstall",APP)
+assert {f:hashlib.sha256(adb("exec-out","cat",open_root+"/"+f)).hexdigest() for f in open_files}==open_before
+adb("install",apk);shell("am","start","-n",MAIN);see("Penyimpanan permanen")
+choose(parent=True,auto=True);see("Dokumen Saya",100);see("Folder kosong",60);verify_page()
+assert {f:hashlib.sha256(adb("exec-out","cat",open_root+"/"+f)).hexdigest() for f in open_files}==open_before
+screenshot("04-open-reinstalled")
+result=json.loads((ARTIFACTS/"result.json").read_text())
+result.update({"rememberedDevice":True,"passwordLength":8,"passwordlessReinstalled":True,"automaticFolder":True,"passwordlessSharedFiles":open_before})
+(ARTIFACTS/"result.json").write_text(json.dumps(result,indent=2))
+print("PASS automatic Documents/Markvacy creation, passwordless migration, uninstall/reinstall and exact page recovery.")

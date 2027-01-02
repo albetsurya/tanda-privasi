@@ -14,8 +14,8 @@ android {
         manifestPlaceholders["appLabel"] = "Markvacy"
         minSdk = 24
         targetSdk = 35
-        versionCode = 14
-        versionName = "2.0.1"
+        versionCode = 15
+        versionName = "2.0.2"
         ndk { abiFilters += if (providers.gradleProperty("markvacyEmulator").orNull == "true") "x86_64" else "arm64-v8a" }
     }
     packaging { jniLibs { useLegacyPackaging = true } }

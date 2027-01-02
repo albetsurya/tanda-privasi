@@ -21,6 +21,22 @@ internal class PersistentVault(
 ) : AutoCloseable {
     companion object {
         const val HEADER = "markvacy-vault.key"
+        private val openMagic = "MKVOPEN1".toByteArray(Charsets.US_ASCII)
+        private fun headerBytes(dir: VaultDirectory): ByteArray = dir.read(HEADER).use { input ->
+            val bytes = ByteArrayOutputStream()
+            val buffer = ByteArray(85)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                require(n > 0 && bytes.size() + n <= 84) { "Kunci koleksi tidak valid." }
+                bytes.write(buffer, 0, n)
+            }
+            bytes.toByteArray().also { b ->
+                require((b.size == 84 && b.copyOfRange(0, 8).contentEquals(NativeCrypto.magic)) ||
+                    (b.size == 40 && b.copyOfRange(0, 8).contentEquals(openMagic))) { "Kunci koleksi tidak valid." }
+            }
+        }
+        fun requiresPassword(dir: VaultDirectory): Boolean = headerBytes(dir).size == 84
         private val indexPattern = Regex("index-[0-9]{19}\\.mkv")
         private val objectPattern = Regex("object-[a-f0-9]{32}\\.mkv")
         private val cachePattern = Regex("[a-f0-9]{32}\\.(png|vault)")
@@ -32,6 +48,9 @@ internal class PersistentVault(
     private var cipher: VaultCipher? = null
     private var current: Index? = null
     private var blocked = false
+    var passwordProtected: Boolean = true
+        private set
+    fun copyRecoveryKey(): ByteArray { check(isOpen && passwordProtected); return cipher!!.copyKey() }
     var identity: String? = null
         private set
     val isOpen get() = cipher != null && current != null && !blocked
@@ -86,31 +105,41 @@ internal class PersistentVault(
         dir.read(filename).use { cipher!!.decrypt(filename, it, output, maxIndex) }
         return parseIndex(output.toByteArray(), gen)
     }
-    private fun headerBytes(): ByteArray = dir.read(HEADER).use { input ->
-        val b = ByteArray(84)
-        DataInputStream(input).readFully(b)
-        require(input.read() == -1) { "Kunci koleksi tidak valid." }
-        b
-    }
     /**
-     * No writes or cache replacement before the password & existing index are authenticated.
-     * A new directory is initialized from the legacy snapshot; an existing vault is never merged.
+     * Protected headers retain the 2.0.1 format. Open-mode headers keep the random
+     * integrity key beside the archive: no independent confidentiality is promised.
+     * Never change an existing archive's protection mode merely by opening it.
      */
-    fun open(password: String, legacy: String?, expectedIdentity: String?, initial: String, progress: (String) -> Unit): String {
+    fun open(password: String?, legacy: String?, expectedIdentity: String?, initial: String, progress: (String) -> Unit, rememberedKey: ByteArray? = null): String {
         close(); blocked = false
         val names = dir.names()
         val wrapped: ByteArray
         val key: ByteArray
         if (HEADER in names) {
-            wrapped = headerBytes()
-            val (legacyEnvelope, unpacked) = NativeCrypto.open(wrapped, password)
-            require(!legacyEnvelope && unpacked.size == 32) { "Kunci koleksi tidak valid." }
-            key = unpacked
+            wrapped = headerBytes(dir)
+            passwordProtected = wrapped.size == 84
+            val id = wrapped.inputStream().proof().sha256
+            require(expectedIdentity == null || expectedIdentity == id) { "Folder ini bukan koleksi yang sebelumnya terhubung." }
+            key = if (passwordProtected) {
+                if (rememberedKey != null) {
+                    require(expectedIdentity == id && password == null && rememberedKey.size == 32)
+                    rememberedKey.copyOf()
+                } else {
+                    require(password != null && password.isNotEmpty()) { "Koleksi ini masih memerlukan kata sandi." }
+                    val (legacyEnvelope, unpacked) = NativeCrypto.open(wrapped, password)
+                    require(!legacyEnvelope && unpacked.size == 32) { "Kunci koleksi tidak valid." }
+                    unpacked
+                }
+            } else {
+                require(password == null && rememberedKey == null) { "Koleksi ini tidak menggunakan kata sandi." }
+                wrapped.copyOfRange(8, 40)
+            }
         } else {
-            require(expectedIdentity == null && names.isEmpty()) { "Pilih folder Markvacy yang benar atau folder kosong." }
-            require(password.length >= 12) { "Gunakan minimal 12 karakter." }
+            require(expectedIdentity == null && names.isEmpty() && rememberedKey == null) { "Pilih folder Markvacy yang benar atau folder kosong." }
+            passwordProtected = password != null
+            if (password != null) require(password.length >= 8) { "Gunakan minimal 8 karakter." }
             key = ByteArray(32).also(SecureRandom()::nextBytes)
-            wrapped = NativeCrypto.seal(key, password)
+            wrapped = if (password != null) NativeCrypto.seal(key, password, minimumPasswordLength = 8) else openMagic + key
             try {
                 dir.publish(HEADER, { it.write(wrapped) }, { input ->
                     check(input.readBytes().contentEquals(wrapped)) { "Kunci gagal diverifikasi." }
@@ -138,6 +167,7 @@ internal class PersistentVault(
             }
             return current!!.raw
         } catch (e: Throwable) { key.fill(0); close(); throw e }
+        finally { wrapped.fill(0) }
     }
     private fun hydrate(index: Index, progress: (String) -> Unit) {
         val names = dir.names()

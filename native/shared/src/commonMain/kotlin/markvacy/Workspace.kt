@@ -167,11 +167,15 @@ interface WorkspaceStore {
     /** Must atomically replace the prior snapshot, or throw without reporting success. */
     suspend fun write(value: String)
 }
-data class PermanentLocation(val label:String,val existing:Boolean)
+data class PermanentLocation(val label:String,val existing:Boolean,val requiresPassword:Boolean=true)
 interface PermanentWorkspaceStore : WorkspaceStore {
     suspend fun knownLocation():PermanentLocation?
     suspend fun chooseLocation():PermanentLocation?
-    suspend fun unlockLocation(password:String,progress:(String)->Unit)
+    val passwordProtected:Boolean
+    val remembersDevice:Boolean
+    suspend fun autoUnlockLocation(progress:(String)->Unit):Boolean
+    suspend fun unlockLocation(password:String?,rememberDevice:Boolean,progress:(String)->Unit)
+    suspend fun forgetRememberedDevice()
 }
 interface PlatformServices {
     val motionEnabled: Boolean

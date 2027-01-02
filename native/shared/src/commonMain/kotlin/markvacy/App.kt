@@ -231,6 +231,8 @@ private fun PermanentLibraryGate(store:PermanentWorkspaceStore,services:Platform
     var location by remember{mutableStateOf<PermanentLocation?>(null)}
     var password by remember{mutableStateOf("")}
     var again by remember{mutableStateOf("")}
+    var protect by remember{mutableStateOf(true)}
+    var rememberDevice by remember{mutableStateOf(true)}
     var status by remember{mutableStateOf<String?>(null)}
     var error by remember{mutableStateOf<String?>(null)}
     var busy by remember{mutableStateOf(true)}
@@ -244,7 +246,10 @@ private fun PermanentLibraryGate(store:PermanentWorkspaceStore,services:Platform
     val uiFamily=FontFamily(Font(Res.font.inter_regular,FontWeight.Normal),Font(Res.font.inter_medium,FontWeight.Medium),Font(Res.font.inter_semibold,FontWeight.SemiBold))
     SideEffect{services.setAppearance(darkMode)}
     LaunchedEffect(store){
-        try{location=store.knownLocation()}
+        try{
+            location=store.knownLocation()
+            if(location?.existing==true && store.autoUnlockLocation{message->scope.launch{if(busy)status=message}}) onReady()
+        }
         catch(e:CancellationException){throw e}
         catch(_:Exception){error="Lokasi sebelumnya tidak tersedia. Pilih kembali folder koleksi."}
         finally{busy=false}
@@ -256,7 +261,10 @@ private fun PermanentLibraryGate(store:PermanentWorkspaceStore,services:Platform
         scope.launch{
             try{
                 val picked=store.chooseLocation()
-                if(picked!=null){location=picked;password="";again=""}
+                if(picked!=null){
+                    location=picked;password="";again="";protect=true;rememberDevice=true
+                    if(picked.existing && store.autoUnlockLocation{message->scope.launch{if(busy)status=message}}) onReady()
+                }
             }catch(e:CancellationException){throw e}
             catch(e:Exception){error=e.message?:"Folder tidak dapat dibuka."}
             finally{busy=false;status=null}
@@ -264,12 +272,13 @@ private fun PermanentLibraryGate(store:PermanentWorkspaceStore,services:Platform
     }
     fun unlock(){
         val loc=location?:return
-        if(busy||password.length<12||(!loc.existing&&password!=again))return
+        val needsPassword=if(loc.existing)loc.requiresPassword else protect
+        if(busy||(needsPassword&&(password.length<8||(!loc.existing&&password!=again))))return
         focus.clearFocus();keyboard?.hide()
-        val secret=password;password="";again=""
+        val secret=if(needsPassword)password else null;password="";again=""
         busy=true;error=null;status="Membuka koleksi…"
         scope.launch{
-            try{store.unlockLocation(secret){message->scope.launch{if(busy)status=message}};onReady()}
+            try{store.unlockLocation(secret,needsPassword&&rememberDevice){message->scope.launch{if(busy)status=message}};onReady()}
             catch(e:CancellationException){throw e}
             catch(e:Exception){
                 error=e.message?.takeIf{it.isNotBlank()&&it.length<160} ?: "Kata sandi salah atau koleksi tidak dapat diverifikasi."
@@ -282,25 +291,44 @@ private fun PermanentLibraryGate(store:PermanentWorkspaceStore,services:Platform
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=32.dp).align(Alignment.Center),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp)){
                     Text("Markvacy",style=uiType(TypeRole.PageTitle),color=p.accent)
                     Text("Penyimpanan permanen",style=uiType(TypeRole.PageTitle),textAlign=TextAlign.Center)
-                    Text("Koleksi terenkripsi tetap tersimpan di HP setelah aplikasi dilepas. Tanpa akun dan tanpa server.",style=uiType(TypeRole.Body),color=p.muted,textAlign=TextAlign.Center)
+                    Text("Koleksi tetap tersimpan di HP setelah aplikasi dilepas. Tanpa akun dan tanpa server.",style=uiType(TypeRole.Body),color=p.muted,textAlign=TextAlign.Center)
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.panel).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                         Text("Lokasi penyimpanan",style=uiType(TypeRole.Label))
-                        Text(location?.label?:"Buat folder khusus di Dokumen, misalnya Markvacy.",style=uiType(TypeRole.Body),color=if(location==null)p.muted else p.text)
+                        Text(location?.label?:"Pilih Dokumen; folder Markvacy dibuat otomatis.",style=uiType(TypeRole.Body),color=if(location==null)p.muted else p.text)
                         TextAction(if(location==null)"Pilih folder" else "Ganti folder",enabled=!busy,tag="permanentFolder"){choose()}
-                        if(location!=null){
-                            Text(if(location!!.existing)"Kata sandi koleksi" else "Buat kata sandi koleksi",style=uiType(TypeRole.Label))
-                            PasswordField(password,{if(!busy)password=it.take(256)},"permanentPassword",nextFocus=if(location!!.existing)null else secondFocus)
-                            if(!location!!.existing){
-                                Text("Ulangi kata sandi",style=uiType(TypeRole.Label))
-                                PasswordField(again,{if(!busy)again=it.take(256)},"permanentPasswordConfirm",requester=secondFocus)
-                                Text("Minimal 12 karakter. Simpan kata sandi di tempat aman; tidak ada reset melalui server.",style=uiType(TypeRole.Description),color=p.muted)
+                        location?.let{loc->
+                            if(!loc.existing){
+                                Text("Perlindungan arsip",style=uiType(TypeRole.Label))
+                                RadioOption("Dengan kata sandi",protect,!busy){protect=true}
+                                Text("Disarankan untuk KTP dan dokumen pribadi.",style=uiType(TypeRole.Description),color=p.muted)
+                                RadioOption("Tanpa kata sandi",!protect,!busy){protect=false;password="";again=""}
+                                if(!protect)Text("File dapat dibaca oleh pihak yang memperoleh akses ke folder. Tidak ada perlindungan enkripsi mandiri.",style=uiType(TypeRole.Description),color=p.danger)
+                            }
+                            if((loc.existing&&loc.requiresPassword)||(!loc.existing&&protect)){
+                                Text(if(loc.existing)"Kata sandi koleksi" else "Buat kata sandi koleksi",style=uiType(TypeRole.Label))
+                                PasswordField(password,{if(!busy)password=it.take(256)},"permanentPassword",nextFocus=if(loc.existing)null else secondFocus)
+                                if(!loc.existing){
+                                    Text("Ulangi kata sandi",style=uiType(TypeRole.Label))
+                                    PasswordField(again,{if(!busy)again=it.take(256)},"permanentPasswordConfirm",requester=secondFocus)
+                                    Text("Minimal 8 karakter. Gunakan kata sandi yang kuat dan simpan dengan aman.",style=uiType(TypeRole.Description),color=p.muted)
+                                }
+                                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                                    Column(Modifier.weight(1f)){
+                                        Text("Ingat perangkat ini",style=uiType(TypeRole.Label))
+                                        Text("Tidak perlu memasukkan kata sandi setiap kali membuka aplikasi.",style=uiType(TypeRole.Description),color=p.muted)
+                                    }
+                                    Switch(rememberDevice,{rememberDevice=it},enabled=!busy,colors=SwitchDefaults.colors(checkedTrackColor=p.primary))
+                                }
                             }
                         }
                     }
                     if(error!=null)Text(error!!,style=uiType(TypeRole.Error),color=p.danger,textAlign=TextAlign.Center)
                     if(busy){CircularProgressIndicator(Modifier.size(24.dp),color=p.accent,strokeWidth=2.dp);Text(status?:"Memeriksa lokasi…",style=uiType(TypeRole.Description),color=p.muted,textAlign=TextAlign.Center)}
-                    if(location!=null)PrimaryButton(if(location!!.existing)"Buka koleksi" else "Simpan & buka koleksi",!busy&&password.length>=12&&(location!!.existing||password==again),tag="permanentUnlock"){unlock()}
-                    Text("Setelah instal ulang, pilih folder yang sama dan masukkan kata sandi. Jangan hapus folder tersebut melalui pengelola file.",style=uiType(TypeRole.Description),color=p.muted,textAlign=TextAlign.Center)
+                    location?.let{loc->
+                        val needsPassword=if(loc.existing)loc.requiresPassword else protect
+                        PrimaryButton(if(loc.existing)"Buka koleksi" else "Simpan & buka koleksi",!busy&&(!needsPassword||(password.length>=8&&(loc.existing||password==again))),tag="permanentUnlock"){unlock()}
+                    }
+                    Text("Setelah instal ulang, pilih folder yang sama. Kata sandi diperlukan hanya untuk koleksi yang dilindungi. Jangan hapus folder.",style=uiType(TypeRole.Description),color=p.muted,textAlign=TextAlign.Center)
                 }
             }
         }
@@ -600,7 +628,7 @@ private fun MarkvacyCollection(store:WorkspaceStore, services:PlatformServices) 
                                 }
                     if(doc==null) {
                         if(choosing) Column(Modifier.fillMaxWidth().padding(horizontal=PageInset,vertical=DockInset),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                            Text(if(store is PermanentWorkspaceStore)"Koleksi lokal terenkripsi · tanpa sinkronisasi" else "Tersimpan lokal di perangkat ini, tanpa sinkronisasi.",style=uiType(TypeRole.Metadata),color=p.muted)
+                            Text(if(store is PermanentWorkspaceStore && store.passwordProtected)"Koleksi lokal terenkripsi · tanpa sinkronisasi" else "Tersimpan lokal di perangkat ini, tanpa sinkronisasi.",style=uiType(TypeRole.Metadata),color=p.muted)
                             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).border(1.dp,p.line,RoundedCornerShape(28.dp)).background(p.panel).padding(4.dp).then(if(LargeType)Modifier.horizontalScroll(rememberScrollState())else Modifier),horizontalArrangement=Arrangement.SpaceEvenly){
                                 val item=if(LargeType)Modifier.width(DockMinWidth) else Modifier.weight(1f)
                                 if(r.trash){
@@ -619,7 +647,7 @@ private fun MarkvacyCollection(store:WorkspaceStore, services:PlatformServices) 
                                 }
                             }
                         } else Column(Modifier.fillMaxWidth().padding(horizontal=PageInset,vertical=DockInset),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                            Text(if(store is PermanentWorkspaceStore)"Koleksi lokal terenkripsi · tanpa sinkronisasi" else "Tersimpan lokal di perangkat ini, tanpa sinkronisasi.",style=uiType(TypeRole.Metadata),color=p.muted)
+                            Text(if(store is PermanentWorkspaceStore && store.passwordProtected)"Koleksi lokal terenkripsi · tanpa sinkronisasi" else "Tersimpan lokal di perangkat ini, tanpa sinkronisasi.",style=uiType(TypeRole.Metadata),color=p.muted)
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                                 if(folder==null&&!r.trash)Row((if(LargeType)Modifier.weight(1f) else Modifier).clip(RoundedCornerShape(28.dp)).background(p.panel).border(1.dp,p.line,RoundedCornerShape(28.dp)).padding(4.dp).then(if(LargeType)Modifier.horizontalScroll(rememberScrollState())else Modifier),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
                                     DockAction("folder","Dokumen",Modifier.width(if(LargeType)DockMinWidth else 65.dp),selected=true){endSearch()}
@@ -801,8 +829,12 @@ private fun MarkvacyCollection(store:WorkspaceStore, services:PlatformServices) 
                                     }
                                 }
                                 Overlay.Privacy->{
-                                    SheetTitle("Privasi & penyimpanan",if(store is PermanentWorkspaceStore)"Koleksi disimpan terenkripsi di folder lokal pilihanmu." else "File diproses dan disimpan lokal di perangkat ini.")
-                                    if(store is PermanentWorkspaceStore)Text("Folder tetap ada setelah uninstall. Pilih folder yang sama dan masukkan kata sandi setelah instal ulang. Jika folder dihapus atau kata sandi terlupa, koleksi tidak dapat dipulihkan.",style=uiType(TypeRole.Description),color=p.muted)
+                                    SheetTitle("Privasi & penyimpanan",if(store is PermanentWorkspaceStore && store.passwordProtected)"Koleksi disimpan terenkripsi di folder lokal pilihanmu." else "File diproses dan disimpan lokal di perangkat ini.")
+                                    if(store is PermanentWorkspaceStore){
+                                        Text(if(store.passwordProtected)"Folder tetap ada setelah uninstall. Pilih folder yang sama dan masukkan kata sandi setelah instal ulang. Jika folder dihapus atau kata sandi terlupa, koleksi tidak dapat dipulihkan." else "Folder tetap ada setelah uninstall. Pilih folder yang sama untuk membuka kembali; arsip tidak dilindungi kata sandi. Jangan hapus folder.",style=uiType(TypeRole.Description),color=p.muted)
+                                        var remembered by remember{mutableStateOf(store.remembersDevice)}
+                                        if(store.passwordProtected && remembered)TextAction("Lupakan perangkat ini"){scope.launch{store.forgetRememberedDevice();remembered=false;showNotice("Kata sandi diperlukan saat membuka aplikasi berikutnya.")}}
+                                    }
                                     Text("${workspace.folders.sumOf{it.documents.size}} dokumen · ${workspace.trash.size} baru dihapus",style=uiType(TypeRole.Description),color=p.muted)
                                     Text("Impor PDF diraster menjadi halaman gambar; dokumen sumber di luar aplikasi tidak diubah. Cadangan terenkripsi dan kunci menggunakan kata sandi. Pembukaan sementara dan biometrik belum tersedia.",style=uiType(TypeRole.Description),color=p.muted)
                                     PrimaryButton("Selesai"){close()}

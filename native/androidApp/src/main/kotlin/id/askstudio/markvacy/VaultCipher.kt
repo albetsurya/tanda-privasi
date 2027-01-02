@@ -71,6 +71,7 @@ internal class VaultCipher(private val key: ByteArray) : AutoCloseable {
             } finally { plain.fill(0) }
         }
     }
+    fun copyKey(): ByteArray = key.copyOf()
     override fun close() { key.fill(0) }
 }
 

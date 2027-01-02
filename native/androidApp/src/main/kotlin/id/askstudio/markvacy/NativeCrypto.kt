@@ -27,8 +27,8 @@ internal object NativeCrypto {
             }finally{spec.clearPassword()}
         }finally{chars.fill('\u0000')}
     }
-    fun seal(plain:ByteArray,password:String,header:ByteArray=magic):ByteArray{
-        require(password.length>=12){"Gunakan minimal 12 karakter."}
+    fun seal(plain:ByteArray,password:String,header:ByteArray=magic,minimumPasswordLength:Int=12):ByteArray{
+        require(password.length>=minimumPasswordLength){"Gunakan minimal $minimumPasswordLength karakter."}
         val rng=SecureRandom();val salt=ByteArray(16).also{rng.nextBytes(it)};val iv=ByteArray(12).also{rng.nextBytes(it)}
         val key=derive(password,salt)
         try{val cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,SecretKeySpec(key,"AES"),GCMParameterSpec(128,iv));cipher.updateAAD(header);return header+salt+iv+cipher.doFinal(plain)}
