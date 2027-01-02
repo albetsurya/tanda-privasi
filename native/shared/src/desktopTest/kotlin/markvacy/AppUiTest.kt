@@ -55,7 +55,7 @@ class AppUiTest {
             }
         }
         setContent{MarkvacyApp(store,services)}
-        waitUntil(5000){onAllNodesWithText("Perbarui sekarang").fetchSemanticsNodes().isNotEmpty()}
+        waitUntil(timeoutMillis=5000){onAllNodesWithText("Perbarui sekarang").fetchSemanticsNodes().isNotEmpty()}
         assertEquals(1,autoChecks.get());assertEquals(0,downloads.get())
         onNodeWithText("Markvacy ${update.version} tersedia.").assertExists()
         snapshot(captureToImage(),"45-automatic-update")
@@ -63,9 +63,9 @@ class AppUiTest {
         onNodeWithText("Perbarui sekarang").assertDoesNotExist()
         onNodeWithTag("more").performClick()
         onNodeWithText("Periksa pembaruan").performClick()
-        waitUntil(5000){onAllNodesWithText("Perbarui sekarang").fetchSemanticsNodes().isNotEmpty()}
+        waitUntil(timeoutMillis=5000){onAllNodesWithText("Perbarui sekarang").fetchSemanticsNodes().isNotEmpty()}
         onNodeWithText("Perbarui sekarang").performClick()
-        waitUntil(5000){downloads.get()==1}
+        waitUntil(timeoutMillis=5000){downloads.get()==1}
         assertEquals(original,store.raw)
     }
     @Test fun automaticUpdateDefersUntilEditorIsClosed()=runDesktopComposeUiTest(width=411,height=857){
@@ -80,14 +80,14 @@ class AppUiTest {
         onNodeWithTag("folder-1").performClick()
         onNodeWithText("Contoh surat").performClick()
         pending.complete(updateFixture())
-        waitUntil(5000){checked.get()==1}
+        waitUntil(timeoutMillis=5000){checked.get()==1}
         waitForIdle()
         onNodeWithTag("editorCanvas").assertExists()
         onNodeWithText("Perbarui sekarang").assertDoesNotExist()
         onNodeWithContentDescription("Kembali").performClick()
         onNodeWithText("Perbarui sekarang").assertDoesNotExist()
         onNodeWithContentDescription("Kembali").performClick()
-        waitUntil(5000){onAllNodesWithText("Perbarui sekarang").fetchSemanticsNodes().isNotEmpty()}
+        waitUntil(timeoutMillis=5000){onAllNodesWithText("Perbarui sekarang").fetchSemanticsNodes().isNotEmpty()}
         onNodeWithText("Nanti").performClick()
         onNodeWithTag("folder-1").assertExists()
     }
@@ -100,12 +100,12 @@ class AppUiTest {
             override suspend fun checkUpdate():UpdateInfo?=null
         }
         setContent{MarkvacyApp(store,services)}
-        waitUntil(5000){failed.get()==1}
+        waitUntil(timeoutMillis=5000){failed.get()==1}
         onNodeWithText("Offline").assertDoesNotExist()
         onNodeWithText("Perbarui sekarang").assertDoesNotExist()
         onNodeWithTag("more").performClick()
         onNodeWithText("Periksa pembaruan").performClick()
-        waitUntil(5000){onAllNodesWithText("Kamu menggunakan versi terbaru.").fetchSemanticsNodes().isNotEmpty()}
+        waitUntil(timeoutMillis=5000){onAllNodesWithText("Kamu menggunakan versi terbaru.").fetchSemanticsNodes().isNotEmpty()}
         onNodeWithText("Selesai").performClick()
         onNodeWithTag("folder-1").assertExists()
     }
@@ -119,14 +119,14 @@ class AppUiTest {
             override suspend fun checkAutomaticUpdate()=updateFixture(if(checks.incrementAndGet()<3)99 else 100)
         }
         setContent{MarkvacyApp(store,services)}
-        waitUntil(5000){onAllNodesWithText("Perbarui sekarang").fetchSemanticsNodes().isNotEmpty()}
+        waitUntil(timeoutMillis=5000){onAllNodesWithText("Perbarui sekarang").fetchSemanticsNodes().isNotEmpty()}
         onNodeWithText("Nanti").performClick()
         foreground.value=1L
-        waitUntil(5000){checks.get()==2}
+        waitUntil(timeoutMillis=5000){checks.get()==2}
         waitForIdle()
         onNodeWithText("Perbarui sekarang").assertDoesNotExist()
         foreground.value=2L
-        waitUntil(5000){onAllNodesWithText("Markvacy 2.9.100 tersedia.").fetchSemanticsNodes().isNotEmpty()}
+        waitUntil(timeoutMillis=5000){onAllNodesWithText("Markvacy 2.9.100 tersedia.").fetchSemanticsNodes().isNotEmpty()}
         onNodeWithText("Nanti").performClick()
     }
 
