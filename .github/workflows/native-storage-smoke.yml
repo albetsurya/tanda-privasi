@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: native-storage-smoke-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   reinstall:
     runs-on: ubuntu-latest
@@ -27,14 +30,22 @@ jobs:
           sdkmanager "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
           ./gradlew :androidApp:assembleDebug -PmarkvacyEmulator=true --stacktrace
       - name: Start isolated Android emulator
+        timeout-minutes: 7
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           echo no | avdmanager create avd -n markvacy-smoke -k 'system-images;android-35;google_apis;x86_64' --force
-          nohup emulator -avd markvacy-smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
-          adb wait-for-device
-          timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == "1" ]]; do sleep 3; done'
+          EMU="$ANDROID_HOME/emulator/emulator"
+          test -x "$EMU"
+          "$EMU" -accel-check
+          adb start-server
+          nohup "$EMU" -avd markvacy-smoke -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+          EMU_PID=$!
+          sleep 8
+          kill -0 "$EMU_PID" || { cat emulator.log; exit 1; }
+          timeout 120 adb wait-for-device || { cat emulator.log; exit 1; }
+          timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == "1" ]]; do sleep 3; done' || { cat emulator.log; exit 1; }
           adb shell input keyevent 82
           adb shell settings put secure show_ime_with_hard_keyboard 1
           adb shell settings put global window_animation_scale 0
