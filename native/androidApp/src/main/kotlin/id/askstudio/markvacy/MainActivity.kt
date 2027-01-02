@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.os.Handler
 import android.os.HandlerThread
 import android.view.FrameMetrics
@@ -15,6 +16,9 @@ import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import markvacy.*
 import androidx.compose.ui.graphics.ImageBitmap
 import markvacy.MarkvacyApp
@@ -35,6 +39,10 @@ class MainActivity : ComponentActivity() {
         storage = AndroidPermanentStore(this)
         setContent { MarkvacyApp(storage, services) }
     }
+    override fun onStart() {
+        super.onStart()
+        if (::services.isInitialized) services.onForeground()
+    }
     override fun onTrimMemory(level:Int) {
         super.onTrimMemory(level)
         if (::services.isInitialized) services.clearPreviews()
@@ -50,8 +58,19 @@ private class AndroidServices(private val activity:MainActivity):PlatformService
     private val files=AndroidFiles(activity)
     private val update=NativeUpdate(activity)
     override val supportsUpdates=true
+    private val foreground=MutableStateFlow(0L)
+    override val updateForegroundEvents=foreground
+    private val updateCheckLock=Mutex()
+    private val updateCadence=UpdateCheckCadence()
+    fun onForeground(){foreground.value=foreground.value+1}
     override fun installedVersion()=update.installedVersion()
-    override suspend fun checkUpdate()=update.check()
+    override suspend fun checkAutomaticUpdate():UpdateInfo?=updateCheckLock.withLock {
+        if(!updateCadence.claim(SystemClock.elapsedRealtime()))null else update.check()
+    }
+    override suspend fun checkUpdate()=updateCheckLock.withLock {
+        updateCadence.claim(SystemClock.elapsedRealtime(),manual=true)
+        update.check()
+    }
     override suspend fun downloadUpdate(info:UpdateInfo,onProgress:(String)->Unit)=update.download(info,onProgress)
     override val supportsFiles=true
     override fun today()=files.date()

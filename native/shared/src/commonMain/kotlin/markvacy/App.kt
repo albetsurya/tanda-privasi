@@ -92,6 +92,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
@@ -216,6 +217,24 @@ private fun <T> spatialSpring(motion:Boolean,stiffness:Float=650f):FiniteAnimati
 
 @Composable
 fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
+    var pendingUpdate by remember(services){mutableStateOf<UpdateInfo?>(null)}
+    var handledVersion by remember(services){mutableLongStateOf(0L)}
+    LaunchedEffect(services){
+        if(services.supportsUpdates)services.updateForegroundEvents.collect{
+            // Not part of the workspace loading path. Errors are intentionally silent;
+            // the manual check still exposes errors and always retries.
+            kotlinx.coroutines.delay(700)
+            try{
+                val found=services.checkAutomaticUpdate()
+                if(found!=null&&found.versionCode>handledVersion&&(pendingUpdate==null||found.versionCode>=pendingUpdate!!.versionCode))pendingUpdate=found
+            }catch(e:CancellationException){throw e}
+            catch(_:Exception){}
+        }
+    }
+    fun handled(info:UpdateInfo){
+        handledVersion=maxOf(handledVersion,info.versionCode)
+        if((pendingUpdate?.versionCode?:0L)<=handledVersion)pendingUpdate=null
+    }
     if(store is PermanentWorkspaceStore){
         var ready by remember(store){mutableStateOf(false)}
         if(!ready){
@@ -223,7 +242,7 @@ fun MarkvacyApp(store:WorkspaceStore, services:PlatformServices) {
             return
         }
     }
-    MarkvacyCollection(store,services)
+    MarkvacyCollection(store,services,pendingUpdate,::handled)
 }
 
 @Composable
@@ -337,7 +356,7 @@ private fun PermanentLibraryGate(store:PermanentWorkspaceStore,services:Platform
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MarkvacyCollection(store:WorkspaceStore, services:PlatformServices) {
+private fun MarkvacyCollection(store:WorkspaceStore, services:PlatformServices,availableUpdate:UpdateInfo?,onUpdateHandled:(UpdateInfo)->Unit) {
     var workspace by remember { mutableStateOf(Workspace()) }
     var loaded by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf<String?>(null) }
@@ -377,7 +396,6 @@ private fun MarkvacyCollection(store:WorkspaceStore, services:PlatformServices) 
     var vaultFolder by remember{mutableStateOf<Long?>(null)}
     var compressTarget by remember{mutableIntStateOf(500_000)}
     var updateInfo by remember{mutableStateOf<UpdateInfo?>(null)}
-    var updateChecked by remember{mutableStateOf(false)}
     var ocrText by remember{mutableStateOf("")}
     var orderDoc by remember { mutableStateOf<SampleDocument?>(null) }
     var order by remember { mutableStateOf(listOf<Int>()) }
@@ -415,6 +433,14 @@ private fun MarkvacyCollection(store:WorkspaceStore, services:PlatformServices) 
         // Selecting a newly created folder after the sheet has left prevents two competing page motions.
         if(overlay==Overlay.None&&overlayMotion.currentState==Overlay.None&&pendingRoute!=null){
             route=pendingRoute!!;pendingRoute=null
+        }
+    }
+    val readyForUpdate=loaded&&loadError==null&&!busy&&!scanShown&&!choosing&&!search&&!measuring&&route==Route()&&pendingRoute==null&&!blocksBackground
+    LaunchedEffect(availableUpdate,readyForUpdate){
+        if(availableUpdate!=null&&readyForUpdate){
+            updateInfo=availableUpdate
+            onUpdateHandled(availableUpdate) // Show at most once per version per activity; manual remains available.
+            overlay=Overlay.Update
         }
     }
     SideEffect { services.setAppearance(isDark) }
@@ -717,7 +743,7 @@ private fun MarkvacyCollection(store:WorkspaceStore, services:PlatformServices) 
                                     MenuRow("Ubah nama folder","edit"){openRename(route.folder!!)}
                                     MenuRow("Hapus folder","trash",color=p.danger){selection=setOf(route.folder!!);choosing=false;overlay=Overlay.Delete}
                                 }
-                                if(services.supportsUpdates)MenuRow("Periksa pembaruan","export"){overlay=Overlay.None;updateChecked=false;runWork("Memeriksa pembaruan…"){_->updateInfo=services.checkUpdate();updateChecked=true;overlay=Overlay.Update}}
+                                if(services.supportsUpdates)MenuRow("Periksa pembaruan","export"){overlay=Overlay.None;runWork("Memeriksa pembaruan…"){_->val found=services.checkUpdate();updateInfo=found;found?.let(onUpdateHandled);overlay=Overlay.Update}}
                                 if(services.frameProbeAvailable&&!measuring)MenuRow("Uji kelancaran","pulse"){services.startFrameProbe();measuring=true;overlay=Overlay.None}
                                 MenuRow("Tema tampilan","theme"){overlay=Overlay.Appearance}
                                 MenuRow("Tipografi","text"){draftUiSize=workspace.uiFontSize;draftUiWeight=workspace.uiFontWeight;overlay=Overlay.Typography}
@@ -888,8 +914,8 @@ private fun MarkvacyCollection(store:WorkspaceStore, services:PlatformServices) 
                                     SheetTitle("Pembaruan aplikasi",if(found!=null)"Markvacy ${found.version} tersedia." else "Kamu menggunakan versi terbaru.")
                                     Text("Versi terpasang: ${services.installedVersion()}",color=p.muted,style=uiType(TypeRole.Description))
                                     if(found!=null){
-                                        Text("APK diperiksa ukuran, checksum, paket dan tanda tangan sebelum instalasi.",style=uiType(TypeRole.Description),color=p.muted)
-                                        SheetActions("Unduh pembaruan",!busy,{close()}){overlay=Overlay.None;runWork("Mengunduh pembaruan…"){progress->if(services.downloadUpdate(found,progress))showNotice("Selesaikan instalasi melalui Android.") else {showNotice("Izinkan instalasi aplikasi ini, lalu coba lagi.",true);overlay=Overlay.Update}}}
+                                        Text("Ukuran unduhan: ${(found.size+999_999)/1_000_000} MB (perkiraan). Dokumen tetap tersimpan. Android akan meminta konfirmasi instalasi.",style=uiType(TypeRole.Description),color=p.muted)
+                                        SheetActions("Perbarui sekarang",!busy,{close()},cancelLabel="Nanti"){overlay=Overlay.None;runWork("Mengunduh pembaruan…"){progress->if(services.downloadUpdate(found,progress))showNotice("Selesaikan instalasi melalui Android.") else {showNotice("Izinkan instalasi aplikasi ini, lalu coba lagi.",true);overlay=Overlay.Update}}}
                                     }else PrimaryButton("Selesai"){close()}
                                 }
                                 Overlay.Compress->{
@@ -1336,9 +1362,9 @@ internal fun paperEntryLift(phase:Float)=if(phase<=0f||phase>=1f)0f else kotlin.
     val p=LocalPalette.current
     Box(modifier.heightIn(min=44.dp).clip(RoundedCornerShape(14.dp)).background(if(selected)p.panel else p.secondary).selectable(selected,role=Role.Tab,onClick=onClick).padding(horizontal=6.dp),contentAlignment=Alignment.Center){Text(label,color=if(selected)p.accent else p.muted,style=uiType(TypeRole.Action),maxLines=if(LargeType)3 else 1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)}
 }
-@Composable private fun SheetActions(action:String,enabled:Boolean,onCancel:()->Unit,onConfirm:()->Unit){
+@Composable private fun SheetActions(action:String,enabled:Boolean,onCancel:()->Unit,cancelLabel:String="Batal",onConfirm:()->Unit){
     val p=LocalPalette.current
-    val cancel:@Composable (Modifier)->Unit={m->Box(m.heightIn(min=48.dp).clip(CircleShape).background(p.secondary).clickable(role=Role.Button,onClick=onCancel).padding(12.dp),contentAlignment=Alignment.Center){Text("Batal",style=uiType(TypeRole.Action),textAlign=TextAlign.Center)}}
+    val cancel:@Composable (Modifier)->Unit={m->Box(m.heightIn(min=48.dp).clip(CircleShape).background(p.secondary).clickable(role=Role.Button,onClick=onCancel).padding(12.dp),contentAlignment=Alignment.Center){Text(cancelLabel,style=uiType(TypeRole.Action),textAlign=TextAlign.Center)}}
     if(LargeType)Column(Modifier.fillMaxWidth().padding(top=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         PrimaryButton(action,enabled,onClick=onConfirm)
         cancel(Modifier.fillMaxWidth())

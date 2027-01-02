@@ -1,6 +1,8 @@
 package markvacy
 
 import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -187,6 +189,9 @@ interface PlatformServices {
     fun copyText(text: String)
     val supportsUpdates:Boolean get()=false
     fun installedVersion():String=""
+    /** Emits on launch and foreground entry; platforms can throttle network checks. */
+    val updateForegroundEvents:Flow<Long> get()=flowOf(0L)
+    suspend fun checkAutomaticUpdate():UpdateInfo?=checkUpdate()
     suspend fun checkUpdate():UpdateInfo?=null
     suspend fun downloadUpdate(info:UpdateInfo,onProgress:(String)->Unit):Boolean=false
     val supportsFiles:Boolean get()=false

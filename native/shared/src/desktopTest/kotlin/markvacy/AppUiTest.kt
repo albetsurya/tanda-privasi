@@ -10,6 +10,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import java.awt.image.BufferedImage
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
 import javax.imageio.ImageIO
 import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsActions
@@ -34,6 +37,99 @@ private object FakeServices:PlatformServices{
 
 @OptIn(ExperimentalTestApi::class)
 class AppUiTest {
+    private fun updateFixture(code:Long=99)=UpdateInfo("2.9.$code",code,"https://downloads.askstudio.web.id/markvacy/native/test/Markvacy.apk","a".repeat(64),8_618_949L)
+
+    @Test fun automaticUpdateOffersLaterAndManualDownloadWithoutChangingWorkspace()=runDesktopComposeUiTest(width=411,height=857) {
+        val store=MemoryStore(Workspace().addSamples())
+        val original=store.raw
+        val downloads=AtomicInteger()
+        val autoChecks=AtomicInteger()
+        val update=updateFixture()
+        val services=object:PlatformServices by FakeServices{
+            override val supportsUpdates=true
+            override fun installedVersion()="2.0.3"
+            override suspend fun checkAutomaticUpdate():UpdateInfo {autoChecks.incrementAndGet();return update}
+            override suspend fun checkUpdate()=update
+            override suspend fun downloadUpdate(info:UpdateInfo,onProgress:(String)->Unit):Boolean{
+                assertEquals(update,info);downloads.incrementAndGet();onProgress("Mengunduh 100%");return true
+            }
+        }
+        setContent{MarkvacyApp(store,services)}
+        waitUntil(5000){onAllNodesWithText("Perbarui sekarang").fetchSemanticsNodes().isNotEmpty()}
+        assertEquals(1,autoChecks.get());assertEquals(0,downloads.get())
+        onNodeWithText("Markvacy ${update.version} tersedia.").assertExists()
+        snapshot(captureToImage(),"45-automatic-update")
+        onNodeWithText("Nanti").performClick()
+        onNodeWithText("Perbarui sekarang").assertDoesNotExist()
+        onNodeWithTag("more").performClick()
+        onNodeWithText("Periksa pembaruan").performClick()
+        waitUntil(5000){onAllNodesWithText("Perbarui sekarang").fetchSemanticsNodes().isNotEmpty()}
+        onNodeWithText("Perbarui sekarang").performClick()
+        waitUntil(5000){downloads.get()==1}
+        assertEquals(original,store.raw)
+    }
+    @Test fun automaticUpdateDefersUntilEditorIsClosed()=runDesktopComposeUiTest(width=411,height=857){
+        val store=MemoryStore(Workspace().addSamples())
+        val pending=CompletableDeferred<UpdateInfo>()
+        val checked=AtomicInteger()
+        val services=object:PlatformServices by FakeServices{
+            override val supportsUpdates=true
+            override suspend fun checkAutomaticUpdate():UpdateInfo{val found=pending.await();checked.incrementAndGet();return found}
+        }
+        setContent{MarkvacyApp(store,services)}
+        onNodeWithTag("folder-1").performClick()
+        onNodeWithText("Contoh surat").performClick()
+        pending.complete(updateFixture())
+        waitUntil(5000){checked.get()==1}
+        waitForIdle()
+        onNodeWithTag("editorCanvas").assertExists()
+        onNodeWithText("Perbarui sekarang").assertDoesNotExist()
+        onNodeWithContentDescription("Kembali").performClick()
+        onNodeWithText("Perbarui sekarang").assertDoesNotExist()
+        onNodeWithContentDescription("Kembali").performClick()
+        waitUntil(5000){onAllNodesWithText("Perbarui sekarang").fetchSemanticsNodes().isNotEmpty()}
+        onNodeWithText("Nanti").performClick()
+        onNodeWithTag("folder-1").assertExists()
+    }
+    @Test fun automaticCheckFailureIsSilentAndManualCheckStillWorks()=runDesktopComposeUiTest(width=360,height=720){
+        val store=MemoryStore(Workspace().addSamples())
+        val failed=AtomicInteger()
+        val services=object:PlatformServices by FakeServices{
+            override val supportsUpdates=true
+            override suspend fun checkAutomaticUpdate():UpdateInfo?{failed.incrementAndGet();error("Offline")}
+            override suspend fun checkUpdate():UpdateInfo?=null
+        }
+        setContent{MarkvacyApp(store,services)}
+        waitUntil(5000){failed.get()==1}
+        onNodeWithText("Offline").assertDoesNotExist()
+        onNodeWithText("Perbarui sekarang").assertDoesNotExist()
+        onNodeWithTag("more").performClick()
+        onNodeWithText("Periksa pembaruan").performClick()
+        waitUntil(5000){onAllNodesWithText("Kamu menggunakan versi terbaru.").fetchSemanticsNodes().isNotEmpty()}
+        onNodeWithText("Selesai").performClick()
+        onNodeWithTag("folder-1").assertExists()
+    }
+    @Test fun sameVersionIsNotRepeatedButNewVersionCanAppearOnForeground()=runDesktopComposeUiTest(width=411,height=857){
+        val store=MemoryStore(Workspace().addSamples())
+        val foreground=MutableStateFlow(0L)
+        val checks=AtomicInteger()
+        val services=object:PlatformServices by FakeServices{
+            override val supportsUpdates=true
+            override val updateForegroundEvents=foreground
+            override suspend fun checkAutomaticUpdate()=updateFixture(if(checks.incrementAndGet()<3)99 else 100)
+        }
+        setContent{MarkvacyApp(store,services)}
+        waitUntil(5000){onAllNodesWithText("Perbarui sekarang").fetchSemanticsNodes().isNotEmpty()}
+        onNodeWithText("Nanti").performClick()
+        foreground.value=1L
+        waitUntil(5000){checks.get()==2}
+        waitForIdle()
+        onNodeWithText("Perbarui sekarang").assertDoesNotExist()
+        foreground.value=2L
+        waitUntil(5000){onAllNodesWithText("Markvacy 2.9.100 tersedia.").fetchSemanticsNodes().isNotEmpty()}
+        onNodeWithText("Nanti").performClick()
+    }
+
     @Test fun createFolderAndNavigate()=runDesktopComposeUiTest(width=411,height=857) {
         val store=MemoryStore()
         setContent { Box(Modifier.requiredSize(411.dp,857.dp)){MarkvacyApp(store,FakeServices)} }
